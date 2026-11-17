@@ -1,0 +1,7 @@
+{
+  "_meta": {
+    "kind": "measured",
+    "note": "Board and tool measurements produced with this repository. Empty until a run is recorded; scripts/regenerate_numbers.py never mixes this file with paper_reported.json."
+  },
+  "runs": []
+}
