@@ -1,0 +1,93 @@
+# Assumptions and open details
+
+The paper fixes the arithmetic, the pool, the tie order, the request rule, replay ownership and the Commit
+rule. It does not state everything an implementation needs. This file lists each place where this repository
+had to choose, what the paper says, what was chosen, and where to change it. Nothing below is presented as a
+result of the paper.
+
+## Arithmetic and contract
+
+| Item | Paper | Chosen here | Where |
+|---|---|---|---|
+| CRC for payload rows and witness digest | a CRC protects replay | CRC-16/CCITT-FALSE (poly `0x1021`, init `0xFFFF`) | `accord/arith.py::crc16`, `hls/include/accord_arith.h` |
+| Activation `ρ` of the graph head | `L_ρ` enters the omission bound | ReLU, `L_ρ = 1` | `accord/graph_int.py`, `Contract.L_rho` |
+| Shadow state overflow | a q24 shadow state | saturate at 24 bits (`Sat_wa`) | `accord/graph_int.py::dest_message` |
+| Correction word | `RangeOK` bounds `Δz_G` | saturate at 32 bits; `out_range` refuses anything near it. No test vector reaches the 32-bit saturation | `accord/graph_int.py::OUT_BITS` |
+| Message-basis entry width | not given | 6-bit signed (`BASIS_BITS`) | `accord/config.py` |
+| Lattice entry width | not given | 8-bit signed (`H_BITS`) | `accord/config.py` |
+| Trunk and head weight widths | not given | `Wq, Wk, Wp` 4-bit signed, `W_G` 6-bit signed | `accord/model/spec.py`, `accord/export/qparams.py` |
+| Destination class code | `R_i = L(a, b*, γ_i, π_i, τ_i)`, candidate group, packet class, service class | one id per destination (`dest_group`) folds the three; the default for the 4 × 4 token grid is corner / edge / interior | `accord/contract.py`, `accord/export/qparams.py::grid_dest_groups` |
+| Tie order | `(score, source, coordinate)` | a strict total order on tokens, `tie_rank`; the trained model uses token index | `accord/contract.py`, `accord/model/relation.py` |
+| q6 proposal score | q6 proposes | `RNE_σ(2^{2Δb} q6·k6 + b)` | `accord/certify.py::q6_scores` |
+| Query-plane accounting | demand ledger `W_i` | a candidate plane request also reveals that plane of the query if hidden; `WQ` counts first reveals of query planes | `accord/certify.py::ca_arcs` |
+| Omission bound `ω`, cap `ω̄` | Eqs. (12)–(13) | `ω_i` from the message path norms (`‖B_β‖`, gate, shift, payload range, rounding), `ω̄_i = min(R_max·ω_i, shadow cap)` | `accord/contract.py::derive_bounds` |
+| Arithmetic term of `Ω` | made explicit in the paper's proof | +1 on the pooled bound (one RNE step) and +2 on the logit gap (one per logit) | `accord/rescue.py::omega_bound` |
+| Functional cycle model | measured latencies | constants `cost_plane = 1`, `cost_checker = 4`, `cost_replay = 2`, `cost_commit = 8`; used to exercise `DeadlineOK`, never reported as a latency | `Contract`, `accord/pipeline.py` |
+| Grant token | checker is the only block wired to the GCT (A2) | a keyed MAC in Python and a keyed 64-bit hash in C++; a model of the wire, not a cryptographic or RTL design | `accord/checker.py`, `hls/include/accord_token.h` |
+| Kernel integer width | ap_int widths per signal | the C++ kernels use 64-bit integers throughout; no `ap_int` narrowing was done, so no resource or timing statement follows | `hls/include/` |
+| Cycle count at the gate | a PL deadline counter | an input of the gate function in the C model; an implementation needs a counter owned by the gate | `hls/src/accord_gate_top.cpp` |
+
+## Training (paper Sec. 7)
+
+| Item | Paper | Chosen here | Where |
+|---|---|---|---|
+| Penalties | certifiability, mode, envelope, bank/replay, representation, calibration with weights `(0.4, 0.2, 0.3, 0.1, 0.1, 0.2)` | the weights are the paper's; **all six definitions are choices**: a hinge of the Top-`R` gap against `2Γ̄_t`; a squared deviation of the soft exit rate from a target rate (default 0.74, the base-exit share the paper reports for the optimized design); mean excess of `q`, `k`, shadow messages and correction over their limits; expected payload-bank conflicts; mean squared quantization error; binary cross-entropy of the soft exit decision against base correctness | `accord/train/penalties.py` |
+| Objective | not stated | `CE(z_B) + CE(z_B + Δz_G) + Σ w_k penalty_k`, every destination at the maximum degree | `accord/train/loop.py::objective` |
+| Optimizer and schedule | AdamW, 360 epochs, cosine decay, 18-epoch warm-up, batch 128, `1e-3 → 1e-5`, weight decay `1e-4` | as stated; the warm-up ramps linearly from `lr_min`, the cosine ends at `lr_min` at the last epoch | `accord/train/schedule.py` |
+| Seeds | five predeclared seeds, values not listed | default `0 1 2 3 4` in `slurm/train.sbatch` (`ACCORD_SEEDS`); a placeholder, not the paper's seeds | `slurm/train.sbatch` |
+| Train / held-out split | "a recorded 12k-image train/held-out split" | a seeded permutation of the 50,000 CIFAR-100 training images, 12,000 held out, written to a JSON file on first use. The held-out part is used for checks and calibration; the 10,000 test images only for the final evaluation. The wording of the paper admits other readings | `accord/train/data.py` |
+| Base engine layout | 0.84M dense-equivalent parameters at 1.44 storage-equivalent bits; q3–q6 roles | seven 3 × 3 convolutions and a linear head with 843,104 dense-equivalent parameters and 3–6-bit weights (mean about 3.5 dense bits). The sparsity and storage packing behind 1.44 bits are not modelled | `accord/model/spec.py::SBESpec` |
+| Clipping and step-size QAT | cited | Brevitas' default learned per-tensor scales and statistics-initialised clipping; no separate implementation | `accord/model/sbe.py` |
+| Sensitivity-aware bit allocation | cited | greedy allocation on the surrogate `Σ Ω_l 4^{-b_l}` per stored bit, with `Ω_l` the loss increase when layer `l` is rounded to 3 bits; hidden layers only | `accord/train/bitalloc.py`, `accord/train/loop.py` |
+| Graph-aware quantization | cited (degree-aware protective masking) | **not implemented**: the relation path trains with the integer-faithful forward at all times and there are no protective masks | — |
+| Top-`R` selection in training | not stated | hard in the forward pass, softmax-weighted (temperature 32768) in the backward pass | `accord/model/relation.py` |
+| Training-time shifts and ranges | not stated | `s_msg = 4`, `s_out = 2`, shift exponent `κ ≤ 3`, base logits in units of `2^{-8}` | `accord/model/spec.py::RelationSpec` |
+| Input pipeline | not stated | per-channel normalisation from the training part of the split, random crop (4-pixel padding) and horizontal flip | `accord/train/data.py` |
+
+## Calibration
+
+The exit threshold, the degree LUT and the output range are contract inputs the paper does not give. The rules
+in `accord/export/calibrate.py` are simple starting points, fitted on the held-out split:
+
+* **Exit threshold:** the smallest `θ` for which the frames with margin ≥ `θ` that the base engine classifies
+  correctly make up at least 99% of them (whole ties only); nothing exits if no set reaches the target.
+* **Degree LUT:** per `(winner, rival, group)` cell, the mean gain in correctness from serving that destination
+  alone, smoothed as `sum / (n + 1)`. Degree 2 if the degree-2 gain exceeds 0.02 and is at least the degree-1
+  gain; degree 1 if the degree-1 gain exceeds 0.02; otherwise 0. The attribution ignores interactions between
+  destinations.
+* **Output range:** the `out_quantile` (default 1.0, i.e. the maximum) of the per-frame `max|Δz_G|` over the
+  frames that do not exit and have a nonzero correction, and at least 1.
+
+Every number in the calibration report is a held-out statistic and is labelled `"split": "calibration"`.
+
+## Statistics and measurement
+
+| Item | Chosen here |
+|---|---|
+| Bootstrap | 10,000 replicates, percentile interval, whole bursts resampled within each temperature stratum (`accord/stats/bootstrap.py`) |
+| Percentile rule for `T_99`, `T_99.9` | numpy's `higher` method, never optimistic; a parameter (`accord/measure/rails.py`) |
+| EDP unit in the reducer | mJ·ms (mean frame energy times the p99 latency) |
+| Rails | the caller selects the matched rails; the board script sums the rails it is given |
+| Board latency and energy | the Python-driven system, with host call overhead; not the paper's PL-driven measurement (`docs/HARDWARE.md`) |
+
+## Reproduction of the paper's figures and examples
+
+* **Fig. 2 (b, c), constructed example.** The paper does not publish the seed. `accord/demo.py` searches for
+  the lowest seed of its own generator whose destination is open after q6, closed after one uniformly
+  disclosed plane, and has Eq. (8) depth 3. The example is this repository's and is labelled as such.
+* **Figs. 3 and 5.** Their data (branch rates, latency budget; breadth over 48 builds) are not in the ledger and
+  are not regenerated.
+* **Tables.** `ledger/paper_reported.json` is a transcription of the accepted paper. A quantity the paper does
+  not report is left out of the ledger, not filled in.
+
+## Verification gaps that are known
+
+* The level scheduler's "minimum depth" filter could not be told from its mutation on any input tried: over
+  25,711 level steps (random and tie-heavy destinations) the ambiguous candidates were never at different
+  depths. It is treated as an equivalent mutant and is not among the 28 listed mutants (comment in
+  `tests/test_hls_csim.py`).
+* The post-HLS RTL proofs (checker, replay, shadow isolation, Commit; SVA with PDR and BMC) and the queue and
+  service proofs of Theorem 2 are not reproduced: there is no RTL here. `docs/VERIFICATION.md` lists the
+  model-level checks that mirror their statements.
+* The HLS interface pragmas and `hls/scripts/run_hls.tcl` have not been run; no synthesis, timing or area
+  figure comes from this repository.

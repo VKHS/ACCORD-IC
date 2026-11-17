@@ -10,3 +10,7 @@ dist/
 *.log
 outputs/
 runs/
+data/
+proj_*/
+*.bit
+*.hwh
