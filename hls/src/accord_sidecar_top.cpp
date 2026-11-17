@@ -7,13 +7,16 @@ namespace accord {
 void accord_sidecar_top(const Evidence* ev, int dest, int r_req, i64 slack, int scheduler, bool rescue_ok,
                         Witness* witness, SidecarStats* stats) {
 #pragma HLS INTERFACE m_axi port = ev offset = slave bundle = gmem depth = 1
+#pragma HLS INTERFACE m_axi port = witness offset = slave bundle = gmem depth = 1
+#pragma HLS INTERFACE m_axi port = stats offset = slave bundle = gmem depth = 1
+#pragma HLS INTERFACE s_axilite port = ev
+#pragma HLS INTERFACE s_axilite port = witness
+#pragma HLS INTERFACE s_axilite port = stats
 #pragma HLS INTERFACE s_axilite port = dest
 #pragma HLS INTERFACE s_axilite port = r_req
 #pragma HLS INTERFACE s_axilite port = slack
 #pragma HLS INTERFACE s_axilite port = scheduler
 #pragma HLS INTERFACE s_axilite port = rescue_ok
-#pragma HLS INTERFACE s_axilite port = witness
-#pragma HLS INTERFACE s_axilite port = stats
 #pragma HLS INTERFACE s_axilite port = return
     i32 K[NCAND][DS];
     i64 bias[NCAND];

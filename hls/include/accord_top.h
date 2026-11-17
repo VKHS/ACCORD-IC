@@ -6,8 +6,10 @@
 //                                block that can mint a grant (assumption A2)
 //   src/accord_gate_top.cpp      trusted gate: GCT, replay, shadow state, the single Commit
 //
-// The interface pragmas assume AXI4 master ports to the evidence memory and AXI4-Lite control.
-// None of this has been synthesised in the repository's development environment.
+// The interface pragmas make every record pointer (evidence, witness, grant, verdict, outcome, statistics)
+// an AXI4 master port whose base address the PS writes into an AXI4-Lite register, and keep the scalars
+// and the z_B array on AXI4-Lite. The records are laid out as accord/hwlayout.py describes. None of this
+// has been synthesised in the repository's development environment.
 #pragma once
 #include "accord_types.h"
 #include "accord_gate.h"
