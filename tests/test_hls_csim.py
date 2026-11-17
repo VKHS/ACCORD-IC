@@ -210,3 +210,24 @@ def test_generator_refuses_an_inconsistent_manifest(tmp_path):
     p.write_text(json.dumps(bad))
     r = sh([sys.executable, GEN, "--manifest", p, "--out", tmp_path / "x.h"])
     assert r.returncode != 0 and "lut" in r.stderr
+
+
+# ------------------------------------------------------------------- a deployed contract (manifest)
+def test_a_manifest_gives_the_same_vectors_and_the_make_target_runs(tmp_path):
+    sys.path.insert(0, str(ROOT))
+    from accord.demo import hls_test_contract
+    manifest = tmp_path / "contract.json"
+    manifest.write_text(hls_test_contract().to_json())
+    a, b = tmp_path / "builtin.txt", tmp_path / "manifest.txt"
+    assert sh([sys.executable, GOLDEN, "--contract", "test", "--out", a, "--scale", "0.2"]).returncode == 0
+    assert sh([sys.executable, GOLDEN, "--contract", manifest, "--out", b, "--scale", "0.2"]).returncode == 0
+    assert a.read_bytes() == b.read_bytes()                  # the manifest round trip loses nothing
+    r = sh([sys.executable, GOLDEN, "--contract", tmp_path / "missing.json", "--out", tmp_path / "c.txt"])
+    assert r.returncode != 0 and "manifest" in r.stderr
+    if shutil.which("make"):                                  # header from the manifest, vectors, build, run
+        r = sh(["make", "--no-print-directory", "-C", HLS, "csim-manifest", f"MANIFEST={manifest}",
+                f"BUILD={tmp_path / 'build'}", "SCALE=0.2"])
+        assert r.returncode == 0, r.stdout[-2000:] + r.stderr
+        assert re.search(r"golden checks: \d+, mismatches: 0", r.stdout) and r.stdout.rstrip().endswith("PASS")
+        r = sh(["make", "--no-print-directory", "-C", HLS, "csim-manifest"])
+        assert r.returncode == 2 and "usage" in r.stderr

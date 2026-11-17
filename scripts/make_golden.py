@@ -13,7 +13,16 @@ rows corrupted after the checker ran, stalled frames that miss the deadline by o
 checker faults. A tamper is a list of declarative operations so that the same list is applied by
 this script (to the Python run) and by the testbench (to the C++ run).
 
-    python scripts/make_golden.py --out build/golden.txt [--seed 7] [--scale 1.0] [--contract test|stress]
+    python scripts/make_golden.py --out build/golden.txt [--seed 7] [--scale 1.0] [--contract test|stress|MANIFEST.json]
+
+``--contract`` also takes a contract manifest (``Contract.to_json()``, e.g. the output of
+``python -m accord.export.cli``), so that the kernels built for a deployed contract
+(``python contract/gen_contract.py --manifest ...``) can be simulated against vectors for that contract.
+The suite was tuned on the two built-in contracts: its tie frames set the keys of the tokens in
+``accord.demo.TIE_GROUP`` equal, which produces exact score ties only when the contract's bias of those
+tokens coincides too (the built-in contracts are built that way). For a trained contract those frames
+are near-tie cases, and the other frame classes need not all occur; ``--stats`` writes the coverage that
+a given contract actually gets.
 """
 from __future__ import annotations
 
@@ -32,6 +41,7 @@ from accord import policy  # noqa: E402
 from accord import certify  # noqa: E402
 from accord.checker import Grant, closure, interval_bounds  # noqa: E402
 from accord import rescue as resc  # noqa: E402
+from accord.contract import Contract  # noqa: E402
 from accord.demo import CONTRACTS, TIE_GROUP  # noqa: E402
 from accord.evidence import make_evidence, trunk  # noqa: E402
 from accord.pipeline import Faults, run_frame  # noqa: E402
@@ -521,16 +531,27 @@ def write(path: Path, c, cases: list[Case]) -> dict:
     return stats
 
 
+def load_contract(spec: str):
+    """A built-in C-simulation contract by name, or a manifest file written by ``Contract.to_json()``."""
+    if spec in CONTRACTS:
+        return CONTRACTS[spec]()
+    path = Path(spec)
+    if not path.is_file():
+        raise SystemExit(f"--contract: {spec!r} is neither one of {sorted(CONTRACTS)} nor a manifest file")
+    return Contract.from_json(path.read_text())
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--out", type=Path, default=Path("build/golden.txt"))
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--scale", type=float, default=1.0, help="multiplies the number of cases")
     ap.add_argument("--stats", type=Path, default=None, help="write coverage statistics (JSON)")
-    ap.add_argument("--contract", choices=sorted(CONTRACTS), default="test",
-                    help="C-simulation contract the vectors are written for")
+    ap.add_argument("--contract", default="test",
+                    help="the contract the vectors are written for: " + ", ".join(sorted(CONTRACTS))
+                         + ", or the path of a contract manifest (JSON)")
     args = ap.parse_args(argv)
-    c = CONTRACTS[args.contract]()
+    c = load_contract(args.contract)
     cases = build_cases(c, args.seed, args.scale)
     stats = write(args.out, c, cases)
     print(json.dumps(stats, indent=1, sort_keys=True))
