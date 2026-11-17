@@ -12,6 +12,7 @@ import numpy as np
 
 from . import certify, theory
 from .config import ANCHOR, Anchor
+from .contract import Contract
 
 
 def constructed_example(R: int = 2, a: Anchor = ANCHOR, t_cert_target: int = 3, sigma_op: float = 160.0,
@@ -57,3 +58,44 @@ def reach(shares) -> dict:
     _, q7, q89, q10 = (x / 100 for x in shares)
     return dict(ge1=round(q7 + q89 + q10, 4), ge2=round(q89 + q10, 4),
                 ge3=(round(q10, 4), round(q89 + q10, 4)), ge4=round(q10, 4))
+
+
+TIE_GROUP = (1, 2, 3, 4)   # tokens whose scores tie exactly in the C-simulation tie frames
+
+
+def _tie_bias(c: Contract) -> Contract:
+    """Make the bias of the tokens in ``TIE_GROUP`` towards every destination equal."""
+    bias = c.bias.copy()
+    for i in range(c.a.N):
+        grp = [j for j in TIE_GROUP if j != i]
+        bias[i, grp] = bias[i, grp[0]]
+    c.bias = bias
+    return c
+
+
+def hls_test_contract(seed: int = 2027) -> Contract:
+    """The contract of the C simulation: random tables, not a trained model.
+
+    Shifts and the output range are chosen so that every outcome of the frame protocol occurs in a
+    few hundred random frames (commits, RangeOK failures, rescues, refusals under finite slack).
+    The bias of tokens ``TIE_GROUP`` towards every destination is made equal, so that frames whose
+    keys of those tokens coincide produce exact score ties at full disclosure.
+    """
+    c = Contract.random(seed, sigma=4, theta_exit=1_000_000, s_msg=8, s_out=8, out_range=20)
+    return _tie_bias(c)
+
+
+# A second, deliberately different design point: other dimensions (N = 12, d_s = 12, five residual
+# planes, 7 classes, 4 destination groups), no score rounding (sigma = 0) and unscaled messages
+# (s_msg = 0), so that the 24-bit shadow saturation, the omega cap and the unrounded score path are
+# exercised. It shows that no kernel hard-codes the anchor dimensions.
+STRESS_ANCHOR = Anchor(N=12, D=64, DC=16, DS=12, DM=16, BR=10, BP=5, SHADOW_BITS=20, H_BITS=8)
+
+
+def hls_stress_contract(seed: int = 4049) -> Contract:
+    c = Contract.random(seed, a=STRESS_ANCHOR, ncls=7, sigma=0, ngroups=4, theta_exit=500_000,
+                        s_msg=0, s_out=14, out_range=100)
+    return _tie_bias(c)
+
+
+CONTRACTS = {"test": hls_test_contract, "stress": hls_stress_contract}
