@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "accord-ic"
+version = "0.1.0"
+description = "ACCORD-IC: contract-checked relation transactions for low-bit dynamic CNN-GNN inference"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  { name = "Abdolvahab Khalili Sadaghiani" },
+  { name = "Jose Nunez-Yanez" },
+]
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.7", "pandas>=2.0"]
+train = ["torch>=2.1", "brevitas>=0.10", "onnx>=1.15", "qonnx", "torchvision"]
+dev = ["pytest>=7"]
+
+[tool.setuptools.packages.find]
+include = ["accord*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
