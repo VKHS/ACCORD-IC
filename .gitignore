@@ -14,3 +14,13 @@ data/
 proj_*/
 *.bit
 *.hwh
+*.xsa
+# GNNACC: Vitis work directories, overlay outputs, fetched board files
+gnnacc/hls/gnnacc_*/
+gnnacc/ultra96_overlay/overlay_out_q*/
+gnnacc/ultra96_overlay/board_files/
+# kept: the recorded PL-18 log and the constructed handoff fixtures
+!gnnacc/notebooks/runs/
+gnnacc/notebooks/runs/*
+!gnnacc/notebooks/runs/pl18_v3_recorded_log.csv
+!tests/gnnacc_fixtures/*.hwh
