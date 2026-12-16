@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<!-- Constructed test input for tests/test_gnnacc_tools.py (reduced to the elements the tools
+     read); not a file produced by Vivado. -->
+<EDKSYSTEM EDWVERSION="1.2" TIMESTAMP="constructed" VIVADOVERSION="constructed">
+  <SYSTEMINFO ARCH="zynquplus" DEVICE="xczu3eg" NAME="design_1" PACKAGE="sbva484" SPEEDGRADE="-1"/>
+  <MODULES>
+    <MODULE FULLNAME="/ps" INSTANCE="ps" MODTYPE="zynq_ultra_ps_e" VLNV="xilinx.com:ip:zynq_ultra_ps_e:3.5">
+      <MEMORYMAP>
+        <MEMRANGE ADDRESSBLOCK="Reg" BASENAME="C_S_AXI_CONTROL_BASEADDR" BASEVALUE="0xA0000000"
+                  HIGHNAME="C_S_AXI_CONTROL_HIGHADDR" HIGHVALUE="0xA000FFFF" INSTANCE="gnnacc_0" IS_DATA="TRUE"
+                  IS_INSTRUCTION="TRUE" MASTERBUSINTERFACE="M_AXI_HPM0_FPD" MEMTYPE="REGISTER"
+                  SLAVEBUSINTERFACE="s_axi_control"/>
+      </MEMORYMAP>
+    </MODULE>
+    <MODULE FULLNAME="/gnnacc_0" INSTANCE="gnnacc_0" MODTYPE="gnnacc" VLNV="xilinx.com:hls:gnnacc:1.0"/>
+    <MODULE FULLNAME="/sc_ctrl" INSTANCE="sc_ctrl" MODTYPE="smartconnect" VLNV="xilinx.com:ip:smartconnect:1.0"/>
+  </MODULES>
+</EDKSYSTEM>

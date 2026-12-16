@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<!-- Constructed test input: PS and gnnacc_0 present, but s_axi_control has no address range. -->
+<EDKSYSTEM EDWVERSION="1.2" TIMESTAMP="constructed" VIVADOVERSION="constructed">
+  <MODULES>
+    <MODULE FULLNAME="/ps" INSTANCE="ps" VLNV="xilinx.com:ip:zynq_ultra_ps_e:3.5"><MEMORYMAP/></MODULE>
+    <MODULE FULLNAME="/gnnacc_0" INSTANCE="gnnacc_0" VLNV="xilinx.com:hls:gnnacc:1.0"/>
+  </MODULES>
+</EDKSYSTEM>

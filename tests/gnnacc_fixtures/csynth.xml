@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Constructed test input for tests/test_gnnacc_tools.py, laid out like a Vitis HLS csynth.xml.
+     The numbers are arbitrary placeholders, not synthesis results. -->
+<profile>
+  <ReportVersion><Version>constructed</Version></ReportVersion>
+  <UserAssignments>
+    <unit>ns</unit>
+    <ProductFamily>zynquplus</ProductFamily>
+    <Part>xczu3eg-sbva484-1-i</Part>
+    <TopModelName>gnnacc</TopModelName>
+    <TargetClockPeriod>10.00</TargetClockPeriod>
+    <ClockUncertainty>2.00</ClockUncertainty>
+    <FlowTarget>vivado</FlowTarget>
+  </UserAssignments>
+  <PerformanceEstimates>
+    <PipelineType>no</PipelineType>
+    <SummaryOfTimingAnalysis>
+      <unit>ns</unit>
+      <EstimatedClockPeriod>8.000</EstimatedClockPeriod>
+    </SummaryOfTimingAnalysis>
+    <SummaryOfOverallLatency>
+      <unit>clock cycles</unit>
+      <Best-caseLatency>11</Best-caseLatency>
+      <Average-caseLatency>undef</Average-caseLatency>
+      <Worst-caseLatency>undef</Worst-caseLatency>
+      <Interval-min>12</Interval-min>
+      <Interval-max>undef</Interval-max>
+    </SummaryOfOverallLatency>
+  </PerformanceEstimates>
+  <AreaEstimates>
+    <Resources>
+      <BRAM_18K>111</BRAM_18K>
+      <DSP>22</DSP>
+      <FF>3333</FF>
+      <LUT>4444</LUT>
+      <URAM>0</URAM>
+    </Resources>
+    <AvailableResources>
+      <BRAM_18K>432</BRAM_18K>
+      <DSP>360</DSP>
+      <FF>141120</FF>
+      <LUT>70560</LUT>
+      <URAM>0</URAM>
+    </AvailableResources>
+  </AreaEstimates>
+</profile>

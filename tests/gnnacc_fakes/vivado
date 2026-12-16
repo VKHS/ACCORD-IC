@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Stand-in for `vivado -mode batch -source X [-log L] [-journal J] -tclargs ...`, used only by
+# tests/test_gnnacc_overlay_flow.py. Runs X under tclsh with the stub commands of
+# fake_vivado_cmds.tcl. It does not model Vivado.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SRC=""; LOG=/dev/null; TCLARGS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -mode) shift 2 ;;
+    -source) SRC="$2"; shift 2 ;;
+    -log) LOG="$2"; shift 2 ;;
+    -journal) shift 2 ;;
+    -tclargs) shift; TCLARGS=("$@"); break ;;
+    *) shift ;;
+  esac
+done
+WRAP="$(mktemp)"
+trap 'rm -f "$WRAP"' EXIT
+cat > "$WRAP" <<TCL
+source {$HERE/fake_vivado_cmds.tcl}
+set argv [lrange \$argv 0 end]
+set argc [llength \$argv]
+set ::argv0 {$SRC}
+info script {$SRC}
+source {$SRC}
+TCL
+set +e
+tclsh "$WRAP" "${TCLARGS[@]}" > >(tee "$LOG") 2>&1
+rc=$?
+set -e
+exit $rc

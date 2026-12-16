@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<!-- Constructed test input: a SmartConnect sub-design handoff (no processing system). -->
+<EDKSYSTEM EDWVERSION="1.2" TIMESTAMP="constructed" VIVADOVERSION="constructed">
+  <MODULES>
+    <MODULE FULLNAME="/s00_entry_pipeline" INSTANCE="s00_entry_pipeline" VLNV="xilinx.com:ip:sc_node:1.0"/>
+    <MODULE FULLNAME="/m00_exit_pipeline" INSTANCE="m00_exit_pipeline" VLNV="xilinx.com:ip:sc_exit:1.0"/>
+  </MODULES>
+</EDKSYSTEM>

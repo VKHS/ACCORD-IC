@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Stand-in for `v++ -c --mode hls --config C --work_dir W ...`, used only by
+# tests/test_gnnacc_overlay_flow.py: records its arguments and creates the packaged-IP marker
+# (W/hls/impl/ip/component.xml). FAKE_VPP_RC != 0 fails instead. It does not model v++.
+set -euo pipefail
+WD=""; CFG=""
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  case "${args[$i]}" in
+    --work_dir) WD="${args[$((i + 1))]}" ;;
+    --config) CFG="${args[$((i + 1))]}" ;;
+  esac
+done
+echo "fake v++ $* (cwd $(pwd))" >> "${FAKE_VPP_LOG:-/dev/null}"
+[[ "${FAKE_VPP_RC:-0}" == "0" ]] || exit "${FAKE_VPP_RC}"
+[[ -f "$CFG" ]] || { echo "fake v++: config $CFG not found from $(pwd)" >&2; exit 3; }
+mkdir -p "$WD/hls/impl/ip"
+echo "<!-- fake packaged IP marker -->" > "$WD/hls/impl/ip/component.xml"
