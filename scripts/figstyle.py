@@ -52,6 +52,7 @@ def setup() -> None:
         "axes.edgecolor": BASE, "axes.linewidth": pt(1), "axes.grid": False,
         "xtick.major.size": 0, "ytick.major.size": 0, "legend.frameon": False,
         "axes.spines.top": False, "axes.spines.right": False, "mathtext.default": "regular",
+        "svg.hashsalt": "accord-ic",          # stable element ids: the same figure gives the same file
     })
 
 
@@ -114,5 +115,8 @@ def title(fig, x_in, y_in, text, size=11, color=INK, weight=None, **kw):
 
 
 def save(fig, path) -> None:
-    fig.savefig(path, dpi=DPI)
+    """Write the figure (format from the suffix) and close it. SVG output carries no date, so a
+    figure redrawn from the same numbers gives the same file."""
+    kw = {"metadata": {"Date": None}} if str(path).endswith(".svg") else {}
+    fig.savefig(path, dpi=DPI, **kw)
     plt.close(fig)

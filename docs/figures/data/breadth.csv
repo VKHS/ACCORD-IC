@@ -1,0 +1,5 @@
+task,top1_clustervig_pct,top1_opt_pct
+CIFAR-10,99.2,99.7
+CIFAR-100,91.1,93.0
+Imagenette-10,98.8,99.2
+Tiny-ImageNet,79.2,81.2

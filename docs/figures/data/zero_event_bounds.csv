@@ -1,0 +1,9 @@
+endpoint,campaign,n,ucb_paper,ucb_recomputed
+top_r_identity_rank_decisions,reference,60000000.0,7.3e-08,7.303e-08
+top_r_identity_rank_decisions,optimized,80000000.0,5.48e-08,5.478e-08
+top_r_identity_board_frames,reference,6400000.0,6.85e-07,6.847e-07
+top_r_identity_board_frames,optimized,8000000.0,5.48e-07,5.478e-07
+visibility_and_range_traces,reference,48000000.0,9.13e-08,9.129e-08
+visibility_and_range_traces,optimized,64000000.0,6.85e-08,6.847e-08
+visible_output_paired_images,reference,10000,0.000438,0.0004381
+visible_output_paired_images,optimized,10000,0.000438,0.0004381

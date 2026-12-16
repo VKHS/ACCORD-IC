@@ -1,0 +1,3 @@
+campaign,pr_ge1,pr_ge2,pr_ge3_lo,pr_ge3_hi,pr_ge4
+optimized,0.13,0.03,0.005,0.03,0.005
+reference,0.16,0.04,0.01,0.04,0.01

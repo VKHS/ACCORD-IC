@@ -4,7 +4,8 @@
 #   make csim       C simulation of the kernels on both design points, full vector suites
 #   make mutation   the complete mutation suite (all 28 kernel mutants; slower than `make test`)
 #   make numbers    recompute the paper's derived numbers from ledger/paper_reported.json
-#   make figures    regenerate the figures (needs `pip install -e ".[plots]"`)
+#   make figures    regenerate the paper's figures as PNG with CSV under outputs/ (needs `pip install -e ".[plots]"`)
+#   make docs-figures  redraw the committed figures of docs/figures (block diagrams and data figures)
 #   make clean      remove build products and generated outputs (not runs/)
 #
 # GNNACC (gnnacc/, a separate accelerator; see gnnacc/README.md). Its C++ needs ap_int.h:
@@ -17,7 +18,7 @@
 PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 
-.PHONY: test csim mutation numbers figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: test csim mutation numbers figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -33,6 +34,10 @@ numbers:
 
 figures:
 	$(PYTHON) scripts/make_figures.py
+
+docs-figures:
+	$(PYTHON) docs/figures/make_diagrams.py
+	$(PYTHON) scripts/make_figures.py --docs
 
 gnnacc-test:
 	GNNACC_AP_INCLUDE=$(GNNACC_AP_INCLUDE) $(PYTHON) -m pytest tests/test_gnnacc_hls.py tests/test_gnnacc_driver.py \

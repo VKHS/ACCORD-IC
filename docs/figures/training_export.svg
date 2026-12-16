@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="606" viewBox="0 0 960 606" role="img" aria-labelledby="t d">
+<title id="t">Training and export path (accord/train, accord/export)</title>
+<desc id="d">CIFAR-100 with a recorded train / held-out split trains the SBE and the relation path together with quantization-aware training, a combined loss and six penalties at the paper&#x27;s weights. Export writes the integer tables and a calibration split; accord.export fits the exit threshold, degree LUT and output range and writes the contract. The SBE goes to QONNX and FINN.</desc>
+<defs><marker id="ah1A1A1A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A1A1A"/></marker><marker id="at1A1A1A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A1A1A"/></marker><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker></defs>
+<rect width="960" height="606" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="940.0" height="300.0" rx="10" fill="#F3F8FD" stroke="#1F5A96" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">Train  (python -m accord.train.cli train)</text>
+<rect x="24.0" y="46.0" width="200.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="124.0" y="66.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">CIFAR-100</text>
+<text x="124.0" y="84.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">torchvision; recorded</text>
+<text x="124.0" y="101.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">train / held-out split</text>
+<text x="124.0" y="118.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">train/data.py</text>
+<rect x="250.0" y="46.0" width="220.0" height="84.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="360.0" y="66.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">SBE</text>
+<text x="360.0" y="84.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Brevitas CNN, q3–q6 roles</text>
+<text x="360.0" y="101.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">→ z_B and lattice H</text>
+<text x="360.0" y="118.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">model/sbe.py</text>
+<rect x="496.0" y="46.0" width="440.0" height="84.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="716.0" y="66.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Relation path, same integer arithmetic</text>
+<text x="716.0" y="84.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">RNE = torch.round; hard Top-R forward, soft backward;</text>
+<text x="716.0" y="101.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tables by round(clamp(·)), straight-through gradients</text>
+<text x="716.0" y="118.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">model/functional.py, model/relation.py</text>
+<path d="M224.0,88.0 L250.0,88.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
+<path d="M470.0,88.0 L496.0,88.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
+<text x="24.0" y="160.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">loss = CE(z_B) + CE(z_B + Δz_G) + Σ_k w_k · penalty_k     (train/loop.py, train/penalties.py)</text>
+<rect x="24.0" y="172.0" width="142.0" height="52.0" rx="5" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="95.0" y="192.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">certifiability</text>
+<rect x="34.0" y="202.0" width="58.0" height="12.0" rx="2" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="158.0" y="212.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">w = 0.4</text>
+<rect x="178.0" y="172.0" width="142.0" height="52.0" rx="5" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="249.0" y="192.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">mode</text>
+<rect x="188.0" y="202.0" width="29.0" height="12.0" rx="2" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="312.0" y="212.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">w = 0.2</text>
+<rect x="332.0" y="172.0" width="142.0" height="52.0" rx="5" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="403.0" y="192.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">envelope</text>
+<rect x="342.0" y="202.0" width="43.5" height="12.0" rx="2" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="466.0" y="212.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">w = 0.3</text>
+<rect x="486.0" y="172.0" width="142.0" height="52.0" rx="5" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="557.0" y="192.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">bank/replay</text>
+<rect x="496.0" y="202.0" width="14.5" height="12.0" rx="2" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="620.0" y="212.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">w = 0.1</text>
+<rect x="640.0" y="172.0" width="142.0" height="52.0" rx="5" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="711.0" y="192.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">representation</text>
+<rect x="650.0" y="202.0" width="14.5" height="12.0" rx="2" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="774.0" y="212.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">w = 0.1</text>
+<rect x="794.0" y="172.0" width="142.0" height="52.0" rx="5" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="865.0" y="192.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">calibration</text>
+<rect x="804.0" y="202.0" width="29.0" height="12.0" rx="2" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="928.0" y="212.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">w = 0.2</text>
+<rect x="24.0" y="238.0" width="912.0" height="58.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="34.0" y="263.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">AdamW · 360 epochs · 18-epoch warm-up · cosine 10⁻³ → 10⁻⁵ · batch 128 · weight decay 10⁻⁴ · 5 seeds</text>
+<text x="34.0" y="280.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">bit allocation (train/bitalloc.py): greedy, the bit that lowers Σ_l Ω_l 4^(−b_l) most per stored bit</text>
+<rect x="10.0" y="324.0" width="940.0" height="268.0" rx="10" fill="#F8F5FB" stroke="#5B3A8E" stroke-width="1.8"/>
+<text x="22.0" y="346.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#5B3A8E" xml:space="preserve" style="white-space:pre" font-weight="bold">Export  (accord.train.cli export, then accord.export.cli)</text>
+<rect x="24.0" y="360.0" width="200.0" height="100.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="124.0" y="388.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Checkpoint</text>
+<text x="124.0" y="406.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">runs/seed*/last.pt</text>
+<text x="124.0" y="423.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord.train.cli</text>
+<text x="124.0" y="440.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">export</text>
+<rect x="250.0" y="360.0" width="210.0" height="46.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="355.0" y="379.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">qparams.npz</text>
+<text x="355.0" y="396.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">integer tables</text>
+<rect x="250.0" y="414.0" width="210.0" height="46.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="355.0" y="433.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">calib.npz</text>
+<text x="355.0" y="450.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">held-out H, z_B, labels</text>
+<rect x="486.0" y="360.0" width="226.0" height="100.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="599.0" y="380.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord.export.cli</text>
+<text x="599.0" y="397.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">checks the tables;</text>
+<text x="599.0" y="414.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">calibrate.py fits exit</text>
+<text x="599.0" y="431.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">threshold, degree LUT,</text>
+<text x="599.0" y="449.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">output range</text>
+<rect x="738.0" y="360.0" width="198.0" height="100.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="2.0"/>
+<text x="837.0" y="388.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">contract.json</text>
+<text x="837.0" y="406.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">+ report: statistics of</text>
+<text x="837.0" y="423.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the calibration split,</text>
+<text x="837.0" y="440.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">not test results</text>
+<path d="M224.0,383.0 L250.0,383.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
+<path d="M224.0,437.0 L250.0,437.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
+<path d="M460.0,383.0 L486.0,383.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
+<path d="M460.0,437.0 L486.0,437.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
+<path d="M712.0,410.0 L738.0,410.0" fill="none" stroke="#5B3A8E" stroke-width="1.8" marker-end="url(#ah5B3A8E)"/>
+<path d="M110.0,460.0 L110.0,530.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
+<rect x="24.0" y="530.0" width="300.0" height="50.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="174.0" y="551.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">SBE → QONNX</text>
+<text x="174.0" y="568.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">export/to_qonnx.py: split at the lattice</text>
+<rect x="348.0" y="530.0" width="300.0" height="50.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="498.0" y="551.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">FINN dataflow build</text>
+<text x="498.0" y="568.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">export/finn_build.py, for the Ultra96-V2</text>
+<path d="M324.0,555.0 L348.0,555.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
+<rect x="672.0" y="530.0" width="264.0" height="50.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<text x="804.0" y="551.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">next: gen_contract.py → kernels</text>
+<text x="804.0" y="568.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">(figure: one frozen contract)</text>
+</svg>

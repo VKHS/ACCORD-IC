@@ -1,0 +1,9 @@
+build,owner,LUT_k,FF_k,DSP,BRAM36,LUT_share_pct
+reference,base_sbe_tokenizer_fifo,25.6,39.2,62,38,75.3
+reference,speculative_trunk_qk_ca_arcs,4.2,6.7,12,7,12.4
+reference,gate_checker_gct_replay,2.1,3.1,4,2,6.2
+reference,gate_messages_shadow_commit,2.1,3.0,4,3,6.2
+optimized,base_sbe_tokenizer_fifo,23.4,35.8,57,35,75.2
+optimized,speculative_trunk_qk_ca_arcs,3.8,6.0,11,6,12.2
+optimized,gate_checker_gct_replay,1.9,2.9,3,2,6.1
+optimized,gate_messages_shadow_commit,2.0,2.9,4,3,6.4

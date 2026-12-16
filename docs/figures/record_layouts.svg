@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="744" viewBox="0 0 960 744" role="img" aria-labelledby="t d">
+<title id="t">Byte layout of the records exchanged with the IPs (accord/hwlayout.py)</title>
+<desc id="d">Each record drawn to its own scale, fields at their offsets in the natural-alignment layout that tests/test_hwlayout.py checks against the host C++ compiler. Grey: alignment padding.</desc>
+<defs><marker id="ah6B6B6B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B6B6B"/></marker><marker id="at6B6B6B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B6B6B"/></marker></defs>
+<rect width="960" height="744" fill="#FFFFFF"/>
+<text x="24.0" y="30.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Witness</text>
+<text x="99.3" y="30.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">120 bytes</text>
+<text x="936.0" y="30.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">offsets 0 … 119</text>
+<rect x="24.0" y="38.0" width="912.0" height="28.0" rx="2" fill="#E6E6E6" stroke="#9A9A9A" stroke-width="1.0"/>
+<rect x="24.0" y="38.0" width="60.8" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<text x="54.4" y="56.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">frame</text>
+<rect x="84.8" y="38.0" width="60.8" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<text x="115.2" y="56.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">epoch</text>
+<rect x="145.6" y="38.0" width="30.4" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<rect x="176.0" y="38.0" width="30.4" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<rect x="206.4" y="38.0" width="30.4" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<rect x="236.8" y="38.0" width="30.4" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<rect x="267.2" y="38.0" width="121.6" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<text x="328.0" y="56.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">members</text>
+<rect x="388.8" y="38.0" width="30.4" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<rect x="419.2" y="38.0" width="456.0" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<text x="647.2" y="56.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">cmask</text>
+<rect x="875.2" y="38.0" width="7.6" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<rect x="882.8" y="38.0" width="7.6" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<rect x="890.4" y="38.0" width="15.2" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<path d="M160.8,66.0 L160.8,78.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="131.9" y="82.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">dest</text>
+<path d="M191.2,66.0 L191.2,93.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="157.9" y="97.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">r_req</text>
+<path d="M221.6,66.0 L221.6,108.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="176.2" y="112.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">r_claim</text>
+<path d="M252.0,66.0 L252.0,123.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="211.2" y="127.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">nmem</text>
+<path d="M404.0,66.0 L404.0,78.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="361.8" y="82.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">qmask</text>
+<path d="M879.0,66.0 L879.0,78.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="823.5" y="82.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">tie_claim</text>
+<path d="M886.6,66.0 L886.6,93.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="844.4" y="97.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">rescue</text>
+<path d="M898.0,66.0 L898.0,108.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="858.6" y="112.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">digest</text>
+<text x="24.0" y="168.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Grant</text>
+<text x="80.1" y="168.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">48 bytes</text>
+<text x="936.0" y="168.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">offsets 0 … 47</text>
+<rect x="24.0" y="176.0" width="912.0" height="28.0" rx="2" fill="#E6E6E6" stroke="#9A9A9A" stroke-width="1.0"/>
+<rect x="24.0" y="176.0" width="152.0" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="100.0" y="194.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">frame</text>
+<rect x="176.0" y="176.0" width="152.0" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="252.0" y="194.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">epoch</text>
+<rect x="328.0" y="176.0" width="76.0" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="366.0" y="194.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">dest</text>
+<rect x="404.0" y="176.0" width="76.0" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="442.0" y="194.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">r_commit</text>
+<rect x="480.0" y="176.0" width="76.0" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="518.0" y="194.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">nmem</text>
+<rect x="556.0" y="176.0" width="152.0" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="632.0" y="194.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">members</text>
+<rect x="708.0" y="176.0" width="19.0" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<rect x="784.0" y="176.0" width="152.0" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="860.0" y="194.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">tag</text>
+<path d="M717.5,204.0 L717.5,216.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="675.3" y="220.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">rescue</text>
+<text x="24.0" y="261.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Verdict</text>
+<text x="92.3" y="261.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">64 bytes</text>
+<text x="936.0" y="261.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">offsets 0 … 63</text>
+<rect x="24.0" y="269.0" width="912.0" height="28.0" rx="2" fill="#E6E6E6" stroke="#9A9A9A" stroke-width="1.0"/>
+<rect x="24.0" y="269.0" width="14.2" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<rect x="81.0" y="269.0" width="57.0" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="109.5" y="287.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">reason</text>
+<rect x="138.0" y="269.0" width="14.2" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<rect x="252.0" y="269.0" width="684.0" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="594.0" y="287.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">grant</text>
+<path d="M31.1,297.0 L31.1,309.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="35.1" y="313.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">ok</text>
+<path d="M145.1,297.0 L145.1,309.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="84.2" y="313.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">has_grant</text>
+<text x="24.0" y="354.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">SidecarStats</text>
+<text x="137.9" y="354.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">24 bytes</text>
+<text x="936.0" y="354.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">offsets 0 … 23</text>
+<rect x="24.0" y="362.0" width="912.0" height="28.0" rx="2" fill="#E6E6E6" stroke="#9A9A9A" stroke-width="1.0"/>
+<rect x="24.0" y="362.0" width="304.0" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<text x="176.0" y="380.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">W</text>
+<rect x="328.0" y="362.0" width="304.0" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<text x="480.0" y="380.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">WQ</text>
+<rect x="632.0" y="362.0" width="152.0" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<text x="708.0" y="380.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">tq</text>
+<rect x="784.0" y="362.0" width="152.0" height="28.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.8"/>
+<text x="860.0" y="380.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">steps</text>
+<text x="24.0" y="432.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Evidence</text>
+<text x="107.3" y="432.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">3,792 bytes</text>
+<text x="936.0" y="432.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">offsets 0 … 3791</text>
+<rect x="24.0" y="440.0" width="912.0" height="28.0" rx="2" fill="#E6E6E6" stroke="#9A9A9A" stroke-width="1.0"/>
+<rect x="24.0" y="440.0" width="246.3" height="28.0" rx="1" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="0.8"/>
+<text x="147.1" y="458.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">q</text>
+<rect x="270.3" y="440.0" width="246.3" height="28.0" rx="1" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="0.8"/>
+<text x="393.4" y="458.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">k</text>
+<rect x="516.6" y="440.0" width="369.4" height="28.0" rx="1" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="0.8"/>
+<text x="701.3" y="458.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">P</text>
+<rect x="886.0" y="440.0" width="1.9" height="28.0" rx="1" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="0.8"/>
+<rect x="887.9" y="440.0" width="1.9" height="28.0" rx="1" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="0.8"/>
+<rect x="889.8" y="440.0" width="15.4" height="28.0" rx="1" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="0.8"/>
+<rect x="905.2" y="440.0" width="15.4" height="28.0" rx="1" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="0.8"/>
+<rect x="920.6" y="440.0" width="15.4" height="28.0" rx="1" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="0.8"/>
+<path d="M886.9,468.0 L886.9,480.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="848.8" y="484.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">frame</text>
+<path d="M888.9,468.0 L888.9,495.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="849.8" y="499.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">epoch</text>
+<path d="M897.5,468.0 L897.5,510.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="831.8" y="514.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">row_epoch</text>
+<path d="M912.9,468.0 L912.9,525.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="871.8" y="529.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">row_id</text>
+<path d="M928.3,468.0 L928.3,540.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="880.5" y="544.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">row_crc</text>
+<text x="24.0" y="585.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Outcome</text>
+<text x="107.1" y="585.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">1,680 bytes</text>
+<text x="936.0" y="585.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">offsets 0 … 1679</text>
+<rect x="24.0" y="593.0" width="912.0" height="28.0" rx="2" fill="#E6E6E6" stroke="#9A9A9A" stroke-width="1.0"/>
+<rect x="24.0" y="593.0" width="434.3" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="241.1" y="611.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">z</text>
+<rect x="458.3" y="593.0" width="2.2" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<rect x="460.5" y="593.0" width="34.7" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="477.8" y="611.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Rhat</text>
+<rect x="497.4" y="593.0" width="434.3" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<text x="714.5" y="611.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">dz</text>
+<rect x="931.7" y="593.0" width="1.5" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<rect x="932.2" y="593.0" width="1.5" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<rect x="932.7" y="593.0" width="1.5" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<rect x="933.3" y="593.0" width="1.5" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<rect x="933.8" y="593.0" width="1.5" height="28.0" rx="1" fill="#D8EFEA" stroke="#0B6155" stroke-width="0.8"/>
+<path d="M459.4,621.0 L459.4,633.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="399.8" y="637.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">c_commit</text>
+<path d="M931.9,621.0 L931.9,633.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="882.9" y="637.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">adm_ok</text>
+<path d="M932.5,621.0 L932.5,648.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="873.1" y="652.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">replay_ok</text>
+<path d="M933.0,621.0 L933.0,663.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="876.1" y="667.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">range_ok</text>
+<path d="M933.6,621.0 L933.6,678.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="860.6" y="682.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">deadline_ok</text>
+<path d="M934.1,621.0 L934.1,693.0" fill="none" stroke="#6B6B6B" stroke-width="0.9"/>
+<text x="865.6" y="697.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">checker_ok</text>
+<text x="24.0" y="730.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Grey: alignment padding. Outcome for 100 classes. The HLS-generated header is the authority on the board; compare it with accord.hwlayout.describe().</text>
+</svg>

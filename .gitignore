@@ -24,3 +24,6 @@ gnnacc/ultra96_overlay/board_files/
 gnnacc/notebooks/runs/*
 !gnnacc/notebooks/runs/pl18_v3_recorded_log.csv
 !tests/gnnacc_fixtures/*.hwh
+# kept: the numbers behind the committed figures
+!docs/figures/data/
+!gnnacc/docs/figures/data/

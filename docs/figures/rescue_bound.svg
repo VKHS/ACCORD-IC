@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="470" viewBox="0 0 960 470" role="img" aria-labelledby="t d">
+<title id="t">Omission-bounded 2-to-1 rescue (accord/rescue.py, Eqs. 12–13)</title>
+<desc id="d">The bound Omega_{a,b} on how far the omitted messages of rescued destinations can move the gap between the base winner a and a rival b, composed as accord/rescue.py evaluates it in integer arithmetic, and the three places that evaluate the predicate: the sidecar advisorily, the checker with its own budget, and the gate in Adm_C.</desc>
+<defs><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker></defs>
+<rect width="960" height="470" fill="#FFFFFF"/>
+<text x="24.0" y="30.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Ω_{a,b}: how far the omitted messages can move the gap z_a − z_b (integer, with ceilings)</text>
+<rect x="24.0" y="48.0" width="160.0" height="78.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="104.0" y="74.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Σ ω_i</text>
+<text x="104.0" y="92.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">omission bounds of</text>
+<text x="104.0" y="109.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the rescued dest.</text>
+<rect x="206.0" y="48.0" width="160.0" height="78.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="286.0" y="74.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">⌈Σω / N⌉ + 1</text>
+<text x="286.0" y="92.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">pooled vector;</text>
+<text x="286.0" y="109.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">one RNE step</text>
+<rect x="388.0" y="48.0" width="160.0" height="78.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="468.0" y="74.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">× L_ρ</text>
+<text x="468.0" y="92.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">activation:</text>
+<text x="468.0" y="109.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">ReLU, L_ρ = 1</text>
+<rect x="570.0" y="48.0" width="190.0" height="78.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="665.0" y="74.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">× ‖W_G,a − W_G,b‖₁</text>
+<text x="665.0" y="92.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">row difference</text>
+<text x="665.0" y="109.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">of the head</text>
+<rect x="782.0" y="48.0" width="160.0" height="78.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="862.0" y="74.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">⌈· / 2^s_out⌉ + 2</text>
+<text x="862.0" y="92.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">output shift;</text>
+<text x="862.0" y="109.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">one RNE per logit</text>
+<path d="M184.0,87.0 L206.0,87.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<path d="M366.0,87.0 L388.0,87.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<path d="M548.0,87.0 L570.0,87.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<path d="M760.0,87.0 L782.0,87.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<rect x="24.0" y="146.0" width="912.0" height="64.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="2.0"/>
+<text x="480.0" y="174.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Predicate (13): rescue only if   M_{a,b} &gt; Ω_{a,b}   for every rival b ≠ a</text>
+<text x="480.0" y="192.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">M_{a,b} = z_B,a − z_B,b − Ω^all_{a,b}, where Ω^all uses the contract&#x27;s cap ω̄ on every committed message</text>
+<text x="24.0" y="248.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">evaluated three times, independently</text>
+<rect x="24.0" y="262.0" width="290.0" height="110.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="34.0" y="295.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Sidecar (advisory)</text>
+<text x="34.0" y="313.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">RescueBudget.would_admit(i)</text>
+<text x="34.0" y="330.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">sets rescue_ok for CA-ARCS;</text>
+<text x="34.0" y="347.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">may be wrong or hostile</text>
+<rect x="335.0" y="262.0" width="290.0" height="110.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="345.0" y="295.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Checker (authoritative)</text>
+<text x="345.0" y="313.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">its own RescueBudget.admit(i)</text>
+<text x="345.0" y="330.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">fails: reason 12,</text>
+<text x="345.0" y="347.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">rescue_predicate</text>
+<rect x="646.0" y="262.0" width="290.0" height="110.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="656.0" y="295.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Gate, inside Adm_C</text>
+<text x="656.0" y="313.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">rescue_predicate(c, z_B, Σω)</text>
+<text x="656.0" y="330.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">on the omitted total of the frame</text>
+<text x="656.0" y="347.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">from the grants in the GCT</text>
+<rect x="24.0" y="392.0" width="912.0" height="64.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<text x="34.0" y="420.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">A rescue removes a relation, never alters one: the committed Top-1 is still certified against the</text>
+<text x="34.0" y="437.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">reference. Output saturation is outside the composition: RangeOK refuses a correction that would saturate.</text>
+</svg>

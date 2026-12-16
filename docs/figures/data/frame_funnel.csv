@@ -1,0 +1,15 @@
+row,part,optimized,reference
+All frames,exit: z_B retires  74%,74,72
+All frames,admitted  26%,26,28
+Post-exit destinations,R_i = 0  78%,78,76
+Post-exit destinations,R_i = 1  17%,17,19
+Post-exit destinations,R_i = 2  5%,5,5
+Requested destinations,q6  87%,87,84
+Requested destinations,q7  10%,10,12
+Requested destinations,q8–q9  2.5%,2.5,3
+Requested destinations,q10  0.5%,0.5,1
+Admitted frames,native R_frame = 1  18.2,18.2,
+Admitted frames,R_frame = 2  4.5,4.5,
+Admitted frames,rescue 2.4,2.4,
+Admitted frames,all-zero 0.8,0.8,
+Admitted frames,fail-closed 0.1,0.1,

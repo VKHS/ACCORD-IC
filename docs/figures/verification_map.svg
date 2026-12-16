@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="814" viewBox="0 0 960 814" role="img" aria-labelledby="t d">
+<title id="t">What checks the ACCORD-IC claims in this repository</title>
+<desc id="d">The paper&#x27;s model-level claims are checked by pytest against the integer reference; the C++ kernels are compared with the reference bit for bit, attacked, and mutated; host code, records and statistics have their own tests. Statements about generated RTL and the board need the AMD tools or an Ultra96.</desc>
+<defs></defs>
+<rect width="960" height="814" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="940.0" height="270.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">Integer reference model (pytest)</text>
+<rect x="24.0" y="44.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="61.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Lemma 1: an accepted witness is sound for every completion of the hidden bits</text>
+<text x="36.0" y="77.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test_checker.py, test_certify.py</text>
+<text x="924.0" y="70.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
+<rect x="24.0" y="90.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="107.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Lemmas 2–3, Eq. (8), Prop. 1, Cor. 1 against interval arithmetic and printed values</text>
+<text x="36.0" y="123.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test_theory.py, test_certify.py</text>
+<text x="924.0" y="116.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
+<rect x="24.0" y="136.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="153.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Theorem 1 against a hostile sidecar, forged and replayed grants, payload faults</text>
+<text x="36.0" y="169.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test_pipeline.py</text>
+<text x="924.0" y="162.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
+<rect x="24.0" y="182.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="199.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Theorem 2 at model level: each frame retires once; deadline and checker fault</text>
+<text x="36.0" y="215.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test_pipeline.py</text>
+<text x="924.0" y="208.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
+<rect x="24.0" y="228.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="245.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">rescue: the omission bound holds, the predicate is monotone and keeps the winner</text>
+<text x="36.0" y="261.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test_rescue.py</text>
+<text x="924.0" y="254.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
+<rect x="10.0" y="292.0" width="940.0" height="178.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="22.0" y="314.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">C++ kernels (tests/test_hls_csim.py, make csim)</text>
+<rect x="24.0" y="326.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="343.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">golden vectors from the reference, every output bit, on two contracts</text>
+<text x="36.0" y="359.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">scripts/make_golden.py</text>
+<text x="924.0" y="352.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
+<rect x="24.0" y="372.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="389.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">attacks a vector cannot express: modified, replayed or second grants, second Commit</text>
+<text x="36.0" y="405.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hls/tb/tb_accord.cpp</text>
+<text x="924.0" y="398.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
+<rect x="24.0" y="418.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="435.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">28 kernel mutants must each fail the suite (12 in every pytest run)</text>
+<text x="36.0" y="451.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">ACCORD_FULL_MUTATION=1</text>
+<text x="924.0" y="444.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">28 of 28</text>
+<rect x="10.0" y="482.0" width="940.0" height="178.0" rx="10" fill="#F3F8FD" stroke="#1F5A96" stroke-width="1.8"/>
+<text x="22.0" y="504.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">Host side, records and statistics</text>
+<rect x="24.0" y="516.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="533.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">record offsets vs the host C++ compiler; register calls on a fake MMIO</text>
+<text x="36.0" y="549.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test_hwlayout.py, test_regmap.py</text>
+<text x="924.0" y="542.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
+<rect x="24.0" y="562.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="579.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">driver = reference pipeline frame by frame; PynqEngine on a model of the IPs</text>
+<text x="36.0" y="595.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test_driver.py, test_pynq_engine.py</text>
+<text x="924.0" y="588.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
+<rect x="24.0" y="608.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="625.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">McNemar, TOST, Clopper–Pearson, bootstrap; the paper&#x27;s derived numbers</text>
+<text x="36.0" y="641.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test_stats.py, test_ledger.py</text>
+<text x="924.0" y="634.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
+<rect x="10.0" y="672.0" width="940.0" height="132.0" rx="10" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="22.0" y="694.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre" font-weight="bold">Needs RTL, the AMD tools or the board</text>
+<rect x="24.0" y="706.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="723.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">post-HLS properties: GCT only from the checker&#x27;s token, current replay, shadow isolation</text>
+<text x="36.0" y="739.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">paper: SVA with PDR/BMC on the generated RTL</text>
+<text x="924.0" y="732.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">not run</text>
+<rect x="24.0" y="752.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="769.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">board equivalence and the energy campaign</text>
+<text x="36.0" y="785.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/ps/bringup.py, hw/measure/run_campaign.py</text>
+<text x="924.0" y="778.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">not run</text>
+</svg>

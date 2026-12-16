@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="t d">
+<title id="t">One frozen contract shared by every part of the repository</title>
+<desc id="d">The C_q10 manifest comes from a trained model through accord.export, or from accord.demo for tests. The Python reference model reads it directly; contract/gen_contract.py writes it into the C++ header of the three kernels; the PS driver and the board scripts take it as an argument; the golden vectors of the C simulation are computed by the reference model under the same contract.</desc>
+<defs><marker id="ah1A1A1A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A1A1A"/></marker><marker id="at1A1A1A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A1A1A"/></marker><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker></defs>
+<rect width="960" height="560" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="940.0" height="150.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">Where a contract comes from</text>
+<rect x="24.0" y="46.0" width="196.0" height="100.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="122.0" y="74.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Trained network</text>
+<text x="122.0" y="92.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord.train.cli</text>
+<text x="122.0" y="109.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">train · export</text>
+<text x="122.0" y="126.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">qparams.npz, calib.npz</text>
+<rect x="246.0" y="46.0" width="320.0" height="100.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="406.0" y="74.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord.export.cli</text>
+<text x="406.0" y="92.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">checks the integer tables (qparams.py)</text>
+<text x="406.0" y="109.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">fits exit threshold, degree LUT and</text>
+<text x="406.0" y="126.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">output range on the held-out split</text>
+<rect x="592.0" y="46.0" width="344.0" height="100.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="764.0" y="74.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord.demo contracts</text>
+<text x="764.0" y="92.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hls_test_contract, stress contract,</text>
+<text x="764.0" y="109.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Contract.random: self-consistent</text>
+<text x="764.0" y="126.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">contracts for tests (not trained)</text>
+<path d="M220.0,96.0 L246.0,96.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
+<rect x="300.0" y="196.0" width="360.0" height="74.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="2.2"/>
+<text x="480.0" y="221.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">C_q10 manifest  ·  contract.json</text>
+<text x="480.0" y="238.7" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord/contract.py: Contract.to_json()</text>
+<text x="480.0" y="255.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">frozen; read-only for every block</text>
+<path d="M406.0,146.0 L406.0,196.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<path d="M764.0,146.0 L764.0,180.0 L600.0,180.0 L600.0,196.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<rect x="24.0" y="316.0" width="290.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="169.0" y="346.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">1  Integer reference model</text>
+<text x="169.0" y="363.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord/: arith, certify, checker,</text>
+<text x="169.0" y="380.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gate, rescue, policy, pipeline</text>
+<path d="M480.0,270.0 L480.0,292.0 L169.0,292.0 L169.0,316.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<rect x="335.0" y="316.0" width="290.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="480.0" y="346.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">2  C++17 kernels of the IPs</text>
+<text x="480.0" y="363.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gen_contract.py writes the header;</text>
+<text x="480.0" y="380.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">sidecar, checker and gate (hls/)</text>
+<path d="M480.0,270.0 L480.0,292.0 L480.0,292.0 L480.0,316.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<rect x="646.0" y="316.0" width="290.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="791.0" y="346.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">3  PS side and the board</text>
+<text x="791.0" y="363.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">driver.py, pynq_engine.py; hw/ scripts</text>
+<text x="791.0" y="380.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">take --contract contract.json</text>
+<path d="M480.0,270.0 L480.0,292.0 L791.0,292.0 L791.0,316.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<rect x="10.0" y="424.0" width="940.0" height="122.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
+<text x="22.0" y="446.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">Kept equal by tests</text>
+<rect x="24.0" y="458.0" width="290.0" height="74.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="169.0" y="482.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Golden vectors</text>
+<text x="169.0" y="499.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">scripts/make_golden.py: the reference</text>
+<text x="169.0" y="516.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">runs the frames; csim compares bits</text>
+<rect x="335.0" y="458.0" width="290.0" height="74.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="480.0" y="482.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Header up to date</text>
+<text x="480.0" y="499.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gen_contract.py --check exits 1</text>
+<text x="480.0" y="516.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">if the header differs</text>
+<rect x="646.0" y="458.0" width="290.0" height="74.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="791.0" y="482.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Model = integer pipeline</text>
+<text x="791.0" y="499.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">NumPy backend of functional.py</text>
+<text x="791.0" y="516.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">equals accord/ bit for bit</text>
+</svg>

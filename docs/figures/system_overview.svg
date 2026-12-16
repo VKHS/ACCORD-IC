@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="766" viewBox="0 0 960 766" role="img" aria-labelledby="t d">
+<title id="t">ACCORD-IC: one frame&#x27;s relation transaction by trust layer</title>
+<desc id="d">The Stable Base Engine produces the base logits z_B and the lattice H every frame. The untrusted sidecar derives q10 words and q8 payloads, splits the words into q6 codes and residual planes, proposes Top-R neighbour sets and certifies them with CA-ARCS. The witness crosses the permission boundary to the independent checker, which alone grants; the GCT, replay, messages and shadow state use only granted payload, and one atomic Commit makes z_B + c dz_G visible or retires z_B. Every block reads the frozen C_q10 contract. Module names refer to accord/.</desc>
+<defs><marker id="ah0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="at0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="ahB3122E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B3122E"/></marker><marker id="atB3122E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B3122E"/></marker></defs>
+<rect width="960" height="766" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="920.0" height="122.0" rx="10" fill="#F7F7F7" stroke="#4D4D4D" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre" font-weight="bold">BASE PATH</text>
+<text x="918.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">every frame; never stalled by the graph path</text>
+<rect x="24.0" y="46.0" width="144.0" height="72.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="96.0" y="78.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Frame</text>
+<text x="96.0" y="96.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">CIFAR-100 image</text>
+<rect x="194.0" y="46.0" width="256.0" height="72.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="322.0" y="70.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Stable Base Engine</text>
+<text x="322.0" y="87.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">FINN CNN, q3–q6 roles</text>
+<text x="322.0" y="104.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">model/sbe.py</text>
+<rect x="520.0" y="46.0" width="224.0" height="72.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="632.0" y="70.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Base FIFO</text>
+<text x="632.0" y="87.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">strict priority</text>
+<text x="632.0" y="104.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">z_B for every frame</text>
+<rect x="776.0" y="46.0" width="144.0" height="72.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="2.0"/>
+<text x="848.0" y="78.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Visible output</text>
+<text x="848.0" y="96.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">z = z_B + c·Δz_G</text>
+<path d="M168.0,82.0 L194.0,82.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<path d="M450.0,82.0 L520.0,82.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<rect x="470.9" y="63.6" width="28.2" height="16.2" fill="#F7F7F7" fill-opacity="0.94" stroke="none"/>
+<text x="485.0" y="76.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">z_B</text>
+<path d="M744.0,82.0 L776.0,82.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<rect x="745.9" y="63.6" width="28.2" height="16.2" fill="#F7F7F7" fill-opacity="0.94" stroke="none"/>
+<text x="760.0" y="76.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">z_B</text>
+<rect x="10.0" y="146.0" width="920.0" height="216.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="918.0" y="168.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="end" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">SPECULATIVE · UNTRUSTED SIDECAR</text>
+<rect x="24.0" y="182.0" width="176.0" height="78.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="112.0" y="200.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Integer trunk</text>
+<text x="112.0" y="218.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">q, k: q10 words</text>
+<text x="112.0" y="235.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">P: q8 payloads</text>
+<text x="112.0" y="252.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">evidence.py</text>
+<rect x="222.0" y="182.0" width="160.0" height="78.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="302.0" y="200.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Bit-plane split</text>
+<text x="302.0" y="218.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">q6 code + 4</text>
+<text x="302.0" y="235.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">residual planes</text>
+<text x="302.0" y="252.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">certify.py</text>
+<rect x="404.0" y="182.0" width="126.0" height="78.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="467.0" y="209.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">NRE</text>
+<text x="467.0" y="226.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">q6 proposal</text>
+<text x="467.0" y="243.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Top-R_i</text>
+<rect x="586.0" y="182.0" width="334.0" height="78.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="753.0" y="200.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">CA-ARCS, Algorithm 1</text>
+<text x="753.0" y="218.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">bounds (5) · prune (7) · closure (6)</text>
+<text x="753.0" y="235.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">plane requests by gap gain per cost</text>
+<text x="753.0" y="252.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">certify.py</text>
+<rect x="222.0" y="280.0" width="342.0" height="66.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="393.0" y="301.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Admission</text>
+<text x="393.0" y="318.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">exit test on z_B margins; degree LUT → R_i</text>
+<text x="393.0" y="335.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">policy.py</text>
+<path d="M118.0,118.0 L118.0,182.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<rect x="123.0" y="155.7" width="121.2" height="16.2" fill="#FFF8F0" fill-opacity="0.94" stroke="none"/>
+<text x="126.0" y="168.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">lattice H: 16×128</text>
+<path d="M200.0,221.0 L222.0,221.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M382.0,221.0 L404.0,221.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M530.0,221.0 L586.0,221.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M558.0,118.0 L558.0,280.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<rect x="524.8" y="155.7" width="28.2" height="16.2" fill="#FFF8F0" fill-opacity="0.94" stroke="none"/>
+<text x="550.0" y="168.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">z_B</text>
+<path d="M564.0,313.0 L606.0,313.0 L606.0,260.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<rect x="613.0" y="287.6" width="102.6" height="16.2" fill="#FFF8F0" fill-opacity="0.94" stroke="none"/>
+<text x="616.0" y="300.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">R_i ∈ {0, 1, 2}</text>
+<text x="82.0" y="292.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">payload rows P,</text>
+<text x="82.0" y="309.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">read only after</text>
+<text x="82.0" y="326.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">a grant</text>
+<path d="M10.0,390.0 L930.0,390.0" fill="none" stroke="#B3122E" stroke-width="1.8" stroke-dasharray="8 5"/>
+<rect x="21.0" y="381.6" width="407.6" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
+<text x="24.0" y="394.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#B3122E" xml:space="preserve" style="white-space:pre" font-weight="bold">permission boundary: no read or write without a grant</text>
+<rect x="10.0" y="412.0" width="920.0" height="252.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
+<text x="22.0" y="434.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">TRUSTED GATE</text>
+<text x="178.8" y="434.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">· separate IPs; each reads the contract</text>
+<rect x="690.0" y="452.0" width="230.0" height="88.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="805.0" y="475.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Independent checker</text>
+<text x="805.0" y="493.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">separate IP, sole grant source</text>
+<text x="805.0" y="510.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">recomputes bounds, ties, R_i</text>
+<text x="805.0" y="527.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">checker.py</text>
+<rect x="520.0" y="452.0" width="130.0" height="88.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="585.0" y="475.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">GCT</text>
+<text x="585.0" y="493.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">one entry per</text>
+<text x="585.0" y="510.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">granted dest.</text>
+<text x="585.0" y="527.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gate.py</text>
+<rect x="330.0" y="452.0" width="160.0" height="88.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="410.0" y="475.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Replay</text>
+<text x="410.0" y="493.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">payload of this</text>
+<text x="410.0" y="510.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">frame: epoch,</text>
+<text x="410.0" y="527.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">owner and CRC</text>
+<rect x="24.0" y="564.0" width="226.0" height="88.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="137.0" y="587.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Messages, Eq. (3)</text>
+<text x="137.0" y="605.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">m_i from granted</text>
+<text x="137.0" y="622.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">payload only</text>
+<text x="137.0" y="639.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">graph_int.py</text>
+<rect x="272.0" y="564.0" width="206.0" height="88.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="375.0" y="587.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Shadow state</text>
+<text x="375.0" y="605.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">q24 messages and Δz_G;</text>
+<text x="375.0" y="622.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">no path to the</text>
+<text x="375.0" y="639.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">visible output</text>
+<rect x="500.0" y="564.0" width="420.0" height="88.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="2.0"/>
+<text x="710.0" y="587.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Commit, once per frame</text>
+<text x="710.0" y="605.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">c = Adm_C ∧ ReplayOK ∧ RangeOK ∧ DeadlineOK</text>
+<text x="710.0" y="622.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">∧ no checker fault</text>
+<text x="710.0" y="639.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">c = 1: z_B + Δz_G visible; c = 0: z_B retires</text>
+<path d="M805.0,260.0 L805.0,452.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<rect x="812.0" y="313.6" width="76.8" height="16.2" fill="#FFF8F0" fill-opacity="0.94" stroke="none"/>
+<text x="815.0" y="326.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">proposal +</text>
+<rect x="812.0" y="330.6" width="55.1" height="16.2" fill="#FFF8F0" fill-opacity="0.94" stroke="none"/>
+<text x="815.0" y="343.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">witness</text>
+<circle cx="805.0" cy="390.0" r="11.0" fill="#FFFFFF" stroke="#B3122E" stroke-width="1.8"/>
+<text x="805.0" y="394.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#B3122E" xml:space="preserve" style="white-space:pre" font-weight="bold">1</text>
+<path d="M690.0,496.0 L650.0,496.0" fill="none" stroke="#0B6155" stroke-width="1.8" marker-end="url(#ah0B6155)"/>
+<rect x="649.6" y="473.6" width="40.9" height="16.2" fill="#F1FAF8" fill-opacity="0.94" stroke="none"/>
+<text x="670.0" y="486.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">grant</text>
+<circle cx="670.0" cy="514.0" r="11.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="670.0" y="518.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">2</text>
+<path d="M520.0,496.0 L490.0,496.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<circle cx="330.0" cy="452.0" r="11.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="330.0" y="456.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">3</text>
+<path d="M330.0,496.0 L137.0,496.0 L137.0,564.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<circle cx="24.0" cy="564.0" r="11.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="24.0" y="568.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">4</text>
+<path d="M250.0,608.0 L272.0,608.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<circle cx="272.0" cy="564.0" r="11.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="272.0" y="568.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">5</text>
+<path d="M478.0,608.0 L500.0,608.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<circle cx="500.0" cy="564.0" r="11.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="500.0" y="568.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">6</text>
+<path d="M70.0,260.0 L70.0,372.0 L446.0,372.0 L446.0,452.0" fill="none" stroke="#8F4A00" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah8F4A00)"/>
+<path d="M920.0,608.0 L944.0,608.0 L944.0,82.0 L920.0,82.0" fill="none" stroke="#0B6155" stroke-width="2.0" marker-end="url(#ah0B6155)"/>
+<rect x="10.0" y="678.0" width="920.0" height="50.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="20.0" y="699.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">C_q10 contract (contract.py): frozen manifest of arithmetic, tie order, exit test, degree LUT,</text>
+<text x="20.0" y="716.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">omission bounds Ω and T_max. Read-only for every block; contract/gen_contract.py writes it into each kernel.</text>
+<rect x="24.0" y="741.0" width="22.0" height="14.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="54.0" y="752.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">base path</text>
+<rect x="144.7" y="741.0" width="22.0" height="14.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="174.7" y="752.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">untrusted</text>
+<rect x="264.0" y="741.0" width="22.0" height="14.0" rx="3" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="294.0" y="752.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">trusted</text>
+<rect x="366.8" y="741.0" width="22.0" height="14.0" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="396.8" y="752.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">contract</text>
+<circle cx="640.0" cy="747.0" r="9.0" fill="#FFFFFF" stroke="#B3122E" stroke-width="1.8"/>
+<text x="640.0" y="751.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#B3122E" xml:space="preserve" style="white-space:pre" font-weight="bold">1</text>
+<text x="656.0" y="752.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">–</text>
+<circle cx="680.0" cy="747.0" r="9.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="680.0" y="751.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">6</text>
+<text x="698.0" y="752.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">transaction steps (paper Fig. 1)</text>
+</svg>
