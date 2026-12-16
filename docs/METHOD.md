@@ -22,6 +22,10 @@ two message bases, 8-bit payloads, 5-bit gates, 4-bit shifts, a 24-bit shadow st
 (`accord/config.py`). `Contract.random` builds a self-consistent contract for tests and C simulation; it is not
 a trained model.
 
+![one frozen contract](figures/contract_flow.svg)
+
+*Where a contract comes from and what reads it.*
+
 ## 2. Evidence and the reference identity
 
 `accord/evidence.py` turns the lattice `H` into canonical evidence (assumption A5): the q10 words `q`, `k`, the
@@ -46,9 +50,17 @@ hull of Eqs. (4)–(5) (`bounds`, `bounds_mask`), closure (6) with the fixed tie
 * A destination that does not close within its slack is refused (`r_claim = 0`); a requested Top-2 that stays
   open may fall back to a certified Top-1 when the frame's omission predicate allows it (section 5).
 
+![bit-plane split](figures/bitplane_split.svg)
+
+![CA-ARCS](figures/ca_arcs_flow.svg)
+
+*The bit-plane split with its residual intervals, and CA-ARCS for one destination.*
+
 `accord/theory.py` holds the closed forms of Sec. 5 (`Γ_t = 2·d_s·x̄·e_t`, Lemma 2; `Γ̄_t` after rounding; Eq. (8)
 `T_cert`; Proposition 1 and Corollary 1 coefficients; stop-depth moments). The tests check them against the
 interval arithmetic and against the values the paper prints.
+
+![width per plane and certifiable depth](figures/certification_depth.svg)
 
 `accord/witness.py` is the claim the sidecar hands over: frame, epoch, destination, requested and claimed
 degree, proposed members (candidate slots), the disclosure masks, tie and rescue flags and a CRC-16 digest. The
@@ -81,6 +93,12 @@ m_i  = Sat_wa( Σ_{j ∈ P_i} Q_msg( g_ij · 2^κ_ij · B_β_ij p_j ) )
 Δz_G = Q_out( W_G · ρ( N⁻¹ Σ_i m_i ) )          ρ = ReLU, L_ρ = 1  [choice]
 ```
 
+![checker obligations](figures/checker_obligations.svg)
+
+![gate and Commit](figures/gate_commit.svg)
+
+*The checker's obligations in the order it checks them, and the trusted gate.*
+
 ## 5. Rescue
 
 `accord/rescue.py` implements Eqs. (12)–(13). When a requested Top-2 stays open and Top-1 closes, the proposer
@@ -89,7 +107,11 @@ may commit degree 1 if the base winner survives every logit change the omitted r
 arithmetic term is made explicit as one RNE step on the pooled vector (+1) and one per logit of the pair (+2 on
 the gap) **[choice of derivation]**. The checker keeps its own `RescueBudget` and does not trust the sidecar's.
 
+![rescue bound](figures/rescue_bound.svg)
+
 ## 6. A frame, end to end
+
+![one frame through the IPs](figures/frame_sequence.svg)
 
 `accord/pipeline.py` strings these together (`run_frame`): admission (exit test and degree LUT in
 `accord/policy.py`), one sidecar run per requested destination, one checker verdict per witness, GCT
@@ -125,6 +147,8 @@ Brevitas CNN (`accord/model/sbe.py`) whose last feature map is the lattice.
 sensitivity-aware bit allocation and a recorded train / held-out split. `accord/export/` takes the integer
 tables and a calibration split to a frozen contract: it fits the exit threshold, the degree LUT and the output
 range (`calibrate.py`), writes the manifest, and exports the base engine to QONNX for FINN.
+
+![training and export](figures/training_export.svg)
 
 ## 8. Kernels and the board
 

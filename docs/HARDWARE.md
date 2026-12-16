@@ -26,6 +26,13 @@ record layouts are defined in C++ (`accord_types.h`, `accord_gate.h`) and mirror
 The checker and the gate keep their state in `static` objects, which Vitis HLS accepts, but this has not been
 synthesised.
 
+![the three IPs](figures/hw_ips.svg)
+
+![record layouts](figures/record_layouts.svg)
+
+*The three IP top levels with their ports, and the byte layout of the records they exchange
+(`accord.hwlayout.describe()` prints the same offsets).*
+
 ## What the repository has for the board
 
 | Piece | File | Status |
