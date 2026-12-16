@@ -32,6 +32,12 @@ finds registers by name, not by offset.
 | 0x78 | `w_stride` | | | |
 | 0x80 | `out_stride` | | | |
 
+![register map](figures/register_map.svg)
+
+*Figure 1. The register map as the emulated IP lays it out (`pynq/gnnacc_emulated.py`), with each pointer's element
+type and `m_axi` bundle read from the kernel's INTERFACE pragmas. Orange: call flags; blue: sizes; white: strides;
+purple: pointers to DDR buffers.*
+
 PYNQ names a 64-bit pointer `<name>_1` / `<name>_2`, `<name>_0` / `<name>_1` or one 64-bit `<name>`, depending
 on the tool versions, and may rename `out` to `out_r`. `GNNACCDriver` accepts all of these, and `gnnacc_emulated.py`
 can present each naming to the tests.
@@ -59,7 +65,7 @@ can present each naming to the tests.
 
 ![buffer layouts](figures/memory_layout.svg)
 
-*Figure 1. a: a five-node graph and its CSR arrays. b: dense X, W and out with their strides. c: the status words
+*Figure 2. a: a five-node graph and its CSR arrays. b: dense X, W and out with their strides. c: the status words
 and the fields of word 1.*
 
 | Pointer | Element | Elements the call touches | Read or written when |
@@ -85,6 +91,11 @@ end in DDR. `GNNACCDriver` checks every buffer the call touches for length and e
 the IP (`check_sizes=True`).
 
 ## Status words
+
+![status words](figures/status_words.svg)
+
+*Figure 3. The eight status words, the bit fields of word 1 and the status codes, drawn from `gnnacc.hpp` and
+`pynq/gnnacc_ref.py`. Dashed: written only with `profile_enable = 1`.*
 
 | Word | Content |
 |---|---|
@@ -117,7 +128,7 @@ occur only when no load was requested. The order of the checks is in ARCHITECTUR
 
 ![one batch on the board](figures/ps_pl_sequence.svg)
 
-*Figure 2. One evaluation batch of the notebook: setup once, the CSR structure once per batch, then one call per
+*Figure 4. One evaluation batch of the notebook: setup once, the CSR structure once per batch, then one call per
 head.*
 
 1. After loading the bitstream: `clear_state = 1` once. Its status word 1 reports Q and the revision, so the host

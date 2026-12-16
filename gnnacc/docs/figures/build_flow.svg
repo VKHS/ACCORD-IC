@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="700" viewBox="0 0 960 700" role="img" aria-labelledby="t d">
+<title id="t">Ultra96-V2 overlay build with the timing gate (ultra96_overlay/)</title>
+<desc id="d">build_overlay_all.sh runs build_overlay.sh once per Q. Each run synthesises the HLS IP if it is missing, builds the block design and implements it with create_overlay.tcl, writes the timing and utilisation reports and timing.json, and stops before the bitstream when WNS or WHS is negative. The .bit and its .hwh are checked with inspect_hwh.py and copied to the board with the driver files.</desc>
+<defs><marker id="ah1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="at1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="ahB3122E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B3122E"/></marker><marker id="atB3122E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B3122E"/></marker></defs>
+<rect width="960" height="700" fill="#FFFFFF"/>
+<rect x="24.0" y="14.0" width="912.0" height="50.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="480.0" y="35.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">RUN_ULTRA96_BUILD_ALL_Q.sh → build_overlay_all.sh</text>
+<text x="480.0" y="51.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">QS=&quot;1 2 4 8&quot; by default; KEEP_GOING=1 continues after a failed Q; a summary table at the end</text>
+<rect x="10.0" y="80.0" width="940.0" height="150.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="22.0" y="102.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">1  HLS IP  (build_overlay.sh)</text>
+<text x="938.0" y="102.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">skipped when the IP exists, unless REBUILD_HLS=1</text>
+<rect x="24.0" y="116.0" width="280.0" height="100.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="164.0" y="146.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">v++ -c --mode hls</text>
+<text x="164.0" y="163.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">--config hls_config_sweep_q&lt;Q&gt;.cfg</text>
+<text x="164.0" y="178.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">part xczu3eg-sbva484-1-i</text>
+<text x="164.0" y="194.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">clock 10 ns</text>
+<rect x="330.0" y="116.0" width="280.0" height="100.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="470.0" y="154.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">IP catalog output</text>
+<text x="470.0" y="171.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">gnnacc_q&lt;Q&gt;/…/component.xml</text>
+<text x="470.0" y="186.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">checked before Vivado runs</text>
+<rect x="636.0" y="116.0" width="300.0" height="100.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="786.0" y="146.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Environment</text>
+<text x="786.0" y="163.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">VIVADO, VPP, PART override the tools</text>
+<text x="786.0" y="178.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">GNNACC_PL_MHZ (100), GNNACC_JOBS</text>
+<text x="786.0" y="194.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">GNNACC_ALLOW_TIMING_FAIL</text>
+<path d="M304.0,166.0 L330.0,166.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<rect x="10.0" y="246.0" width="940.0" height="196.0" rx="10" fill="#F3F8FD" stroke="#1F5A96" stroke-width="1.8"/>
+<text x="22.0" y="268.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">2  Block design and implementation  (create_overlay.tcl, Vivado batch)</text>
+<rect x="24.0" y="282.0" width="290.0" height="146.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="169.0" y="328.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Block design</text>
+<text x="169.0" y="344.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Ultra96-V2 board preset</text>
+<text x="169.0" y="360.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">(ensure_board_files.sh)</text>
+<text x="169.0" y="375.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">HPM0_FPD → sc_ctrl → s_axi_control</text>
+<text x="169.0" y="391.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">6 m_axi → sc_ddr → HPC0_FPD, 128 bit</text>
+<rect x="336.0" y="282.0" width="290.0" height="146.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="481.0" y="328.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Clock and reset</text>
+<text x="481.0" y="344.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">pl_clk0 = GNNACC_PL_MHZ, logged</text>
+<text x="481.0" y="360.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">pl_resetn0 → NOT → proc_sys_reset</text>
+<text x="481.0" y="375.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">C_EXT_RESET_HIGH = 1, read back</text>
+<text x="481.0" y="391.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">old outputs deleted first</text>
+<rect x="648.0" y="282.0" width="288.0" height="146.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="792.0" y="328.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Implement and report</text>
+<text x="792.0" y="344.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">synth_1, impl_1 (GNNACC_JOBS)</text>
+<text x="792.0" y="360.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">report_timing_summary</text>
+<text x="792.0" y="375.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">report_utilization</text>
+<text x="792.0" y="391.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">timing.json: WNS, WHS, TNS</text>
+<path d="M314.0,355.0 L336.0,355.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)"/>
+<path d="M626.0,355.0 L648.0,355.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)"/>
+<path d="M480.0,216.0 L480.0,246.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<polygon points="314.0,462.0 646.0,462.0 660.0,494.0 646.0,526.0 314.0,526.0 300.0,494.0" fill="#FFFFFF" stroke="#1A1A1A" stroke-width="1.4"/>
+<text x="480.0" y="490.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">WNS ≥ 0 and WHS ≥ 0 ?</text>
+<text x="480.0" y="506.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">or GNNACC_ALLOW_TIMING_FAIL = 1</text>
+<path d="M792.0,428.0 L792.0,446.0 L480.0,446.0 L480.0,462.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)"/>
+<rect x="700.0" y="470.0" width="236.0" height="48.0" rx="6" fill="#FBE6EA" stroke="#B3122E" stroke-width="1.4"/>
+<text x="818.0" y="490.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">stop: no bitstream</text>
+<text x="818.0" y="506.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">exit 1, timing reports kept</text>
+<path d="M660.0,494.0 L700.0,494.0" fill="none" stroke="#B3122E" stroke-width="1.4" marker-end="url(#ahB3122E)"/>
+<rect x="668.9" y="473.6" width="22.2" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="680.0" y="486.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#B3122E" xml:space="preserve" style="white-space:pre">no</text>
+<rect x="10.0" y="546.0" width="940.0" height="140.0" rx="10" fill="#F8F5FB" stroke="#5B3A8E" stroke-width="1.8"/>
+<text x="936.0" y="568.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="end" fill="#5B3A8E" xml:space="preserve" style="white-space:pre" font-weight="bold">3  Handoff and the board</text>
+<rect x="24.0" y="582.0" width="210.0" height="90.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="129.0" y="607.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">write_bitstream</text>
+<text x="129.0" y="624.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">.bit, .hwh, .xsa</text>
+<text x="129.0" y="639.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">.hwh from the .xsa</text>
+<text x="129.0" y="655.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">if missing</text>
+<rect x="254.0" y="582.0" width="220.0" height="90.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="364.0" y="607.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">tools/inspect_hwh.py</text>
+<text x="364.0" y="624.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">a processing system and</text>
+<text x="364.0" y="639.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">an address range for</text>
+<text x="364.0" y="655.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gnnacc_0; exit 0 / 1 / 2</text>
+<rect x="494.0" y="582.0" width="220.0" height="90.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="604.0" y="607.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">scp_overlay_and_…</text>
+<text x="604.0" y="624.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">matching .bit/.hwh pairs,</text>
+<text x="604.0" y="639.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">timing files and</text>
+<text x="604.0" y="655.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">pynq/ to the board</text>
+<rect x="734.0" y="582.0" width="202.0" height="90.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="835.0" y="607.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Ultra96-V2</text>
+<text x="835.0" y="624.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">gnnacc_ultra96_sanity</text>
+<text x="835.0" y="639.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">notebook, then the</text>
+<text x="835.0" y="655.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">GAT notebook</text>
+<path d="M480.0,526.0 L480.0,560.0 L129.0,560.0 L129.0,582.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)"/>
+<rect x="485.8" y="527.6" width="28.5" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="500.0" y="540.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">yes</text>
+<path d="M234.0,627.0 L254.0,627.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<path d="M474.0,627.0 L494.0,627.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<path d="M714.0,627.0 L734.0,627.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+</svg>

@@ -37,6 +37,12 @@ paths is the quantisation of `Wh` and α (ARCHITECTURE.md, Figure 5c gives its b
 helper also computes the call with the bit-exact model and counts the output words that differ; with a correct
 IP that count is 0.
 
+![GAT rounding error against its bound](figures/gat_error.svg)
+
+*Figure 3. The error of the PL path per node against the bound `s · (1/2 + d/2 + d/(2·QMAX))` for a node of degree
+d, computed with the IP's arithmetic (`gat_pl.aggregate_reference`, equal to the emulated IP word for word) on
+random `Wh` and softmax α (4 × 512 nodes per degree, f = 16, seed 20261216). Q = 1 cannot be used in this mode.*
+
 ## What changed from PL-18
 
 | # | PL-18 | Revised | Why |
@@ -58,7 +64,7 @@ IP that count is 0.
 
 ![recorded run](figures/pl18_recorded_run.svg)
 
-*Figure 3. The epochs printed by the uploaded PL-18 notebook (`notebooks/runs/pl18_v3_recorded_log.csv`, extracted
+*Figure 4. The epochs printed by the uploaded PL-18 notebook (`notebooks/runs/pl18_v3_recorded_log.csv`, extracted
 with `tools/notebook_log.py`). a: running training accuracy (CPU path) and the printed "val acc", which was the PL
 path on the CIFAR-100 test split. b: minutes per training epoch. c: training loss. Dotted: between epochs 110 and
 111.*

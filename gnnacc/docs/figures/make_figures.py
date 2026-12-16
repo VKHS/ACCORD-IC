@@ -25,6 +25,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
+import numpy as np
 from matplotlib.font_manager import FontProperties
 from matplotlib.textpath import TextToPath
 
@@ -1133,7 +1134,527 @@ def fig_verification() -> SVG:
     return s
 
 
-FIGURES = {"soc_overlay": fig_soc_overlay, "ip_datapath": fig_ip_datapath, "call_flow": fig_call_flow, "tiling_schedule": fig_tiling, "memory_layout": fig_memory_layout, "quantization": fig_quantization, "notebook_dataflow": fig_notebook_dataflow, "ps_pl_sequence": fig_sequence, "pl18_recorded_run": fig_pl18_run, "verification": fig_verification}
+# ======================================================================================= added figures
+def _kernel_bundles() -> Dict[str, str]:
+    """m_axi bundle of every pointer argument, read from the kernel's INTERFACE pragmas."""
+    import re
+    src = (REPO_GNNACC / "hls" / "gnnacc_gcn_qbits_channels.cpp").read_text(encoding="utf-8")
+    return {m.group(1): m.group(2) for m in re.finditer(r"m_axi[^\n]*?port=(\w+)[^\n]*?bundle=(gmem\d)", src)}
+
+
+def _hpp_int(name: str) -> int:
+    import re
+    src = (REPO_GNNACC / "hls" / "gnnacc.hpp").read_text(encoding="utf-8")
+    m = re.search(rf"\b{name}\s*=\s*(\d+)", src) or re.search(rf"#define\s+{name}\s+(\d+)", src)
+    if not m:
+        raise ValueError(f"{name} not found in gnnacc.hpp")
+    return int(m.group(1))
+
+
+def fig_register_map() -> SVG:
+    sys.path.insert(0, str(REPO_GNNACC / "pynq"))
+    import gnnacc_emulated as emu
+    bund = _kernel_bundles()
+    desc = {"x_format": "0: dense X, 1: CSR X", "load_w": "1: load W into the cache",
+            "load_adj": "1: load A into the cache", "clear_state": "1: invalidate both caches",
+            "debug_level": "> 0: validation passes (C sim)", "profile_enable": "1: write status words 4–7",
+            "abort_flag": "1: stop at the start", "num_nodes": "N ≤ MAX_NODES", "num_edges": "E ≤ MAX_EDGES",
+            "x_nnz": "nonzeros of a CSR X", "f_in": "input features", "f_out": "output features",
+            "x_stride": "row stride of X, ≥ f_in", "w_stride": "row stride of W, ≥ f_in",
+            "out_stride": "row stride of out, ≥ f_out"}
+    pdesc = {"row_ptr": "A: CSR row pointers", "col_idx": "A: column indices", "adj_val": "A: values",
+             "x_dense": "X, dense", "x_row_ptr": "X: CSR row pointers", "x_col_idx": "X: column indices",
+             "x_val": "X: values", "W": "weights, f_out × w_stride", "out": "Y, N × out_stride",
+             "status_out": "8 status words"}
+    rows_l = [(0x00, "AP_CTRL", "start, done, idle, ready", "ic"), (0x04, "GIE", "global interrupt enable", "ic"),
+              (0x08, "IER", "IP interrupt enable", "ic"), (0x0C, "ISR", "IP interrupt status", "ic")]
+    off = 0x10
+    for name in emu.SCALARS:
+        kind = "ps" if name in ("num_nodes", "num_edges", "x_nnz", "f_in", "f_out") else (
+            "white" if name.endswith("stride") else "pl")
+        rows_l.append((off, name, desc[name], kind))
+        off += 8
+    rows_r = []
+    for name, dt in emu.POINTERS:
+        rows_r.append((off, name, f"{np.dtype(dt).name} · {bund[name]}", pdesc[name]))
+        off += 12
+    rh = 29
+    s = SVG(W, 70 + rh * len(rows_l) + 60, "GNNACC AXI4-Lite register map (s_axi_control)",
+            "Control words at 0x00-0x0C, the fifteen scalar arguments every 8 bytes from 0x10, and the ten pointer "
+            "arguments every 12 bytes from 0x88, each a 64-bit address in two words, with its element type and "
+            "m_axi bundle. The layout is the one the emulated IP uses (pynq/gnnacc_emulated.py) and the Vitis HLS "
+            "convention; the generated xgnnacc_hw.h is the authority on a board.")
+    s.text(24, 28, "Scalars and control (32-bit; every 8 bytes from 0x10)", size=F_BODY, bold=True)
+    s.text(492, 28, "Pointers (64-bit: low word, high word at +4)", size=F_BODY, bold=True)
+    for k, (o, n, d, kind) in enumerate(rows_l):
+        y = 42 + k * rh
+        s.rect(24, y, 62, rh - 4, kind=kind, rx=3)
+        s.text(55, y + 17, f"0x{o:02X}", size=F_SMALL, anchor="middle", mono=True)
+        s.rect(90, y, 378, rh - 4, kind=kind, rx=3)
+        s.text(100, y + 17, n, size=F_SMALL, mono=True, bold=True)
+        s.text(458, y + 17, d, size=12, anchor="end", color=MUTED, within=(250, 466))
+    for k, (o, n, t, d) in enumerate(rows_r):
+        y = 42 + k * (rh * len(rows_l) / len(rows_r))
+        hh = rh * len(rows_l) / len(rows_r) - 6
+        s.rect(492, y, 92, hh, kind="ddr", rx=3)
+        s.text(538, y + hh / 2 - 2, f"0x{o:02X}", size=F_SMALL, anchor="middle", mono=True)
+        s.text(538, y + hh / 2 + 14, f"0x{o + 4:02X}", size=11.5, anchor="middle", mono=True, color=MUTED)
+        s.rect(588, y, 348, hh, kind="ddr", rx=3)
+        s.text(598, y + hh / 2 - 2, n, size=F_SMALL, mono=True, bold=True)
+        s.text(926, y + hh / 2 - 2, t, size=12, anchor="end", mono=True, color=MUTED)
+        s.text(598, y + hh / 2 + 15, d, size=12, color=MUTED)
+    yb = 42 + rh * len(rows_l) + 14
+    legend(s, 24, yb + 12, [("control", "#4D4D4D", None, 6), ("call flags", "#8F4A00", None, 6),
+                            ("sizes", "#1F5A96", None, 6), ("strides", "#9A9A9A", None, 6),
+                            ("pointers (DDR buffers)", "#5B3A8E", None, 6)])
+    s.text(24, yb + 40, "PYNQ may name a pointer <name>_1/_2, <name>_0/_1 or one 64-bit <name>, and out as out_r; "
+           "the driver finds registers by name.", size=12, color=MUTED)
+    return s
+
+
+def fig_status_words() -> SVG:
+    sys.path.insert(0, str(REPO_GNNACC / "pynq"))
+    import gnnacc_ref as ref
+    qsh, rsh = _hpp_int("SF_QBITS_SHIFT"), _hpp_int("SF_REV_SHIFT")
+    rev = _hpp_int("GNNACC_IP_REVISION")
+    s = SVG(W, 624, "GNNACC status words (status_out[0..7])",
+            "Every call writes eight 32-bit status words unless status_out is NULL: the status code, a word of flags "
+            "with the build's Q bits and the IP revision, the echoed N and E, and, with profile_enable, four loop "
+            "iteration counters. Codes and flag bits as gnnacc.hpp defines them.")
+    words = [("0", "status code", "0 = success"), ("1", "flags | Q | rev", "bitfield below"),
+             ("2", "N", "echo"), ("3", "E", "echo"), ("4", "tiles", "profile"),
+             ("5", "projection", "iterations"), ("6", "aggregation", "iterations"), ("7", "loads", "iterations")]
+    for k, (i, t, sub) in enumerate(words):
+        kind = "pl" if k < 2 else ("white" if k < 4 else "note")
+        s.box(24 + k * 115, 14, 107, 70, f"word {i}", [(t, dict(size=12)), (sub, dict(size=12, color=MUTED))],
+              kind=kind, size=12, title_size=12.5, pad=5, dash="5 3" if k >= 4 else None)
+    s.text(24, 104, "Words 4–7 count pipelined loop iterations (II = 1 steps), not clock cycles; they are 0 unless "
+           "profile_enable = 1.", size=12, color=MUTED)
+    # ------------------------------------------------------------------ bitfield of word 1
+    s.text(24, 142, f"Word 1: flags in bits 8..0, Q bits in {qsh + 3}..{qsh}, IP revision in 31..{rsh} "
+           f"(this source: revision {rev})", size=F_BODY, bold=True)
+    cw, x0, y0 = 28, 24, 156
+    names = {b: n for b, n in ((int(v).bit_length() - 1, n) for v, n in ref.FLAG_NAMES.items())}
+    for k in range(32):
+        bit = 31 - k
+        if bit >= rsh:
+            kind = "ddr"
+        elif qsh <= bit < qsh + 4:
+            kind = "ps"
+        elif bit in names:
+            kind = "pl"
+        else:
+            kind = "white"
+        s.rect(x0 + k * cw, y0, cw - 2, 30, kind=kind, rx=2, sw=1.0)
+        s.text(x0 + k * cw + (cw - 2) / 2, y0 + 20, str(bit), size=11, anchor="middle",
+               color=INK if kind != "white" else "#9A9A9A")
+    s.text(x0 + 4 * cw - 1, y0 + 50, "IP revision (8 bits)", size=12.5, anchor="middle")
+    s.text(x0 + 14 * cw - 1, y0 + 50, "Q bits", size=12.5, anchor="middle")
+    for k, bit in enumerate(sorted(names, reverse=True)):
+        cx = x0 + (31 - bit) * cw + (cw - 2) / 2
+        ly = y0 + 52 + 17 * k
+        s.line([(cx, y0 + 30), (cx, ly - 4)], color="#6B6B6B", sw=0.9, head=False)
+        s.text(cx - 6, ly, names[bit], size=12, anchor="end")
+    # ------------------------------------------------------------------ status codes
+    s.text(24, 392, "Word 0: status codes", size=F_BODY, bold=True)
+    codes = sorted(ref.STATUS_NAMES.items())
+    for k, (c, n) in enumerate(codes):
+        col, row = divmod(k, 7)
+        x, y = 24 + col * 460, 404 + row * 26
+        kind = "white" if c == 0 else "err"
+        s.rect(x, y, 448, 22, kind=kind, rx=3, sw=1.0)
+        s.text(x + 26, y + 16, str(c), size=12.5, anchor="end", mono=True, bold=True)
+        s.text(x + 40, y + 16, n.replace("ST_", ""), size=12.5, mono=True)
+    s.text(24, 614, "With check=True (the default) the driver raises GNNACCError for a nonzero code, with the decoded "
+           "flags (pynq/gnnacc_pynq_driver.py).", size=12, color=MUTED)
+    return s
+
+
+def fig_build_flow() -> SVG:
+    s = SVG(W, 700, "Ultra96-V2 overlay build with the timing gate (ultra96_overlay/)",
+            "build_overlay_all.sh runs build_overlay.sh once per Q. Each run synthesises the HLS IP if it is "
+            "missing, builds the block design and implements it with create_overlay.tcl, writes the timing and "
+            "utilisation reports and timing.json, and stops before the bitstream when WNS or WHS is negative. The "
+            ".bit and its .hwh are checked with inspect_hwh.py and copied to the board with the driver files.")
+    s.box(24, 14, 912, 50, "RUN_ULTRA96_BUILD_ALL_Q.sh → build_overlay_all.sh", [
+        ("QS=\"1 2 4 8\" by default; KEEP_GOING=1 continues after a failed Q; a summary table at the end", SUB2)],
+        kind="ic", size=F_SMALL)
+    s.region(10, 80, 940, 150, "pl_bg", "1  HLS IP  (build_overlay.sh)", note="skipped when the IP exists, unless REBUILD_HLS=1")
+    h1 = s.box(24, 116, 280, 100, "v++ -c --mode hls", [("--config hls_config_sweep_q<Q>.cfg", dict(size=12, mono=True)),
+                                                         ("part xczu3eg-sbva484-1-i", SUB2), ("clock 10 ns", SUB2)],
+               kind="pl", size=F_SMALL)
+    h2 = s.box(330, 116, 280, 100, "IP catalog output", [("gnnacc_q<Q>/…/component.xml", dict(size=12, mono=True)),
+                                                        ("checked before Vivado runs", SUB2)], kind="pl", size=F_SMALL)
+    h3 = s.box(636, 116, 300, 100, "Environment", [("VIVADO, VPP, PART override the tools", SUB2),
+                                                   ("GNNACC_PL_MHZ (100), GNNACC_JOBS", SUB2),
+                                                   ("GNNACC_ALLOW_TIMING_FAIL", SUB2)], kind="white", size=F_SMALL)
+    s.line([h1["r"], h2["l"]], color=ARROW["pl"])
+    s.region(10, 246, 940, 196, "ps_bg", "2  Block design and implementation  (create_overlay.tcl, Vivado batch)")
+    b1 = s.box(24, 282, 290, 146, "Block design", [("Ultra96-V2 board preset", SUB2), ("(ensure_board_files.sh)", SUB2),
+                                                   ("HPM0_FPD → sc_ctrl → s_axi_control", SUB2),
+                                                   ("6 m_axi → sc_ddr → HPC0_FPD, 128 bit", SUB2)],
+               kind="ps", size=F_SMALL)
+    b2 = s.box(336, 282, 290, 146, "Clock and reset", [("pl_clk0 = GNNACC_PL_MHZ, logged", SUB2),
+                                                       ("pl_resetn0 → NOT → proc_sys_reset", SUB2),
+                                                       ("C_EXT_RESET_HIGH = 1, read back", SUB2),
+                                                       ("old outputs deleted first", SUB2)], kind="ps", size=F_SMALL)
+    b3 = s.box(648, 282, 288, 146, "Implement and report", [("synth_1, impl_1 (GNNACC_JOBS)", SUB2),
+                                                            ("report_timing_summary", dict(size=12, mono=True)),
+                                                            ("report_utilization", dict(size=12, mono=True)),
+                                                            ("timing.json: WNS, WHS, TNS", SUB2)],
+               kind="ps", size=F_SMALL)
+    s.line([b1["r"], b2["l"]], color=ARROW["ctrl"])
+    s.line([b2["r"], b3["l"]], color=ARROW["ctrl"])
+    s.line([(480, 216), (480, 246)], color=ARROW["pl"])
+    d = decision(s, 300, 462, 360, 64, "WNS ≥ 0 and WHS ≥ 0 ?", ["or GNNACC_ALLOW_TIMING_FAIL = 1"])
+    s.line([(792, 428), (792, 446), (480, 446), (480, 462)], color=ARROW["ctrl"])
+    e = s.box(700, 470, 236, 48, "stop: no bitstream", [("exit 1, timing reports kept", SUB2)], kind="err",
+              size=F_SMALL)
+    s.line([d["r"], e["l"]], color=ARROW["err"])
+    s.label(680, 486, "no", color=ARROW["err"])
+    s.rect(10, 546, 940, 140, kind="ddr_bg", rx=10, sw=1.8)
+    s.text(936, 568, "3  Handoff and the board", size=F_TITLE, bold=True, color=C["ddr_bg"][1], anchor="end")
+    o1 = s.box(24, 582, 210, 90, "write_bitstream", [(".bit, .hwh, .xsa", dict(size=12, mono=True)),
+                                                     (".hwh from the .xsa", SUB2), ("if missing", SUB2)],
+               kind="ddr", size=F_SMALL)
+    o2 = s.box(254, 582, 220, 90, "tools/inspect_hwh.py", [("a processing system and", SUB2),
+                                                           ("an address range for", SUB2),
+                                                           ("gnnacc_0; exit 0 / 1 / 2", SUB2)], kind="ddr", size=F_SMALL)
+    o3 = s.box(494, 582, 220, 90, "scp_overlay_and_…", [("matching .bit/.hwh pairs,", SUB2), ("timing files and", SUB2),
+                                                        ("pynq/ to the board", SUB2)], kind="ddr", size=F_SMALL)
+    o4 = s.box(734, 582, 202, 90, "Ultra96-V2", [("gnnacc_ultra96_sanity", dict(size=12, mono=True)),
+                                                ("notebook, then the", SUB2), ("GAT notebook", SUB2)],
+               kind="white", size=F_SMALL)
+    s.line([d["b"], (480, 560), (129, 560), (129, 582)], color=ARROW["ctrl"])
+    s.label(500, 540, "yes", color=INK)
+    s.line([o1["r"], o2["l"]], color=ARROW["data"])
+    s.line([o2["r"], o3["l"]], color=ARROW["data"])
+    s.line([o3["r"], o4["l"]], color=ARROW["data"])
+    return s
+
+
+SUB2 = dict(size=12, color=MUTED)
+
+
+def fig_host_stack() -> SVG:
+    s = SVG(W, 640, "GNNACC host software, from the notebook to the IP (pynq/, notebooks/)",
+            "The notebook's GAT model calls GATAggregatorPL for the neighbour sum of each head; it uses the session "
+            "that load_gnnacc returns, whose GNNACCDriver drives either the PYNQ overlay on the board or the emulated "
+            "IP, which wraps the bit-exact model gnnacc_ref.py. The same model checks the PL output when verify is "
+            "on. Health and sanity tools sit beside the stack.")
+    layers = [
+        ("Notebook", ["cifar100_gat_gnnacc_pl.ipynb with gat_cifar.py", "CachedGAT16Wide.forward(..., pl=agg, verify)"],
+         "white", "notebooks/"),
+        ("GATAggregatorPL", ["identity W loaded once; per head: Q(Wh) as X, Q(α) as the adjacency values",
+                             "aggregate(Wh, α, verify=False): verify compares every word with the model"],
+         "ps", "pynq/gat_pl.py"),
+        ("load_gnnacc → GNNACCSession", ["backend 'board' or 'emulated'; .hwh check, IP name, Q from the status",
+                                         "word; passes its allocate to the driver"], "ps", "pynq/block7_gnnacc.py"),
+        ("GNNACCDriver", ["call, run_dense, run_sparse, load, clear_state; buffer-size checks;",
+                          "status decoding into GNNACCError; 10 s timeout; revision-0 shim"],
+         "ps", "pynq/gnnacc_pynq_driver.py"),
+    ]
+    y = 14
+    for t, ls, kind, mod in layers:
+        b = s.box(24, y, 660, 74, t, [(l, SUB2) for l in ls], kind=kind, size=F_SMALL, align="left")
+        s.text(674, y + 22, mod, size=12, anchor="end", mono=True, color=MUTED)
+        if y > 14:
+            s.line([(354, y - 14), (354, y)], color=ARROW["ctrl"])
+        y += 88
+    s.line([(354, y - 14), (354, y)], color=ARROW["ctrl"], head=False)
+    s.line([(354, y), (190, y), (190, y + 14)], color=ARROW["ctrl"])
+    s.line([(354, y), (520, y), (520, y + 14)], color=ARROW["ctrl"])
+    s.box(24, y + 14, 330, 112, "Board: PYNQ Overlay", [("pynq.Overlay(.bit + .hwh), allocate", SUB2),
+                                                        ("MMIO at the IP base (0xA000_0000 in", SUB2),
+                                                        ("the recorded run), CMA buffers", SUB2)],
+          kind="ps", size=F_SMALL, align="left")
+    s.box(374, y + 14, 310, 112, "Tests: EmulatedOverlay", [("register file, ap_ctrl_hs, the three", SUB2),
+                                                            ("pointer namings; fault hook;", SUB2),
+                                                            ("pynq/gnnacc_emulated.py", dict(size=12, mono=True, color=MUTED))],
+          kind="white", size=F_SMALL, align="left")
+    s.box(24, y + 146, 330, 66, "GNNACC IP in the PL", [("ultra96_overlay/ build, hls/ kernel", SUB2)], kind="pl",
+          size=F_SMALL)
+    s.box(374, y + 146, 310, 66, "Bit-exact model", [("pynq/gnnacc_ref.py: same words", SUB2)], kind="white",
+          size=F_SMALL)
+    s.line([(190, y + 126), (190, y + 146)], color=ARROW["pl"])
+    s.line([(530, y + 126), (530, y + 146)], color=ARROW["ctrl"])
+    s.region(708, 14, 242, 612, "ic", "Beside the stack")
+    side = [("gnnacc_health.py", ["board_health(): temperature,", "CPU clock, memory, load"]),
+            ("gnnacc_ultra96_sanity", [".py and .ipynb: IP vs the", "model on random graphs"]),
+            ("verify=True", ["PL output vs the model,", "mismatches counted"]),
+            ("notebook log", ["RunLog: per-epoch rows,", "health and PL probe"])]
+    for k, (t, ls) in enumerate(side):
+        s.box(722, 52 + k * 140, 214, 120, t, [(l, SUB2) for l in ls], kind="white", size=F_SMALL)
+    return s
+
+
+def _mpl():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.titlesize": 9, "axes.labelsize": 9,
+                         "legend.fontsize": 8, "xtick.labelsize": 8, "ytick.labelsize": 8, "axes.spines.top": False,
+                         "axes.spines.right": False, "legend.frameon": False, "axes.titlelocation": "left",
+                         "svg.fonttype": "path", "svg.hashsalt": "gnnacc", "savefig.bbox": "tight",
+                         "figure.facecolor": "#FFFFFF", "savefig.facecolor": "#FFFFFF"})
+    return plt
+
+
+OK_BLUE, OK_SKY, OK_ORANGE, OK_GREEN, OK_VERM, OK_PURPLE, OK_GREY = (
+    "#0072B2", "#56B4E9", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#7A7A7A")
+
+
+def _builds():
+    """The build configurations of hls/gen_hls_configs.py that change the on-chip arrays."""
+    B = res.BuildParams
+    return [("default, Q = 8", B(qbits=8)), ("default, Q = 4", B(qbits=4)), ("default, Q = 2", B(qbits=2)),
+            ("default, Q = 1", B(qbits=1)), ("3layer_cora (N 4096)", B(qbits=8, max_nodes=4096)),
+            ("sweep_cora (N 4096, E 32768)", B(qbits=8, max_nodes=4096, max_edges=32768)),
+            ("cora (N 4096, E 65536, f_in 1536)", B(qbits=8, max_nodes=4096, max_edges=65536, max_f_in=1536))]
+
+
+def fig_bram_estimates():
+    plt = _mpl()
+    rows = [(n, res.bram_estimate(p)) for n, p in _builds()]
+    arrays = [a["array"] for a in rows[0][1]["arrays"]]
+    cols = [OK_ORANGE, OK_BLUE, OK_GREY, OK_SKY, OK_PURPLE]
+    dev = rows[0][1]["device_bram18"]
+    fig, ax = plt.subplots(figsize=(7.2, 3.3))
+    for i, (name, e) in enumerate(rows):
+        y = len(rows) - 1 - i
+        x = 0
+        for a, c in zip(e["arrays"], cols):
+            ax.barh(y, a["bram18"], left=x, color=c, height=0.62, edgecolor="#FFFFFF", linewidth=0.8)
+            x += a["bram18"]
+        ax.text(x + 6, y, f"{e['bram18_total']}" + ("" if e["fits_zu3eg"] else ": exceeds"), va="center",
+                fontsize=8, color="#000000" if e["fits_zu3eg"] else "#C0143C")
+    ax.axvline(dev, color="#000000", lw=1.0, ls=(0, (5, 3)))
+    ax.text(dev + 6, len(rows) - 1, f"ZU3EG\n{dev} BRAM18", ha="left", va="center", fontsize=8)
+    ax.set_yticks(range(len(rows))[::-1])
+    ax.set_yticklabels([n for n, _ in rows])
+    ax.set_xlim(0, 600)
+    ax.set_xlabel("BRAM18 blocks (array-size estimate)")
+    ax.legend([plt.Rectangle((0, 0), 1, 1, color=c) for c in cols], arrays, ncol=1, loc="center right",
+              bbox_to_anchor=(0.97, 0.62), fontsize=7.5, handlelength=1.2)
+    fig.text(0.01, 0.97, "On-chip memory per build (estimate): only the Cora-sized build exceeds the ZU3EG",
+             fontsize=9, ha="left", va="top")
+    ax.grid(axis="x", color="#E3E3E3", lw=0.6)
+    ax.set_axisbelow(True)
+    fig.subplots_adjust(left=0.33, right=0.97, top=0.88)
+    return fig
+
+
+def fig_iteration_model():
+    plt = _mpl()
+    shape = dict(nodes=1024, edges=4096, f_in=16, f_out=16)
+    first_o = res.iterations(**shape, original=True)
+    first_r = res.iterations(**shape, original=False)
+    next_r = res.iterations(**shape, load_w=False, original=False)
+    parts = ["load_w", "load_adj", "projection", "aggregation"]
+    cols = [OK_ORANGE, OK_PURPLE, OK_BLUE, OK_SKY]
+    bars = [("uploaded kernel, every head", first_o), ("revised, first head", first_r),
+            ("revised, W cached", next_r)]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.2, 2.9), gridspec_kw=dict(width_ratios=[1.7, 1], wspace=0.55))
+    for i, (n, it) in enumerate(bars):
+        y = len(bars) - 1 - i
+        x = 0
+        for p, c in zip(parts, cols):
+            a.barh(y, it[p], left=x, color=c, height=0.6, edgecolor="#FFFFFF", linewidth=0.8)
+            x += it[p]
+        a.text(x + 1500, y, f"{it['total']:,}", va="center", fontsize=8)
+    a.set_yticks(range(len(bars))[::-1])
+    a.set_yticklabels([n for n, _ in bars])
+    a.set_xlim(0, 125000)
+    a.set_xticks([0, 50000, 100000])
+    a.set_xticklabels(["0", "50k", "100k"])
+    a.set_xlabel("loop iterations per call (II = 1)")
+    a.set_title("(a)  one GAT head: N 1024, E 4096, f 16")
+    a.legend([plt.Rectangle((0, 0), 1, 1, color=c) for c in cols], ["W loader", "A loader", "projection",
+             "aggregation"], ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.2), fontsize=7.5,
+             handlelength=1.2, columnspacing=1.0)
+    heads, mhz = 32, 100
+    t_o = heads * first_o["total"] / (mhz * 1e3)
+    t_r = (first_r["total"] + (heads - 1) * next_r["total"]) / (mhz * 1e3)
+    b.bar([0, 1], [t_o, t_r], color=[OK_GREY, OK_BLUE], width=0.55)
+    for x, v in zip([0, 1], [t_o, t_r]):
+        b.text(x, v + 0.6, f"≥ {v:.1f} ms", ha="center", fontsize=8)
+    b.set_xticks([0, 1])
+    b.set_xticklabels(["uploaded", "revised"])
+    b.set_ylim(0, 38)
+    b.set_ylabel("ms per batch, lower bound")
+    b.set_title(f"(b)  {heads} heads at {mhz} MHz")
+    fig.subplots_adjust(left=0.24, right=0.98)
+    return fig
+
+
+def fig_accumulator_bounds():
+    plt = _mpl()
+    qmax = {8: 127, 4: 7, 2: 1}
+    lim = 2 ** 31 - 1
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.2, 3.1), gridspec_kw=dict(wspace=0.5))
+    f = np.logspace(0, 6, 300)
+    cols = {8: OK_BLUE, 4: OK_GREEN, 2: OK_ORANGE}
+    for q, c in cols.items():
+        a.plot(f, f * qmax[q] ** 2, color=c, lw=1.4)
+        a.text(3, 3 * qmax[q] ** 2 * 12, f"Q = {q}", color=c, fontsize=7.5, ha="left", va="bottom")
+    a.axhline(lim, color="#000000", lw=1.0, ls=(0, (5, 3)))
+    a.text(1.3, lim * 2.0, "int32 accumulator: 2³¹ − 1", fontsize=7.5)
+    fw = math.ceil(lim / qmax[8] ** 2 + 1e-9)
+    a.plot([fw], [fw * qmax[8] ** 2], marker="o", color=OK_BLUE, ms=4)
+    a.annotate(f"wraps first at\nf_in = {fw:,} (Q = 8)", xy=(fw, fw * qmax[8] ** 2), xytext=(2.5e3, 4e10), fontsize=7.5,
+               arrowprops=dict(arrowstyle="-", color="#7A7A7A", lw=0.8))
+    for fx in (256, 1536):
+        a.axvline(fx, color="#C8C8C8", lw=0.8)
+    a.text(256 * 0.8, 4, "256", fontsize=7.5, ha="right", va="center", color="#4D4D4D")
+    a.text(1536 * 1.2, 4, "1536", fontsize=7.5, ha="left", va="center", color="#4D4D4D")
+    a.text(620, 12, "MAX_F_IN", fontsize=7, ha="center", va="bottom", color="#4D4D4D")
+    a.set_xscale("log")
+    a.set_yscale("log")
+    a.set_ylim(1, 1e12)
+    a.set_xlabel("f_in")
+    a.set_ylabel("worst-case |h| = f_in · QMAX²")
+    a.set_title("(a)  projection never wraps in any build")
+
+    hmax = 256 * qmax[8] ** 2
+    deg = np.arange(1, 17)
+    for q, c in cols.items():
+        hq = 256 * qmax[q] ** 2
+        b.plot(deg, deg * qmax[q] * hq, color=c, lw=1.4, marker="o", ms=2.5)
+        b.text(16.6, 16 * qmax[q] * hq, f"Q = {q}", color=c, fontsize=7.5, va="center")
+    b.axhline(lim, color="#000000", lw=1.0, ls=(0, (5, 3)))
+    d5 = int(math.floor(lim / (qmax[8] * hmax))) + 1
+    b.annotate(f"sat32 reachable from\n{d5} edges (Q = 8)", xy=(d5, d5 * qmax[8] * hmax), xytext=(6.5, 2e7),
+               fontsize=7.5, arrowprops=dict(arrowstyle="-", color="#7A7A7A", lw=0.8))
+    b.text(1, lim * 2.2, "int32 range", fontsize=7.5, ha="left")
+    b.set_yscale("log")
+    b.set_ylim(1e2, 1e11)
+    b.set_xlim(0.5, 19.5)
+    b.set_xlabel("edges into a node (degree)")
+    b.set_ylabel("worst-case |Σ a·h|, f_in = 256")
+    b.set_title("(b)  aggregation: 64-bit sum, then sat32")
+    return fig
+
+
+def fig_gat_error():
+    plt = _mpl()
+    sys.path.insert(0, str(REPO_GNNACC / "pynq"))
+    import gat_pl
+    import gnnacc_ref as ref
+    rng = np.random.default_rng(20261216)
+    degs = [1, 2, 4, 8, 16, 32]
+    qs = [8, 4, 2]
+    n, f, trials = 512, 16, 4
+    worst = {q: [] for q in qs}
+    p99 = {q: [] for q in qs}
+    for d in degs:
+        errs = {q: [] for q in qs}
+        for _ in range(trials):
+            src = np.repeat(np.arange(n), d)
+            dst = np.concatenate([rng.choice(np.delete(np.arange(n), i), d, replace=False) for i in range(n)])
+            logits = rng.normal(size=src.size)
+            alpha = np.exp(logits - logits.max())
+            den = np.zeros(n)
+            np.add.at(den, src, alpha)
+            alpha = alpha / den[src]
+            Wh = rng.normal(size=(n, f))
+            exact = np.zeros_like(Wh)
+            np.add.at(exact, src, alpha[:, None] * Wh[dst])
+            indptr, indices, order = gat_pl.csr_from_edges(src, dst, n)
+            for q in qs:
+                h = gat_pl.aggregate_reference(indptr, indices, alpha[order], Wh, q)
+                s_ = np.abs(Wh).max() / ref.qmax(q)
+                errs[q].append(np.abs(h - exact).max(axis=1) / s_)
+        for q in qs:
+            e = np.concatenate(errs[q])
+            worst[q].append(e.max())
+            p99[q].append(np.percentile(e, 99))
+    cols = {8: OK_BLUE, 4: OK_GREEN, 2: OK_ORANGE}
+    fig, axes = plt.subplots(1, 3, figsize=(7.2, 2.7), sharey=False, gridspec_kw=dict(wspace=0.42))
+    dd = np.array(degs, dtype=float)
+    for ax, q in zip(axes, qs):
+        qm = ref.qmax(q)
+        bound = 0.5 + dd / 2 + dd / (2 * qm)
+        ax.plot(dd, bound, color="#000000", lw=1.0, ls=(0, (5, 3)), label="bound")
+        ax.plot(dd, worst[q], color=cols[q], lw=1.4, marker="o", ms=3, label="largest seen")
+        ax.plot(dd, p99[q], color=cols[q], lw=0.9, marker="o", ms=2, alpha=0.55, label="99th percentile")
+        assert all(w <= b + 1e-9 for w, b in zip(worst[q], bound))
+        ax.set_xscale("log", base=2)
+        ax.set_yscale("log")
+        ax.set_xticks(degs)
+        ax.set_xticklabels([str(x) for x in degs])
+        ax.set_xlabel("node degree")
+        ax.set_title(f"Q = {q} (QMAX {qm})")
+    axes[0].set_ylabel("max |h − h_float| / s, per node")
+    axes[0].legend(loc="upper left", fontsize=7, borderaxespad=0.1)
+    fig.suptitle("GAT aggregation on the IP: error per node within the bound s·(½ + d/2 + d/(2·QMAX))",
+                 x=0.06, ha="left", fontsize=9, y=1.05)
+    return fig
+
+
+def fig_mutation_results() -> SVG:
+    import json
+    data = json.loads((HERE / "data" / "mutation_results.json").read_text(encoding="utf-8"))
+    sys.path.insert(0, str(REPO_GNNACC / "hls"))
+    import mutation_test as mt
+    order = [m.name for m in mt.MUTANTS]
+    by = {r["name"]: r for r in data["mutants"]}
+    assert sorted(by) == sorted(order), "recorded results do not match the mutant list"
+    groups = [
+        ("Quantiser and saturation", ["q1_zero_maps_to_minus_one", "asymmetric_qmin", "no_upper_saturation",
+                                      "no_lower_saturation", "adjacency_value_unclamped"]),
+        ("Accumulator widths", ["projection_acc_20_bits", "aggregation_acc_32_bits"]),
+        ("Loaders, strides, tiles", ["w_loader_drops_last_column", "w_loader_ignores_w_stride", "x_stride_ignored",
+                                     "out_stride_ignored", "projection_drops_last_k", "aggregation_reads_own_row",
+                                     "last_partial_tile_dropped"]),
+        ("CSR checks", ["csr_check_no_monotone", "csr_check_no_last_row", "csr_check_no_first_row",
+                        "csr_check_no_column", "bad_csr_keeps_cache", "sparse_column_check_silent",
+                        "sparse_row_check_off"]),
+        ("Caches and shape guards", ["clear_keeps_w", "no_w_shape_guard", "no_adj_shape_guard",
+                                     "w_cache_not_rewritten", "missing_w_reported_as_missing_adj"]),
+        ("Pointers, abort, status words", ["abort_ignored", "x_dense_required_for_sparse",
+                                           "w_pointer_always_required", "status_written_through_null",
+                                           "qbits_not_reported", "profile_counts_rows_not_edges",
+                                           "profile_words_always_written"]),
+        ("Equivalent by design (not counted)", ["full_width_last_tile", "no_safe_range_in_aggregation"]),
+    ]
+    listed = [m for _, ms in groups for m in ms]
+    assert sorted(listed) == sorted(order), sorted(set(order) ^ set(listed))
+    tb_col = {"tb_gnnacc": "pl", "tb_gnnacc_3layer": "ps", "tb_gnnacc_sweep": "ddr"}
+    cw, ch, gx, gy = 294, 40, 9, 8
+    y = 54
+    s = SVG(W, 1100, "GNNACC mutation testing: each mutant and the testbench that caught it",
+            "Every mutant is a one-line change of the kernel source; the testbenches must fail for each counted mutant. "
+            "Colour: the first testbench that failed. Recorded by hls/mutation_test.py --json.")
+    s.text(24, 30, f"{data['detected']} of {data['counted']} counted mutants detected "
+           f"({len(order) - data['counted']} equivalent by design)", size=F_TITLE, bold=True)
+    for title, ms in groups:
+        s.text(24, y + 14, title, size=F_SMALL, bold=True, color=MUTED)
+        y += 22
+        for k, m in enumerate(ms):
+            col, row = k % 3, k // 3
+            x, yy = 24 + col * (cw + gx), y + row * (ch + gy)
+            r = by[m]
+            if r["equivalent"]:
+                kind, tag = "note", "survives: " + ("equivalent" if r["outcome"] == "survived" else r["outcome"])
+            else:
+                tbname = r["detail"].split(" ")[0] if r["outcome"] == "detected" else "?"
+                kind = tb_col.get(tbname, "err")
+                tag = r["detail"].split(":")[0] if r["outcome"] == "detected" else r["outcome"]
+            s.box(x, yy, cw, ch, None, [(m, dict(size=12, mono=True)), (tag, dict(size=11, color=MUTED))],
+                  kind=kind, align="left", size=12, pad=8, leading=1.25, dash="5 3" if r["equivalent"] else None)
+        y += ((len(ms) + 2) // 3) * (ch + gy) + 6
+    seen = {r["detail"].split(" ")[0] for r in data["mutants"] if r["outcome"] == "detected" and not r["equivalent"]}
+    stroke = {"tb_gnnacc": "#8F4A00", "tb_gnnacc_3layer": "#1F5A96", "tb_gnnacc_sweep": "#5B3A8E"}
+    legend(s, 24, y + 18, [(tb, stroke[tb], None, 6) for tb in sorted(seen)] + [("equivalent", "#9A9A9A", "5 3", 1.6)])
+    s.h = int(y + 34)
+    return s
+
+
+FIGURES = {"soc_overlay": fig_soc_overlay, "ip_datapath": fig_ip_datapath, "call_flow": fig_call_flow, "tiling_schedule": fig_tiling, "memory_layout": fig_memory_layout, "quantization": fig_quantization, "notebook_dataflow": fig_notebook_dataflow, "ps_pl_sequence": fig_sequence, "pl18_recorded_run": fig_pl18_run, "verification": fig_verification,
+           "register_map": fig_register_map, "status_words": fig_status_words, "build_flow": fig_build_flow,
+           "host_stack": fig_host_stack, "bram_estimates": fig_bram_estimates, "iteration_model": fig_iteration_model,
+           "accumulator_bounds": fig_accumulator_bounds, "gat_error": fig_gat_error,
+           "mutation_results": fig_mutation_results}
 
 
 def main(argv=None) -> int:

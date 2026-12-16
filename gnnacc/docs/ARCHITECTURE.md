@@ -213,6 +213,13 @@ imply. c: how one GAT head is mapped onto one call.*
   revised testbench uses a power-of-two shift with rounding, after which 8.4 % (Q = 2), 52 of 646 912 (Q = 4) and 3
   of 646 912 (Q = 8) are at ±QMAX (C simulation, `tb_gnnacc_3layer.cpp`).
 
+![accumulator ranges](figures/accumulator_bounds.svg)
+
+*Figure 6. Worst-case ranges from the symmetric quantiser and the accumulator widths in `gnnacc.hpp`. a: the int32
+projection accumulator holds `f_in · QMAX²`, which first wraps at f_in = 133 145 for Q = 8, far above every build's
+MAX_F_IN (256, or 1536 for the Cora-sized build). b: the aggregation sums in 64 bits and saturates to int32 once;
+at f_in = 256 and Q = 8 the saturation is reachable from five edges.*
+
 ## 5. Capacity and on-chip memory
 
 The capacity knobs are compile-time macros (section 8). The block-RAM estimate below counts the five on-chip
@@ -234,6 +241,11 @@ for C simulation of Cora's raw 1433 features; the ZU3EG has 216 BRAM36 (432 BRAM
 has one multiplier in each engine (16 + 16); whether they map to DSP slices or LUTs at Q ≤ 8 is decided by
 synthesis.
 
+![block RAM per build](figures/bram_estimates.svg)
+
+*Figure 7. The block-RAM estimate per build and per array (`tools/gnnacc_resources.py`); m_axi adapter buffers are
+not counted, and C synthesis reports the real figure.*
+
 ## 6. Work per call
 
 The revised kernel reports its own loop iterations (`profile_enable = 1`, status words 4–7):
@@ -252,6 +264,13 @@ loaders over the MAX bounds); per batch of 32 heads ≥ 8.2 ms against ≥ 33.1 
 bounds from a model, and loose ones, for the reasons in the next section. The real figures come from C/RTL
 co-simulation or from timing calls on the board, neither of which was run here; `elapsed_s` in the driver's
 `RunResult` is PS wall time and includes the PS overhead.
+
+![loop iterations per head and per batch](figures/iteration_model.svg)
+
+*Figure 8. a: loop iterations of one call for one GAT head, by loop, for the uploaded kernel (W reloaded per head,
+loaders over the MAX bounds) and the revised one. b: the lower bound per batch of 32 heads at 100 MHz. From the
+iteration model (`tools/gnnacc_resources.py --iterations`): one iteration per cycle, no memory stalls, no host
+time; not a measurement.*
 
 ## 7. Limits of the current microarchitecture
 

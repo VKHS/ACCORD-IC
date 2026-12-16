@@ -3,6 +3,11 @@
 `build_overlay.sh <Q>` turns the HLS IP of one quantisation width into the files PYNQ loads.
 The block design and its address map are drawn in `../docs/ARCHITECTURE.md` (SoC figure).
 
+![overlay build](../docs/figures/build_flow.svg)
+
+*The build of one Q: HLS IP when needed, block design and implementation, the timing gate that stops before the
+bitstream when WNS or WHS is negative, and the handoff to the board.*
+
 ```bash
 source /tools/Xilinx/Vivado/<version>/settings64.sh     # vivado and v++ on PATH
 bash gnnacc/ultra96_overlay/build_overlay.sh 8           # or: QS="1 2 4 8" bash .../build_overlay_all.sh

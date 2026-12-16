@@ -3,6 +3,11 @@
 Everything in this folder runs on the Ultra96's ARM cores (PS) under PYNQ, and, except for the
 `pynq` import itself, also on a PC against the emulated overlay. Only NumPy is required.
 
+![host software](../docs/figures/host_stack.svg)
+
+*The stack from the notebook to the IP: the GAT helper, the overlay loader, the driver, and either the PYNQ
+overlay on the board or the emulated IP around the bit-exact model.*
+
 | File | Role |
 |---|---|
 | `gnnacc_pynq_driver.py` | `GNNACCDriver`: register access, buffer checks, cache coherence, start/wait with timeout, status decoding, `GNNACCError` |

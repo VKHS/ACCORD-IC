@@ -136,7 +136,9 @@ def build_and_run(src_dir: Path, ap_include: str, tb: str, q: int, timeout: floa
     except subprocess.TimeoutExpired:
         return "detected", "timeout"
     if r.returncode != 0:
-        tail = (r.stderr or r.stdout).strip().splitlines()
+        # the testbenches print __FILE__, i.e. the scratch copy: keep the message, drop the directory
+        out = (r.stderr or r.stdout).replace(str(src_dir) + os.sep, "")
+        tail = out.strip().splitlines()
         return "detected", tail[0][:100] if tail else f"exit {r.returncode}"
     return "survived", "all checks passed"
 
@@ -166,6 +168,7 @@ def main(argv=None) -> int:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--timeout", type=float, default=120.0)
+    ap.add_argument("--json", default=None, help="also write the results to this JSON file")
     args = ap.parse_args(argv)
 
     if not (Path(args.ap_include) / "ap_int.h").is_file():
@@ -194,6 +197,13 @@ def main(argv=None) -> int:
         print(f"{tag:12s} {m.name:38s} {detail}")
     counted = [r for r in results if not r[0].equivalent]
     detected = sum(1 for r in counted if r[1] == "detected")
+    if args.json:
+        import json
+        rows = [{"name": m.name, "file": m.file, "outcome": outcome, "detail": detail,
+                 "equivalent": m.equivalent, "testbenches": list(m.tbs), "qbits": list(m.qs)}
+                for m, outcome, detail in results]
+        Path(args.json).write_text(json.dumps({"mutants": rows, "detected": detected, "counted": len(counted)},
+                                              indent=1) + "\n", encoding="utf-8")
     print(f"\n{detected}/{len(counted)} mutants detected"
           f" ({len(results) - len(counted)} equivalent by design not counted)")
     return 0 if bad == 0 else 1

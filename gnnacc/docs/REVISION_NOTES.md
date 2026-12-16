@@ -122,6 +122,12 @@ GNNACC_AP_INCLUDE=... python3 -m pytest tests/test_gnnacc_*.py                  
 
 Without `GNNACC_AP_INCLUDE` (or `XILINX_HLS`) the C++ tests are skipped and the rest runs.
 
+![mutation results](figures/mutation_results.svg)
+
+*Figure 2. Every kernel mutant of `hls/mutation_test.py` and the first testbench that failed on it, from a recorded
+run (`--json`, kept in `docs/figures/data/mutation_results.json`): 33 of 33 counted mutants detected; the two
+equivalent by design survive, as their notes in the script explain.*
+
 ## Not changed
 
 The datapath of the kernel (tiling, engines, lanes, widths, storage directives, interfaces) is as uploaded, so

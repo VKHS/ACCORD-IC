@@ -1,0 +1,461 @@
+{
+ "mutants": [
+  {
+   "name": "q1_zero_maps_to_minus_one",
+   "file": "gnnacc.hpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=1: MISMATCH dense N=64 E=382 f_in=16 f_out=16 strides=16/16/16 node=0 out=0 ref=-6 got=-2",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    1
+   ]
+  },
+  {
+   "name": "asymmetric_qmin",
+   "file": "gnnacc.hpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=4: MISMATCH dense N=64 E=382 f_in=16 f_out=16 strides=16/16/16 node=0 out=0 ref=-1421 got=-1624",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    4
+   ]
+  },
+  {
+   "name": "no_upper_saturation",
+   "file": "gnnacc.hpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:437: expected +2^31-1 / -2^31, got -1673037056 / -2147483648",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "no_lower_saturation",
+   "file": "gnnacc.hpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:437: expected +2^31-1 / -2^31, got 2147483647 / 1673037056",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "projection_acc_20_bits",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:437: expected +2^31-1 / -2^31, got -41452800 / 41452800",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "aggregation_acc_32_bits",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:437: expected +2^31-1 / -2^31, got -1673037056 / 1673037056",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "w_loader_drops_last_column",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: MISMATCH dense N=64 E=382 f_in=16 f_out=16 strides=16/16/16 node=0 out=0 ref=-2389984 got=-2053569",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "w_loader_ignores_w_stride",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: MISMATCH dense N=5 E=18 f_in=7 f_out=17 strides=7/9/17 node=0 out=1 ref=1870536 got=2016759",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "csr_check_no_monotone",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:123: malformed A (decreasing row_ptr): got ST_SUCCESS",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "csr_check_no_last_row",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:123: malformed A (row_ptr[N] != E): got ST_SUCCESS",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "csr_check_no_first_row",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:123: malformed A (row_ptr[0] != 0): got ST_SUCCESS",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "csr_check_no_column",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:123: malformed A (col_idx >= N): got ST_SUCCESS",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "bad_csr_keeps_cache",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:126: after malformed A (row_ptr[0] != 0) the old cache must be gone: got ST_ERR",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "projection_drops_last_k",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: MISMATCH dense N=64 E=382 f_in=16 f_out=16 strides=16/16/16 node=0 out=0 ref=-2389984 got=-2053569",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "x_stride_ignored",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: MISMATCH dense N=40 E=177 f_in=33 f_out=20 strides=40/33/24 node=0 out=0 ref=8443451 got=-7504806",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "adjacency_value_unclamped",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: MISMATCH dense N=64 E=382 f_in=16 f_out=16 strides=16/16/16 node=7 out=0 ref=7574218 got=7606235",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "aggregation_reads_own_row",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: MISMATCH dense N=64 E=382 f_in=16 f_out=16 strides=16/16/16 node=0 out=0 ref=-2389984 got=-1878499",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "out_stride_ignored",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: MISMATCH dense N=40 E=177 f_in=33 f_out=20 strides=40/33/24 node=0 out=20 ref=1515870810 got=2219384",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "last_partial_tile_dropped",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: MISMATCH dense N=1 E=6 f_in=1 f_out=1 strides=1/1/1 node=0 out=0 ref=359195 got=1515870810",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "sparse_column_check_silent",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:227: malformed X (x_col_idx >= f_in): ST_SUCCESS",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "sparse_row_check_off",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:227: malformed X (x_row_ptr[0] != 0): ST_SUCCESS",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "abort_ignored",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:178: abort: ST_SUCCESS",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "clear_keeps_w",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:97: load-A-only: st=ST_ERR_W_SHAPE_MISMATCH flags=0x1080004",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "no_w_shape_guard",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:141: W shape mismatch: ST_SUCCESS",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "no_adj_shape_guard",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:148: A shape mismatch: ST_SUCCESS",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "missing_w_reported_as_missing_adj",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:126: after malformed A (row_ptr[0] != 0) the old cache must be gone: got ST_ERR",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "x_dense_required_for_sparse",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:227: malformed X (x_row_ptr[0] != 0): ST_ERR_NULLPTR",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "w_pointer_always_required",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:200: compute-only call with null W/A pointers (caches used)",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "status_written_through_null",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: exit -11",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "qbits_not_reported",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:248: Q bits in flags: 0",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "profile_counts_rows_not_edges",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:255: aggregation iterations 8",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "profile_words_always_written",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc Q=8: [FAIL] tb_gnnacc.cpp:264: profile words must be 0 with profile_enable=0",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "w_cache_not_rewritten",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "detected",
+   "detail": "tb_gnnacc_3layer Q=8: MISMATCH layer 1 node=0 out=0 ref=502 got=534",
+   "equivalent": "",
+   "testbenches": [
+    "tb_gnnacc_3layer"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "full_width_last_tile",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "survived",
+   "detail": "tb_gnnacc Q=8",
+   "equivalent": "extra lanes compute on stale W rows but their outputs are never written (o < f_out guard)",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  },
+  {
+   "name": "no_safe_range_in_aggregation",
+   "file": "gnnacc_gcn_qbits_channels.cpp",
+   "outcome": "survived",
+   "detail": "tb_gnnacc Q=8",
+   "equivalent": "the CSR check on load guarantees cached ranges already lie in [0, num_edges)",
+   "testbenches": [
+    "tb_gnnacc"
+   ],
+   "qbits": [
+    8
+   ]
+  }
+ ],
+ "detected": 33,
+ "counted": 33
+}

@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="681" viewBox="0 0 960 681" role="img" aria-labelledby="t d">
+<title id="t">GNNACC AXI4-Lite register map (s_axi_control)</title>
+<desc id="d">Control words at 0x00-0x0C, the fifteen scalar arguments every 8 bytes from 0x10, and the ten pointer arguments every 12 bytes from 0x88, each a 64-bit address in two words, with its element type and m_axi bundle. The layout is the one the emulated IP uses (pynq/gnnacc_emulated.py) and the Vitis HLS convention; the generated xgnnacc_hw.h is the authority on a board.</desc>
+<defs><marker id="ah1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="at1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="ah9A9A9A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9A9A9A"/></marker><marker id="at9A9A9A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9A9A9A"/></marker></defs>
+<rect width="960" height="681" fill="#FFFFFF"/>
+<text x="24.0" y="28.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Scalars and control (32-bit; every 8 bytes from 0x10)</text>
+<text x="492.0" y="28.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Pointers (64-bit: low word, high word at +4)</text>
+<rect x="24.0" y="42.0" width="62.0" height="25.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="55.0" y="59.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x00</text>
+<rect x="90.0" y="42.0" width="378.0" height="25.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="100.0" y="59.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">AP_CTRL</text>
+<text x="458.0" y="59.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">start, done, idle, ready</text>
+<rect x="24.0" y="71.0" width="62.0" height="25.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="55.0" y="88.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x04</text>
+<rect x="90.0" y="71.0" width="378.0" height="25.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="100.0" y="88.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">GIE</text>
+<text x="458.0" y="88.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">global interrupt enable</text>
+<rect x="24.0" y="100.0" width="62.0" height="25.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="55.0" y="117.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x08</text>
+<rect x="90.0" y="100.0" width="378.0" height="25.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="100.0" y="117.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">IER</text>
+<text x="458.0" y="117.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">IP interrupt enable</text>
+<rect x="24.0" y="129.0" width="62.0" height="25.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="55.0" y="146.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x0C</text>
+<rect x="90.0" y="129.0" width="378.0" height="25.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="100.0" y="146.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">ISR</text>
+<text x="458.0" y="146.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">IP interrupt status</text>
+<rect x="24.0" y="158.0" width="62.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="55.0" y="175.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x10</text>
+<rect x="90.0" y="158.0" width="378.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="100.0" y="175.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x_format</text>
+<text x="458.0" y="175.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0: dense X, 1: CSR X</text>
+<rect x="24.0" y="187.0" width="62.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="55.0" y="204.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x18</text>
+<rect x="90.0" y="187.0" width="378.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="100.0" y="204.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">load_w</text>
+<text x="458.0" y="204.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">1: load W into the cache</text>
+<rect x="24.0" y="216.0" width="62.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="55.0" y="233.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x20</text>
+<rect x="90.0" y="216.0" width="378.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="100.0" y="233.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">load_adj</text>
+<text x="458.0" y="233.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">1: load A into the cache</text>
+<rect x="24.0" y="245.0" width="62.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="55.0" y="262.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x28</text>
+<rect x="90.0" y="245.0" width="378.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="100.0" y="262.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">clear_state</text>
+<text x="458.0" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">1: invalidate both caches</text>
+<rect x="24.0" y="274.0" width="62.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="55.0" y="291.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x30</text>
+<rect x="90.0" y="274.0" width="378.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="100.0" y="291.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">debug_level</text>
+<text x="458.0" y="291.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">&gt; 0: validation passes (C sim)</text>
+<rect x="24.0" y="303.0" width="62.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="55.0" y="320.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x38</text>
+<rect x="90.0" y="303.0" width="378.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="100.0" y="320.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">profile_enable</text>
+<text x="458.0" y="320.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">1: write status words 4–7</text>
+<rect x="24.0" y="332.0" width="62.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="55.0" y="349.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x40</text>
+<rect x="90.0" y="332.0" width="378.0" height="25.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="100.0" y="349.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">abort_flag</text>
+<text x="458.0" y="349.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">1: stop at the start</text>
+<rect x="24.0" y="361.0" width="62.0" height="25.0" rx="3" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="55.0" y="378.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x48</text>
+<rect x="90.0" y="361.0" width="378.0" height="25.0" rx="3" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="100.0" y="378.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">num_nodes</text>
+<text x="458.0" y="378.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">N ≤ MAX_NODES</text>
+<rect x="24.0" y="390.0" width="62.0" height="25.0" rx="3" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="55.0" y="407.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x50</text>
+<rect x="90.0" y="390.0" width="378.0" height="25.0" rx="3" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="100.0" y="407.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">num_edges</text>
+<text x="458.0" y="407.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">E ≤ MAX_EDGES</text>
+<rect x="24.0" y="419.0" width="62.0" height="25.0" rx="3" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="55.0" y="436.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x58</text>
+<rect x="90.0" y="419.0" width="378.0" height="25.0" rx="3" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="100.0" y="436.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x_nnz</text>
+<text x="458.0" y="436.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">nonzeros of a CSR X</text>
+<rect x="24.0" y="448.0" width="62.0" height="25.0" rx="3" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="55.0" y="465.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x60</text>
+<rect x="90.0" y="448.0" width="378.0" height="25.0" rx="3" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="100.0" y="465.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">f_in</text>
+<text x="458.0" y="465.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">input features</text>
+<rect x="24.0" y="477.0" width="62.0" height="25.0" rx="3" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="55.0" y="494.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x68</text>
+<rect x="90.0" y="477.0" width="378.0" height="25.0" rx="3" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="100.0" y="494.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">f_out</text>
+<text x="458.0" y="494.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">output features</text>
+<rect x="24.0" y="506.0" width="62.0" height="25.0" rx="3" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="55.0" y="523.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x70</text>
+<rect x="90.0" y="506.0" width="378.0" height="25.0" rx="3" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="100.0" y="523.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x_stride</text>
+<text x="458.0" y="523.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">row stride of X, ≥ f_in</text>
+<rect x="24.0" y="535.0" width="62.0" height="25.0" rx="3" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="55.0" y="552.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x78</text>
+<rect x="90.0" y="535.0" width="378.0" height="25.0" rx="3" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="100.0" y="552.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">w_stride</text>
+<text x="458.0" y="552.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">row stride of W, ≥ f_in</text>
+<rect x="24.0" y="564.0" width="62.0" height="25.0" rx="3" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="55.0" y="581.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x80</text>
+<rect x="90.0" y="564.0" width="378.0" height="25.0" rx="3" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="100.0" y="581.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">out_stride</text>
+<text x="458.0" y="581.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">row stride of out, ≥ f_out</text>
+<rect x="492.0" y="42.0" width="92.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="538.0" y="64.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x88</text>
+<text x="538.0" y="80.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0x8C</text>
+<rect x="588.0" y="42.0" width="348.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="598.0" y="64.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">row_ptr</text>
+<text x="926.0" y="64.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 · gmem0</text>
+<text x="598.0" y="81.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">A: CSR row pointers</text>
+<rect x="492.0" y="97.1" width="92.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="538.0" y="119.6" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0x94</text>
+<text x="538.0" y="135.6" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0x98</text>
+<rect x="588.0" y="97.1" width="348.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="598.0" y="119.6" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">col_idx</text>
+<text x="926.0" y="119.6" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 · gmem1</text>
+<text x="598.0" y="136.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">A: column indices</text>
+<rect x="492.0" y="152.2" width="92.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="538.0" y="174.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0xA0</text>
+<text x="538.0" y="190.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0xA4</text>
+<rect x="588.0" y="152.2" width="348.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="598.0" y="174.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">adj_val</text>
+<text x="926.0" y="174.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int8 · gmem2</text>
+<text x="598.0" y="191.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">A: values</text>
+<rect x="492.0" y="207.3" width="92.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="538.0" y="229.9" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0xAC</text>
+<text x="538.0" y="245.9" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0xB0</text>
+<rect x="588.0" y="207.3" width="348.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="598.0" y="229.9" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x_dense</text>
+<text x="926.0" y="229.9" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int8 · gmem3</text>
+<text x="598.0" y="246.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">X, dense</text>
+<rect x="492.0" y="262.4" width="92.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="538.0" y="284.9" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0xB8</text>
+<text x="538.0" y="300.9" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0xBC</text>
+<rect x="588.0" y="262.4" width="348.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="598.0" y="284.9" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x_row_ptr</text>
+<text x="926.0" y="284.9" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 · gmem0</text>
+<text x="598.0" y="301.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">X: CSR row pointers</text>
+<rect x="492.0" y="317.5" width="92.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="538.0" y="340.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0xC4</text>
+<text x="538.0" y="356.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0xC8</text>
+<rect x="588.0" y="317.5" width="348.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="598.0" y="340.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x_col_idx</text>
+<text x="926.0" y="340.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 · gmem1</text>
+<text x="598.0" y="357.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">X: column indices</text>
+<rect x="492.0" y="372.6" width="92.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="538.0" y="395.2" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0xD0</text>
+<text x="538.0" y="411.2" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0xD4</text>
+<rect x="588.0" y="372.6" width="348.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="598.0" y="395.2" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x_val</text>
+<text x="926.0" y="395.2" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int8 · gmem2</text>
+<text x="598.0" y="412.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">X: values</text>
+<rect x="492.0" y="427.7" width="92.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="538.0" y="450.2" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0xDC</text>
+<text x="538.0" y="466.2" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0xE0</text>
+<rect x="588.0" y="427.7" width="348.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="598.0" y="450.2" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">W</text>
+<text x="926.0" y="450.2" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int8 · gmem4</text>
+<text x="598.0" y="467.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">weights, f_out × w_stride</text>
+<rect x="492.0" y="482.8" width="92.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="538.0" y="505.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0xE8</text>
+<text x="538.0" y="521.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0xEC</text>
+<rect x="588.0" y="482.8" width="348.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="598.0" y="505.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">out</text>
+<text x="926.0" y="505.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 · gmem5</text>
+<text x="598.0" y="522.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Y, N × out_stride</text>
+<rect x="492.0" y="537.9" width="92.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="538.0" y="560.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0xF4</text>
+<text x="538.0" y="576.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0xF8</text>
+<rect x="588.0" y="537.9" width="348.0" height="49.1" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="598.0" y="560.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">status_out</text>
+<text x="926.0" y="560.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 · gmem5</text>
+<text x="598.0" y="577.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">8 status words</text>
+<path d="M24.0,615.0 L58.0,615.0" fill="none" stroke="#4D4D4D" stroke-width="6"/>
+<text x="66.0" y="619.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">control</text>
+<path d="M139.1,615.0 L173.1,615.0" fill="none" stroke="#8F4A00" stroke-width="6"/>
+<text x="181.1" y="619.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">call flags</text>
+<path d="M266.7,615.0 L300.7,615.0" fill="none" stroke="#1F5A96" stroke-width="6"/>
+<text x="308.7" y="619.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">sizes</text>
+<path d="M368.7,615.0 L402.7,615.0" fill="none" stroke="#9A9A9A" stroke-width="6"/>
+<text x="410.7" y="619.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">strides</text>
+<path d="M482.5,615.0 L516.5,615.0" fill="none" stroke="#5B3A8E" stroke-width="6"/>
+<text x="524.5" y="619.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">pointers (DDR buffers)</text>
+<text x="24.0" y="647.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">PYNQ may name a pointer &lt;name&gt;_1/_2, &lt;name&gt;_0/_1 or one 64-bit &lt;name&gt;, and out as out_r; the driver finds registers by name.</text>
+</svg>
