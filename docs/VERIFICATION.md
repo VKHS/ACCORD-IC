@@ -13,6 +13,7 @@ no Vitis or Vivado, no FINN and no board.
 | C simulation, second design point | 141,790 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 414 top-level checks, 0 failures | `make -C hls csim` |
 | Mutation testing of the kernels | all 28 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py` |
 | Paper's derived numbers | 142 of 142 recomputed values agree with the printed ones within rounding | `python scripts/regenerate_numbers.py` |
+| GNNACC (`gnnacc/`, run later, see below) | 94 tests pass | `make gnnacc-test` |
 
 The default `pytest` run samples 12 of the 28 mutants; `ACCORD_FULL_MUTATION=1` runs all of them. The C-simulation
 figures are for `SEED = 7`, `SCALE = 1.0` (the Makefile defaults).
@@ -151,3 +152,14 @@ Table 3 of the paper states what each guarantee rests on. This is how much of th
 * The formal proofs on generated RTL.
 * Any accuracy, latency, energy or resource number: the paper's values are in `ledger/paper_reported.json`;
   `ledger/measured.json` has no runs.
+
+## GNNACC
+
+The GNNACC accelerator in `gnnacc/` was checked later, in a container with Python 3.13, NumPy 2.5, PyTorch 2.6
+(CPU), nbclient, g++ 13.3, the open-source `ap_int` headers and tclsh; there was no Vitis, Vivado or board. Its 94
+tests pass (`make gnnacc-test` with `GNNACC_AP_INCLUDE` set): the three testbenches for Q = 1, 2, 4, 8 in the C
+simulation and C synthesis build modes, the Python model against the C++ kernel on random call sequences, a
+sample of the kernel mutants (all 33 non-equivalent mutants with `gnnacc/hls/mutation_test.py`), the host code against an
+emulated IP, the notebook end to end on synthetic data, and the overlay scripts under stand-in tools.
+`gnnacc/docs/REVISION_NOTES.md` lists what was found in the uploaded version and how each change is checked; no
+synthesis, timing, resource or board figure exists for GNNACC either.

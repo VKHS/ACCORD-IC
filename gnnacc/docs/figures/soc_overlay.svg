@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="820" viewBox="0 0 960 820" role="img" aria-labelledby="t d">
+<title id="t">GNNACC overlay on the Ultra96-V2</title>
+<desc id="d">Block design built by ultra96_overlay/create_overlay.tcl: the processing system with the software stack, the GNNACC IP in the programmable logic, the AXI4-Lite control path, the six AXI4 masters merged onto one PS DDR port, clock and reset, and the CMA buffers in DDR.</desc>
+<defs><marker id="ah1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="at1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="ah6B6B6B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B6B6B"/></marker><marker id="at6B6B6B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B6B6B"/></marker></defs>
+<rect width="960" height="820" fill="#FFFFFF"/>
+<rect x="14.0" y="14.0" width="424.0" height="612.0" rx="10" fill="#F3F8FD" stroke="#1F5A96" stroke-width="1.8"/>
+<text x="26.0" y="36.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">Processing system (PS)</text>
+<text x="426.0" y="36.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Zynq UltraScale+ ZU3EG</text>
+<rect x="456.0" y="14.0" width="490.0" height="612.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="468.0" y="36.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">Programmable logic (PL)</text>
+<rect x="30.0" y="50.0" width="392.0" height="48.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="226.0" y="70.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Notebook: cifar100_gat_gnnacc_pl.ipynb</text>
+<text x="226.0" y="88.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">training, evaluation, logging</text>
+<path d="M226.0,98.0 L226.0,107.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)"/>
+<rect x="30.0" y="107.0" width="392.0" height="48.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="226.0" y="127.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gat_cifar.py (PyTorch)</text>
+<text x="226.0" y="145.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">kNN graph, Wh = xq W, attention α, MLP</text>
+<path d="M226.0,155.0 L226.0,164.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)"/>
+<rect x="30.0" y="164.0" width="392.0" height="48.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="226.0" y="184.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gat_pl.GATAggregatorPL</text>
+<text x="226.0" y="202.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Q(Wh), Q(α) → one IP call per head</text>
+<path d="M226.0,212.0 L226.0,221.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)"/>
+<rect x="30.0" y="221.0" width="392.0" height="48.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="226.0" y="241.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gnnacc_pynq_driver.GNNACCDriver</text>
+<text x="226.0" y="259.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">registers, size checks, flush, status</text>
+<path d="M226.0,269.0 L226.0,278.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)"/>
+<rect x="30.0" y="278.0" width="392.0" height="48.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="226.0" y="298.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">PYNQ: Overlay, MMIO, allocate</text>
+<text x="226.0" y="316.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Linux on 4× Cortex-A53</text>
+<text x="30.0" y="352.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">pynq.allocate: physically contiguous (CMA) DDR;</text>
+<text x="30.0" y="369.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the driver writes the physical addresses into</text>
+<text x="30.0" y="386.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the IP&#x27;s pointer registers</text>
+<rect x="296.0" y="400.0" width="126.0" height="56.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="359.0" y="424.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">pl_clk0,</text>
+<text x="359.0" y="441.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">pl_resetn0</text>
+<rect x="296.0" y="472.0" width="126.0" height="56.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="359.0" y="496.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">M_AXI_HPM0</text>
+<text x="359.0" y="513.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">_FPD (master)</text>
+<rect x="296.0" y="552.0" width="126.0" height="56.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="359.0" y="576.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">S_AXI_HPC0</text>
+<text x="359.0" y="593.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">_FPD (slave)</text>
+<rect x="30.0" y="552.0" width="200.0" height="56.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="130.0" y="576.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">DDR controller</text>
+<text x="130.0" y="594.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">(PS DDR subsystem)</text>
+<rect x="30.0" y="400.0" width="200.0" height="128.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<text x="40.0" y="434.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Cache coherence</text>
+<text x="40.0" y="451.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">not relied on: the driver</text>
+<text x="40.0" y="468.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">flushes every buffer before</text>
+<text x="40.0" y="485.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">ap_start, invalidates out</text>
+<text x="40.0" y="503.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">and status after ap_done</text>
+<path d="M296.0,580.0 L230.0,580.0" fill="none" stroke="#5B3A8E" stroke-width="2.2" marker-end="url(#ah5B3A8E)"/>
+<rect x="470.0" y="50.0" width="176.0" height="150.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<text x="480.0" y="76.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Clock and reset</text>
+<text x="480.0" y="91.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">pl_clk0 100 MHz →</text>
+<text x="480.0" y="106.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">ap_clk, all aclk</text>
+<text x="480.0" y="122.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">(HLS clock 10 ns)</text>
+<text x="480.0" y="137.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">interconnect_aresetn →</text>
+<text x="480.0" y="152.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">sc_ctrl, sc_ddr</text>
+<text x="480.0" y="168.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">peripheral_aresetn →</text>
+<text x="480.0" y="183.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">gnnacc_0 ap_rst_n</text>
+<rect x="470.0" y="214.0" width="176.0" height="150.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<text x="480.0" y="254.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Address map</text>
+<text x="480.0" y="270.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">gnnacc_0 registers at</text>
+<text x="480.0" y="285.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0xA000_0000 (base in</text>
+<text x="480.0" y="301.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">the board run&#x27;s ip_dict)</text>
+<text x="480.0" y="317.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">masters: PS DDR,</text>
+<text x="480.0" y="332.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">assign_bd_address</text>
+<rect x="470.0" y="400.0" width="150.0" height="56.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="545.0" y="424.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">NOT → rst_ps</text>
+<text x="545.0" y="441.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">ext reset high</text>
+<rect x="470.0" y="472.0" width="150.0" height="56.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="545.0" y="496.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">sc_ctrl</text>
+<text x="545.0" y="513.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">SmartConnect 1×1</text>
+<rect x="470.0" y="552.0" width="150.0" height="56.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="545.0" y="576.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">sc_ddr</text>
+<text x="545.0" y="593.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">SmartConnect 6×1</text>
+<path d="M422.0,428.0 L470.0,428.0" fill="none" stroke="#6B6B6B" stroke-width="1.3" stroke-dasharray="2,3" marker-end="url(#ah6B6B6B)"/>
+<rect x="662.0" y="50.0" width="272.0" height="562.0" rx="8" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="674.0" y="74.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gnnacc_0 (Vitis HLS IP)</text>
+<text x="674.0" y="94.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Y = sat32(Q(A) · (Q(X) · Q(W)ᵀ))</text>
+<rect x="674.0" y="108.0" width="248.0" height="96.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="798.0" y="143.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">s_axi_control (AXI4-Lite)</text>
+<text x="798.0" y="160.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">ap_start / ap_done / ap_idle</text>
+<text x="798.0" y="177.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">15 scalars, 10 pointers</text>
+<rect x="674.0" y="216.0" width="248.0" height="124.0" rx="6" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="798.0" y="248.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">on-chip state (BRAM)</text>
+<text x="798.0" y="265.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">W cache 256 × 256, Q bit</text>
+<text x="798.0" y="282.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">row_ptr 1025, col_idx 16k</text>
+<text x="798.0" y="299.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">values 16k, h_tile 1024 × 16</text>
+<text x="798.0" y="317.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">valid flags, cached shapes</text>
+<text x="674.0" y="364.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">AXI4 masters (m_axi)</text>
+<text x="674.0" y="381.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">burst 64, 16 outstanding</text>
+<rect x="674.0" y="392.0" width="72.0" height="28.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="710.0" y="410.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gmem0</text>
+<text x="754.0" y="411.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">row_ptr, x_row_ptr</text>
+<path d="M674.0,406.0 L648.0,406.0" fill="none" stroke="#5B3A8E" stroke-width="1.3"/>
+<rect x="674.0" y="426.0" width="72.0" height="28.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="710.0" y="444.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gmem1</text>
+<text x="754.0" y="445.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">col_idx, x_col_idx</text>
+<path d="M674.0,440.0 L648.0,440.0" fill="none" stroke="#5B3A8E" stroke-width="1.3"/>
+<rect x="674.0" y="460.0" width="72.0" height="28.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="710.0" y="478.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gmem2</text>
+<text x="754.0" y="479.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">adj_val, x_val</text>
+<path d="M674.0,474.0 L648.0,474.0" fill="none" stroke="#5B3A8E" stroke-width="1.3"/>
+<rect x="674.0" y="494.0" width="72.0" height="28.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="710.0" y="512.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gmem3</text>
+<text x="754.0" y="513.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">x_dense</text>
+<path d="M674.0,508.0 L648.0,508.0" fill="none" stroke="#5B3A8E" stroke-width="1.3"/>
+<rect x="674.0" y="528.0" width="72.0" height="28.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="710.0" y="546.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gmem4</text>
+<text x="754.0" y="547.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">W</text>
+<path d="M674.0,542.0 L648.0,542.0" fill="none" stroke="#5B3A8E" stroke-width="1.3"/>
+<rect x="674.0" y="562.0" width="72.0" height="28.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="710.0" y="580.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gmem5</text>
+<text x="754.0" y="581.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">out, status_out</text>
+<path d="M674.0,576.0 L648.0,576.0" fill="none" stroke="#5B3A8E" stroke-width="1.3"/>
+<path d="M648.0,406.0 L648.0,580.0" fill="none" stroke="#5B3A8E" stroke-width="2.2"/>
+<path d="M648.0,580.0 L620.0,580.0" fill="none" stroke="#5B3A8E" stroke-width="2.2" marker-end="url(#ah5B3A8E)"/>
+<path d="M470.0,580.0 L422.0,580.0" fill="none" stroke="#5B3A8E" stroke-width="2.2" marker-end="url(#ah5B3A8E)"/>
+<path d="M422.0,500.0 L470.0,500.0" fill="none" stroke="#1F5A96" stroke-width="2.0" stroke-dasharray="7,4" marker-end="url(#ah1F5A96)"/>
+<path d="M620.0,500.0 L634.0,500.0 L634.0,156.0 L674.0,156.0" fill="none" stroke="#1F5A96" stroke-width="2.0" stroke-dasharray="7,4" marker-end="url(#ah1F5A96)"/>
+<rect x="14.0" y="642.0" width="932.0" height="136.0" rx="10" fill="#F8F5FB" stroke="#5B3A8E" stroke-width="1.8"/>
+<text x="26.0" y="664.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#5B3A8E" xml:space="preserve" style="white-space:pre" font-weight="bold">LPDDR4 2 GB (PS DDR): buffers from pynq.allocate, read and written by gnnacc_0</text>
+<rect x="26.0" y="680.0" width="106.0" height="64.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="79.0" y="708.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">row_ptr</text>
+<text x="79.0" y="725.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 N+1</text>
+<rect x="141.5" y="680.0" width="106.0" height="64.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="194.5" y="708.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">col_idx</text>
+<text x="194.5" y="725.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 E</text>
+<rect x="257.0" y="680.0" width="106.0" height="64.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="310.0" y="708.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">adj_val</text>
+<text x="310.0" y="725.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int8 E</text>
+<rect x="372.5" y="680.0" width="106.0" height="64.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="425.5" y="708.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x_dense</text>
+<text x="425.5" y="725.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int8 N·xs</text>
+<rect x="488.0" y="680.0" width="106.0" height="64.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="541.0" y="708.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x CSR</text>
+<text x="541.0" y="725.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">rp, ci, val</text>
+<rect x="603.5" y="680.0" width="106.0" height="64.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="656.5" y="708.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">W</text>
+<text x="656.5" y="725.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int8 fo·ws</text>
+<rect x="719.0" y="680.0" width="106.0" height="64.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="772.0" y="708.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">out</text>
+<text x="772.0" y="725.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 N·os</text>
+<rect x="834.5" y="680.0" width="106.0" height="64.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="887.5" y="708.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">status</text>
+<text x="887.5" y="725.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 8</text>
+<path d="M130.0,608.0 L130.0,642.0" fill="none" stroke="#5B3A8E" stroke-width="2.2" marker-end="url(#ah5B3A8E)" marker-start="url(#at5B3A8E)"/>
+<text x="30.0" y="770.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">N nodes, E edges; xs, ws, os: row strides of X, W and out in elements</text>
+<path d="M14.0,800.0 L48.0,800.0" fill="none" stroke="#1F5A96" stroke-width="2.0" stroke-dasharray="7,4"/>
+<text x="56.0" y="804.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">AXI4-Lite control (PS master)</text>
+<path d="M272.1,800.0 L306.1,800.0" fill="none" stroke="#5B3A8E" stroke-width="2.2"/>
+<text x="314.1" y="804.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">AXI4 data, IP masters to PS DDR</text>
+<path d="M552.7,800.0 L586.7,800.0" fill="none" stroke="#6B6B6B" stroke-width="1.3" stroke-dasharray="2,3"/>
+<text x="594.7" y="804.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">clock and reset</text>
+</svg>

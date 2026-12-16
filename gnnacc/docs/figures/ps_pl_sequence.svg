@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="1040" viewBox="0 0 960 1040" role="img" aria-labelledby="t d">
+<title id="t">One batch on GNNACC: PS and PL step by step</title>
+<desc id="d">Sequence of one evaluation batch with the PL path: setup once per session, the CSR structure once per batch, and for each of the 32 heads the quantised inputs, one IP call and the dequantised result. Arrows into and out of DDR are AXI or CPU memory traffic.</desc>
+<defs><marker id="ah1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="at1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="ahB5B5B5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B5B5B5"/></marker><marker id="atB5B5B5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B5B5B5"/></marker></defs>
+<rect width="960" height="1040" fill="#FFFFFF"/>
+<rect x="6.0" y="14.0" width="164.0" height="50.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="88.0" y="35.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">notebook,</text>
+<text x="88.0" y="52.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">gat_cifar (PS)</text>
+<path d="M88.0,64.0 L88.0,1024.0" fill="none" stroke="#B5B5B5" stroke-width="1.2" stroke-dasharray="4,4"/>
+<rect x="194.0" y="14.0" width="164.0" height="50.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="276.0" y="35.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">GATAggregatorPL</text>
+<text x="276.0" y="52.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">(PS)</text>
+<path d="M276.0,64.0 L276.0,1024.0" fill="none" stroke="#B5B5B5" stroke-width="1.2" stroke-dasharray="4,4"/>
+<rect x="382.0" y="14.0" width="164.0" height="50.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="464.0" y="35.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">GNNACCDriver</text>
+<text x="464.0" y="52.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">(PS)</text>
+<path d="M464.0,64.0 L464.0,1024.0" fill="none" stroke="#B5B5B5" stroke-width="1.2" stroke-dasharray="4,4"/>
+<rect x="570.0" y="14.0" width="164.0" height="50.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="652.0" y="35.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">DDR buffers</text>
+<text x="652.0" y="52.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">(CMA)</text>
+<path d="M652.0,64.0 L652.0,1024.0" fill="none" stroke="#B5B5B5" stroke-width="1.2" stroke-dasharray="4,4"/>
+<rect x="776.0" y="14.0" width="164.0" height="50.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="858.0" y="35.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gnnacc_0</text>
+<text x="858.0" y="52.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">(PL)</text>
+<path d="M858.0,64.0 L858.0,1024.0" fill="none" stroke="#B5B5B5" stroke-width="1.2" stroke-dasharray="4,4"/>
+<rect x="14" y="79" width="932" height="22" fill="#F2F2F2" stroke="none"/>
+<text x="22.0" y="95.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">once per session: load_gnnacc()</text>
+<path d="M88.0,128.0 L460.0,128.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="145.4" y="109.7" width="261.3" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="276.0" y="122.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Overlay(gnnacc_q8.bit + .hwh), checks</text>
+<path d="M464.0,160.0 L854.0,160.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="539.4" y="141.7" width="243.1" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="661.0" y="154.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">clear_state = 1, ap_start  (AXI4-Lite)</text>
+<path d="M858.0,192.0 L656.0,192.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="710.6" y="173.7" width="88.8" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="755.0" y="186.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">status words</text>
+<path d="M858.0,224.0 L468.0,224.0" fill="none" stroke="#1F5A96" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#ah1F5A96)"/>
+<rect x="630.4" y="205.7" width="61.2" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="661.0" y="218.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">ap_done</text>
+<path d="M652.0,256.0 L468.0,256.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="456.1" y="237.7" width="203.8" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="558.0" y="250.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">status: code 0, Q bits, revision</text>
+<rect x="14" y="285" width="932" height="22" fill="#F2F2F2" stroke="none"/>
+<text x="22.0" y="301.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">once per batch: set_graph(src, dst, n)</text>
+<path d="M88.0,334.0 L272.0,334.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="101.6" y="315.6" width="160.7" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="182.0" y="328.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">edges of the kNN graph</text>
+<path d="M276.0,366.0 L648.0,366.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="348.5" y="347.6" width="230.9" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="464.0" y="360.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">row_ptr, col_idx (sorted by source)</text>
+<rect x="14" y="395" width="932" height="22" fill="#F2F2F2" stroke="none"/>
+<text x="22.0" y="411.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">for each of the 32 heads: aggregate(Wh, α)</text>
+<path d="M88.0,436.0 L124.0,436.0 L124.0,452.0 L92.0,452.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="129.0" y="436.6" width="160.0" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="132.0" y="449.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Wh = xq W, α (PyTorch)</text>
+<path d="M88.0,478.0 L272.0,478.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="124.4" y="459.6" width="115.2" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="182.0" y="472.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Wh [N, 16], α [E]</text>
+<path d="M276.0,510.0 L648.0,510.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="340.3" y="491.6" width="247.3" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="464.0" y="504.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">x = Q(Wh / s), adj_val = Q(α · QMAX)</text>
+<path d="M276.0,542.0 L460.0,542.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="231.2" y="523.6" width="277.6" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="370.0" y="536.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">run_dense(load_w: first head, load_adj: 1)</text>
+<path d="M464.0,566.0 L500.0,566.0 L500.0,582.0 L468.0,582.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="505.0" y="566.6" width="191.6" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="508.0" y="579.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">buffer size and width checks</text>
+<path d="M464.0,608.0 L854.0,608.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="533.0" y="589.6" width="255.9" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="661.0" y="602.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">15 scalars, 10 pointers; flush; ap_start</text>
+<path d="M652.0,640.0 L854.0,640.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="624.4" y="621.6" width="261.2" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="755.0" y="634.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">first head only: W (gmem4) → W_cache</text>
+<path d="M652.0,672.0 L854.0,672.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="613.3" y="653.6" width="283.4" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="755.0" y="666.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">row_ptr, col_idx, adj_val → caches + check</text>
+<path d="M652.0,704.0 L854.0,704.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="629.7" y="685.6" width="250.7" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="755.0" y="698.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">x rows (gmem3) → projection → h_tile</text>
+<path d="M858.0,736.0 L656.0,736.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="660.4" y="717.6" width="189.2" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="755.0" y="730.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">aggregation → out (gmem5)</text>
+<path d="M858.0,768.0 L656.0,768.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="678.5" y="749.6" width="152.9" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="755.0" y="762.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">status words (gmem5)</text>
+<path d="M858.0,800.0 L468.0,800.0" fill="none" stroke="#1F5A96" stroke-width="1.5" stroke-dasharray="6,3" marker-end="url(#ah1F5A96)"/>
+<rect x="558.2" y="781.6" width="205.6" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="661.0" y="794.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">ap_done (polled, 10 s timeout)</text>
+<path d="M652.0,832.0 L468.0,832.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="431.4" y="813.6" width="253.1" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="558.0" y="826.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">invalidate; status ≠ 0 → GNNACCError</text>
+<path d="M464.0,864.0 L280.0,864.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="263.0" y="845.6" width="214.1" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="370.0" y="858.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">RunResult (status, flags, profile)</text>
+<path d="M652.0,896.0 L280.0,896.0" fill="none" stroke="#5B3A8E" stroke-width="1.5" marker-end="url(#ah5B3A8E)"/>
+<rect x="413.0" y="877.6" width="101.9" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="464.0" y="890.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">out → y (int32)</text>
+<path d="M276.0,920.0 L312.0,920.0 L312.0,936.0 L280.0,936.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="317.0" y="920.6" width="198.2" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="320.0" y="933.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">verify: same call in the model</text>
+<path d="M276.0,962.0 L92.0,962.0" fill="none" stroke="#1F5A96" stroke-width="1.5" marker-end="url(#ah1F5A96)"/>
+<rect x="125.9" y="943.6" width="112.1" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="182.0" y="956.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">h = y · s / QMAX</text>
+<rect x="14" y="991" width="932" height="22" fill="#F2F2F2" stroke="none"/>
+<text x="22.0" y="1007.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">after 32 heads: ELU, concat, pooling, MLP and classifier on the PS</text>
+<!-- used 1030 -->
+</svg>

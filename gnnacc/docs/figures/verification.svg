@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="780" viewBox="0 0 960 780" role="img" aria-labelledby="t d">
+<title id="t">How GNNACC is checked, and what has not been run</title>
+<desc id="d">Each layer of the design with the checks that compare it against something independent: the C++ kernel against its testbenches and mutants, the Python model against the kernel, the host code against the model through an emulated IP, the build scripts against stand-in tools; and the checks that need Vitis, Vivado or the board, which were not run here.</desc>
+<defs></defs>
+<rect width="960" height="780" fill="#FFFFFF"/>
+<rect x="14.0" y="20.0" width="932.0" height="156.0" rx="8" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="26.0" y="41.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">HLS kernel (C++)</text>
+<rect x="26.0" y="50.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="66.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">3 testbenches × Q 1, 2, 4, 8 × csim / synth mode</text>
+<text x="36.0" y="81.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">status paths, tails, dense = sparse, saturation</text>
+<text x="922.0" y="73.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">run: all pass</text>
+<rect x="26.0" y="92.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="108.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">sanitisers and valgrind on the testbenches</text>
+<text x="36.0" y="123.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">memory errors, undefined behaviour</text>
+<text x="922.0" y="115.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">run: 0 reports</text>
+<rect x="26.0" y="134.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="150.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">35 mutants of the kernel (2 equivalent)</text>
+<text x="36.0" y="165.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">do the testbenches notice a wrong kernel?</text>
+<text x="922.0" y="157.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">run: 33 of 33</text>
+<rect x="14.0" y="190.0" width="932.0" height="114.0" rx="8" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="26.0" y="211.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Python model (gnnacc_ref.py)</text>
+<rect x="26.0" y="220.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="236.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">model vs kernel: 6 random sequences per Q and mode</text>
+<text x="36.0" y="251.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">every output word and status word</text>
+<text x="922.0" y="243.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">run: equal</text>
+<rect x="26.0" y="262.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="278.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">legacy model vs the uploaded kernel</text>
+<text x="36.0" y="293.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">2 592 calls, all Q and modes</text>
+<text x="922.0" y="285.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">run: 0 diffs</text>
+<rect x="14.0" y="318.0" width="932.0" height="114.0" rx="8" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="26.0" y="339.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Host code (pynq/, notebooks/)</text>
+<rect x="26.0" y="348.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="364.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">driver, GAT helper, sanity script vs emulated IP</text>
+<text x="36.0" y="379.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">registers, errors, sizes, flush order, faults</text>
+<text x="922.0" y="371.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">run: pass</text>
+<rect x="26.0" y="390.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="406.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">notebook end to end, synthetic data, emulated IP</text>
+<text x="36.0" y="421.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">training, PL probe, resume, summary</text>
+<text x="922.0" y="413.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">run: pass</text>
+<rect x="14.0" y="446.0" width="932.0" height="114.0" rx="8" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="26.0" y="467.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Build flow (ultra96_overlay/, tools/)</text>
+<rect x="26.0" y="476.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="492.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">scripts and Tcl under stand-in vivado / v++</text>
+<text x="36.0" y="507.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">timing gate, .hwh choice, reset, exits</text>
+<text x="922.0" y="499.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">run: pass</text>
+<rect x="26.0" y="518.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="534.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">report, handoff and log parsers</text>
+<text x="36.0" y="549.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">constructed fixtures, the recorded log</text>
+<text x="922.0" y="541.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">run: pass</text>
+<rect x="14.0" y="574.0" width="932.0" height="156.0" rx="8" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4" stroke-dasharray="6,4"/>
+<text x="26.0" y="595.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Needs AMD tools or the board</text>
+<rect x="26.0" y="604.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="620.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">C synthesis, C/RTL co-simulation</text>
+<text x="36.0" y="635.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">II, latency, resources; RTL = C++</text>
+<text x="922.0" y="627.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">not run</text>
+<rect x="26.0" y="646.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="662.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Vivado implementation, timing summary</text>
+<text x="36.0" y="677.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">WNS / WHS ≥ 0 (now a build gate)</text>
+<text x="922.0" y="669.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">not run</text>
+<rect x="26.0" y="688.0" width="908.0" height="36.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="0.8"/>
+<text x="36.0" y="704.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">board: sanity notebook, per-epoch probe</text>
+<text x="36.0" y="719.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">PL = model word by word, in place</text>
+<text x="922.0" y="711.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">not run</text>
+<text x="14.0" y="754.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">&quot;run&quot; = run in this repository&#x27;s tests (pytest, make); every &quot;not run&quot; check needs Vitis HLS, Vivado or the Ultra96.</text>
+<!-- used 764 -->
+</svg>

@@ -4,6 +4,9 @@ Nothing in this repository has been synthesised, placed, run on a board or measu
 here for the hardware side, what is missing, the order in which the pieces are meant to be used, and where the
 model's trust assumptions need a hardware counterpart.
 
+GNNACC, the separate graph-layer accelerator in `gnnacc/`, has its own overlay flow, with a timing check, in
+`gnnacc/ultra96_overlay/` (see `gnnacc/README.md`); this file is about the ACCORD-IC blocks.
+
 ## The three IPs
 
 The paper's system (Fig. 1) has a Stable Base Engine in the PL (FINN, 0.84M dense-equivalent parameters), and

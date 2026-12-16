@@ -6,10 +6,18 @@
 #   make numbers    recompute the paper's derived numbers from ledger/paper_reported.json
 #   make figures    regenerate the figures (needs `pip install -e ".[plots]"`)
 #   make clean      remove build products and generated outputs (not runs/)
+#
+# GNNACC (gnnacc/, a separate accelerator; see gnnacc/README.md). Its C++ needs ap_int.h:
+# GNNACC_AP_INCLUDE=/path/to/HLS_arbitrary_Precision_Types/include, or XILINX_HLS set.
+#
+#   make gnnacc-test      the GNNACC tests (C++ parts skipped without ap_int.h)
+#   make gnnacc-csim      its three testbenches for Q = 1, 2, 4, 8 in both build modes
+#   make gnnacc-figures   redraw gnnacc/docs/figures
 
 PYTHON ?= python3
+GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 
-.PHONY: test csim mutation numbers figures clean
+.PHONY: test csim mutation numbers figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -26,6 +34,16 @@ numbers:
 figures:
 	$(PYTHON) scripts/make_figures.py
 
+gnnacc-test:
+	GNNACC_AP_INCLUDE=$(GNNACC_AP_INCLUDE) $(PYTHON) -m pytest tests/test_gnnacc_hls.py tests/test_gnnacc_driver.py \
+	    tests/test_gnnacc_tools.py tests/test_gnnacc_notebook.py tests/test_gnnacc_overlay_flow.py
+
+gnnacc-csim:
+	$(MAKE) -C gnnacc/hls csim AP_INCLUDE=$(GNNACC_AP_INCLUDE) PYTHON=$(PYTHON)
+
+gnnacc-figures:
+	$(PYTHON) gnnacc/docs/figures/make_figures.py
+
 clean:
-	rm -rf build outputs
+	rm -rf build outputs gnnacc/hls/build
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +

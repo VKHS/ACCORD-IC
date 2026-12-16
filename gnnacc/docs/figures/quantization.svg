@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="860" viewBox="0 0 960 860" role="img" aria-labelledby="t d">
+<title id="t">GNNACC quantisation and arithmetic widths</title>
+<desc id="d">a: how an int8 container value becomes a Q-bit operand for Q = 8, 4, 2, 1. b: the arithmetic of one output value with its widths and the bounds that follow from them. c: how the notebook maps one GAT head onto one call.</desc>
+<defs><marker id="ah1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="at1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="ah9A9A9A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9A9A9A"/></marker><marker id="at9A9A9A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9A9A9A"/></marker></defs>
+<rect width="960" height="860" fill="#FFFFFF"/>
+<text x="14.0" y="30.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">a   Q(): int8 container value (DDR) → Q-bit operand; saturating, symmetric, Q = 1 bipolar</text>
+<path d="M40.0,139.0 L240.0,139.0" fill="none" stroke="#9A9A9A" stroke-width="1.0"/>
+<path d="M140.4,64.0 L140.4,214.0" fill="none" stroke="#9A9A9A" stroke-width="1.0"/>
+<path d="M40.0,199.0 L40.8,199.0 L240.0,79.0 L240.0,79.0" fill="none" stroke="#8F4A00" stroke-width="2.4"/>
+<text x="240.0" y="71.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">+127</text>
+<text x="40.0" y="217.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">−127</text>
+<text x="40.0" y="234.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">−128</text>
+<text x="240.0" y="234.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">127</text>
+<text x="140.0" y="58.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Q = 8</text>
+<text x="140.0" y="254.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">[−127, 127]: −128 → −127</text>
+<path d="M274.0,139.0 L474.0,139.0" fill="none" stroke="#9A9A9A" stroke-width="1.0"/>
+<path d="M374.4,64.0 L374.4,214.0" fill="none" stroke="#9A9A9A" stroke-width="1.0"/>
+<path d="M274.0,199.0 L368.9,199.0 L379.9,79.0 L474.0,79.0" fill="none" stroke="#8F4A00" stroke-width="2.4"/>
+<text x="474.0" y="71.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">+7</text>
+<text x="274.0" y="217.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">−7</text>
+<text x="274.0" y="234.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">−128</text>
+<text x="474.0" y="234.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">127</text>
+<text x="374.0" y="58.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Q = 4</text>
+<text x="374.0" y="254.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">[−7, 7], ap_int&lt;4&gt;</text>
+<path d="M508.0,139.0 L708.0,139.0" fill="none" stroke="#9A9A9A" stroke-width="1.0"/>
+<path d="M608.4,64.0 L608.4,214.0" fill="none" stroke="#9A9A9A" stroke-width="1.0"/>
+<path d="M508.0,199.0 L607.6,199.0 L609.2,79.0 L708.0,79.0" fill="none" stroke="#8F4A00" stroke-width="2.4"/>
+<text x="708.0" y="71.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">+1</text>
+<text x="508.0" y="217.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">−1</text>
+<text x="508.0" y="234.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">−128</text>
+<text x="708.0" y="234.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">127</text>
+<text x="608.0" y="58.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Q = 2</text>
+<text x="608.0" y="254.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">[−1, 1], ap_int&lt;2&gt;</text>
+<path d="M742.0,139.0 L942.0,139.0" fill="none" stroke="#9A9A9A" stroke-width="1.0"/>
+<path d="M842.4,64.0 L842.4,214.0" fill="none" stroke="#9A9A9A" stroke-width="1.0"/>
+<path d="M742.0,199.0 L841.6,199.0" fill="none" stroke="#8F4A00" stroke-width="2.4"/>
+<path d="M842.4,79.0 L942.0,79.0" fill="none" stroke="#8F4A00" stroke-width="2.4"/>
+<circle cx="842.4" cy="79.0" r="4.5" fill="#8F4A00"/>
+<text x="850.4" y="69.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0 → +1</text>
+<text x="942.0" y="101.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">+1</text>
+<text x="742.0" y="191.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">−1</text>
+<text x="742.0" y="234.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">−128</text>
+<text x="942.0" y="234.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">127</text>
+<text x="842.0" y="58.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Q = 1</text>
+<text x="842.0" y="254.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">{−1, +1}, ap_int&lt;2&gt;</text>
+<text x="40.0" y="280.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Horizontal: int8 value in DDR (−128 .. 127); vertical: the operand used by the multipliers.</text>
+<text x="40.0" y="298.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Every operand passes through Q: X when it is read, W when it is cached, adjacency values when they are used. DDR always</text>
+<text x="40.0" y="315.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">holds int8. At Q = 1 dense X turns every 0 into +1 while sparse X skips absent entries, so the two X formats differ there.</text>
+<text x="14.0" y="356.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">b   One output value: widths, and the bounds they imply (from the types; Q = 8, MAX_F_IN = 256)</text>
+<rect x="14.0" y="380.0" width="138.0" height="96.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="83.0" y="415.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Q(x), Q(w)</text>
+<text x="83.0" y="432.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Q-bit operands</text>
+<text x="83.0" y="449.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">|·| ≤ 127</text>
+<rect x="172.0" y="380.0" width="138.0" height="96.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="241.0" y="415.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">product</text>
+<text x="241.0" y="432.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">|x·w| ≤ 127²</text>
+<text x="241.0" y="449.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">= 16 129</text>
+<path d="M152.0,428.0 L172.0,428.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<rect x="330.0" y="380.0" width="138.0" height="96.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="399.0" y="406.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">projection sum</text>
+<text x="399.0" y="424.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">ap_int&lt;32&gt;</text>
+<text x="399.0" y="441.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">over f_in terms</text>
+<text x="399.0" y="458.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">|h| ≤ 4 129 024</text>
+<path d="M310.0,428.0 L330.0,428.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<rect x="488.0" y="380.0" width="138.0" height="96.0" rx="6" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="557.0" y="424.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">h_tile</text>
+<text x="557.0" y="441.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">int32, on chip</text>
+<path d="M468.0,428.0 L488.0,428.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<rect x="646.0" y="380.0" width="138.0" height="96.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="715.0" y="406.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">aggregation sum</text>
+<text x="715.0" y="424.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">ap_int&lt;64&gt;</text>
+<text x="715.0" y="441.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">over deg terms</text>
+<text x="715.0" y="458.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">no overflow</text>
+<path d="M626.0,428.0 L646.0,428.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<rect x="804.0" y="380.0" width="138.0" height="96.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="873.0" y="415.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">sat32 → out</text>
+<text x="873.0" y="432.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">int32 in DDR</text>
+<text x="873.0" y="449.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">clips at 2³¹ − 1</text>
+<path d="M784.0,428.0 L804.0,428.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<text x="14.0" y="502.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">With f_in ≤ 256: |h| ≤ 256 · 16 129 = 4 129 024 &lt; 2²³. The 32-bit projection sum cannot wrap while</text>
+<text x="14.0" y="520.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">f_in · QMAX² &lt; 2³¹ (f_in ≤ 133 144 at Q = 8), so never at the supported sizes; the 64-bit aggregation sum cannot</text>
+<text x="14.0" y="538.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">overflow either. The int32 output can saturate: at Q = 8, f_in = 256 and extreme values a node needs 5 or more</text>
+<text x="14.0" y="556.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">edges to pass 2³¹ − 1 (4 · 127 · 4 129 024 &lt; 2³¹ − 1 &lt; 5 · 127 · 4 129 024). tb_gnnacc.cpp tests saturation.</text>
+<text x="14.0" y="600.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">c   One GAT head as one GNNACC call (notebook, gat_pl.GATAggregatorPL), Q ≥ 2</text>
+<rect x="14.0" y="622.0" width="270.0" height="60.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="149.0" y="648.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Wh = xq W  (float, N × 16)</text>
+<text x="149.0" y="665.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">s = max|Wh| / QMAX per head</text>
+<rect x="14.0" y="706.0" width="270.0" height="60.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="149.0" y="732.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">α (float, E): softmax per node</text>
+<text x="149.0" y="749.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">over its k = 4 neighbours</text>
+<rect x="318.0" y="622.0" width="190.0" height="60.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="413.0" y="648.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x = round(Wh / s)</text>
+<text x="413.0" y="665.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">int8, |x| ≤ QMAX</text>
+<rect x="318.0" y="706.0" width="190.0" height="60.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="413.0" y="732.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">a = round(α · QMAX)</text>
+<text x="413.0" y="749.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">int8 in [0, QMAX]</text>
+<rect x="536.0" y="642.0" width="180.0" height="104.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="626.0" y="672.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gnnacc_0</text>
+<text x="626.0" y="690.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">W = identity (16 × 16)</text>
+<text x="626.0" y="707.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">loaded once per batch</text>
+<text x="626.0" y="724.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">y = Σ_j a_ij · x_j</text>
+<rect x="746.0" y="656.0" width="200.0" height="76.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="846.0" y="681.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">h ≈ y · s / QMAX</text>
+<text x="846.0" y="698.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">then + bias, ELU</text>
+<text x="846.0" y="715.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">(float, N × 16)</text>
+<path d="M284.0,652.0 L318.0,652.0" fill="none" stroke="#1F5A96" stroke-width="1.6" marker-end="url(#ah1F5A96)"/>
+<path d="M284.0,736.0 L318.0,736.0" fill="none" stroke="#1F5A96" stroke-width="1.6" marker-end="url(#ah1F5A96)"/>
+<path d="M508.0,652.0 L524.0,652.0 L524.0,672.0 L536.0,672.0" fill="none" stroke="#5B3A8E" stroke-width="1.6" marker-end="url(#ah5B3A8E)"/>
+<path d="M508.0,736.0 L524.0,736.0 L524.0,716.0 L536.0,716.0" fill="none" stroke="#5B3A8E" stroke-width="1.6" marker-end="url(#ah5B3A8E)"/>
+<path d="M716.0,694.0 L746.0,694.0" fill="none" stroke="#5B3A8E" stroke-width="1.6" marker-end="url(#ah5B3A8E)"/>
+<rect x="516.5" y="631.6" width="14.9" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="524.0" y="644.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#5B3A8E" xml:space="preserve" style="white-space:pre">X</text>
+<rect x="493.3" y="743.6" width="61.3" height="16.2" fill="#FFFFFF" fill-opacity="0.92" stroke="none"/>
+<text x="524.0" y="756.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#5B3A8E" xml:space="preserve" style="white-space:pre">A values</text>
+<text x="14.0" y="798.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Rounding bound (when each node&#x27;s α sums to 1): |h − Σ α_ij Wh_j| ≤ s · (1/2 + deg/2 + deg/(2·QMAX)) per value.</text>
+<text x="14.0" y="816.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">At Q = 1 the identity W becomes all +1 and every α becomes +1, so this mapping is refused for Q = 1. The</text>
+<text x="14.0" y="834.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">earlier notebook used 127 for QMAX whatever the bitstream: correct only for Q = 8.</text>
+</svg>

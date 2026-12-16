@@ -1,0 +1,225 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="960" viewBox="0 0 960 960" role="img" aria-labelledby="t d">
+<title id="t">GNNACC IP: storage, loaders and compute engines</title>
+<desc id="d">Inside gnnacc_0: the argument registers and control, the two cache loaders, the on-chip W cache, adjacency cache and h_tile, the projection and aggregation engines run once per 16-column output tile, and the status writer; the DDR arrays on the left with their m_axi ports.</desc>
+<defs><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker></defs>
+<rect width="960" height="960" fill="#FFFFFF"/>
+<rect x="14.0" y="14.0" width="190.0" height="902.0" rx="10" fill="#F8F5FB" stroke="#5B3A8E" stroke-width="1.8"/>
+<text x="26.0" y="36.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#5B3A8E" xml:space="preserve" style="white-space:pre" font-weight="bold">DDR (m_axi)</text>
+<rect x="24.0" y="132.0" width="170.0" height="70.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="109.0" y="154.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">W</text>
+<text x="109.0" y="171.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int8 [f_out][ws]</text>
+<text x="109.0" y="188.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gmem4</text>
+<rect x="24.0" y="246.0" width="170.0" height="104.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="109.0" y="276.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">row_ptr, col_idx,</text>
+<text x="109.0" y="294.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">adj_val</text>
+<text x="109.0" y="311.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32, int32, int8</text>
+<text x="109.0" y="328.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gmem0, 1, 2</text>
+<rect x="24.0" y="420.0" width="170.0" height="70.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="109.0" y="442.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x_dense</text>
+<text x="109.0" y="459.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int8 [N][xs]</text>
+<text x="109.0" y="476.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gmem3</text>
+<rect x="24.0" y="504.0" width="170.0" height="90.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="109.0" y="536.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">x_row_ptr, x_col_idx,</text>
+<text x="109.0" y="553.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">x_val (CSR X)</text>
+<text x="109.0" y="570.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gmem0, 1, 2</text>
+<rect x="24.0" y="700.0" width="170.0" height="70.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="109.0" y="722.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">out</text>
+<text x="109.0" y="739.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 [N][os]</text>
+<text x="109.0" y="756.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gmem5 (write)</text>
+<rect x="24.0" y="818.0" width="170.0" height="70.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="109.0" y="840.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">status_out</text>
+<text x="109.0" y="857.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32 [8]</text>
+<text x="109.0" y="874.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gmem5 (write)</text>
+<rect x="220.0" y="14.0" width="726.0" height="902.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="232.0" y="36.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">gnnacc_0</text>
+<text x="934.0" y="36.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">one call = one layer</text>
+<rect x="234.0" y="50.0" width="698.0" height="62.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="583.0" y="77.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">s_axi_control → control (top function)</text>
+<text x="583.0" y="95.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">clear / abort / argument and pointer checks → cache loads → cache checks → tiles → status words</text>
+<rect x="234.0" y="128.0" width="300.0" height="92.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="244.0" y="152.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">load_W_cache   (load_w = 1)</text>
+<text x="244.0" y="170.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">o &lt; f_out, k &lt; f_in, II = 1:</text>
+<text x="244.0" y="187.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">W_cache[o][k] = Q(W[o·ws + k])</text>
+<text x="244.0" y="204.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">f_out·f_in iterations</text>
+<rect x="234.0" y="236.0" width="300.0" height="122.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="244.0" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">load_adj_cache   (load_adj = 1)</text>
+<text x="244.0" y="277.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">i ≤ N: rowptr[i] = row_ptr[i]</text>
+<text x="244.0" y="293.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">e &lt; E: colidx[e], val[e] (II = 1)</text>
+<text x="244.0" y="309.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">checked on the fly: row_ptr[0] = 0,</text>
+<text x="244.0" y="325.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">non-decreasing, row_ptr[N] = E,</text>
+<text x="244.0" y="341.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0 ≤ col_idx &lt; N</text>
+<rect x="552.0" y="128.0" width="380.0" height="92.0" rx="6" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="562.0" y="147.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">W_cache[256][256] of Q-bit words (q_t)</text>
+<rect x="563.0" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="585.5" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="608.0" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="630.5" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="653.0" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="675.5" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="698.0" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="720.5" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="743.0" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="765.5" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="788.0" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="810.5" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="833.0" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="855.5" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="878.0" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="900.5" y="156.0" width="20.5" height="22.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="562.0" y="196.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">16 banks, cyclic: bank b holds rows o ≡ b mod 16</text>
+<text x="562.0" y="212.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">estimate: 32 BRAM18 at Q = 8, 16 at Q = 4</text>
+<rect x="552.0" y="236.0" width="380.0" height="122.0" rx="6" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="562.0" y="255.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">adjacency cache</text>
+<text x="922.0" y="255.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">BRAM18 (est.)</text>
+<text x="562.0" y="281.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">rowptr[1025] int32</text>
+<rect x="753.0" y="268.0" width="16.0" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="771.0" y="268.0" width="16.0" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="789.0" y="268.0" width="16.0" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="807.0" y="268.0" width="16.0" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="825.0" y="268.0" width="16.0" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="843.0" y="268.0" width="16.0" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="922.0" y="281.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">3</text>
+<text x="562.0" y="311.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">colidx[16384] int32</text>
+<rect x="753.0" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="761.5" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="770.0" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="778.5" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="787.0" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="795.5" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="804.0" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="812.5" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="821.0" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="829.5" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="838.0" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="846.5" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="855.0" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="863.5" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="872.0" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="880.5" y="298.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="922.0" y="311.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">32</text>
+<text x="562.0" y="341.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">val[16384] int8</text>
+<rect x="753.0" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="761.5" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="770.0" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="778.5" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="787.0" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="795.5" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="804.0" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="812.5" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="821.0" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="829.5" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="838.0" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="846.5" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="855.0" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="863.5" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="872.0" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="880.5" y="328.0" width="6.5" height="18.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="922.0" y="341.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">8</text>
+<rect x="234.0" y="378.0" width="698.0" height="440.0" rx="8" fill="#FFFFFF" stroke="#8F4A00" stroke-width="1.4" stroke-dasharray="6,4"/>
+<text x="246.0" y="400.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">for each output tile t &lt; ⌈f_out / 16⌉:  base = 16t,  len = min(16, f_out − base)</text>
+<text x="246.0" y="418.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">projection fills h_tile for all N nodes, then aggregation reads it (stages do not overlap)</text>
+<rect x="246.0" y="430.0" width="284.0" height="150.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="256.0" y="455.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">projection engine</text>
+<text x="256.0" y="470.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">dense: i &lt; N, k &lt; f_in, II = 1</text>
+<text x="256.0" y="486.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">  xk = Q(x_dense[i·xs + k])</text>
+<text x="256.0" y="501.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">  acc[l] += xk · W_cache[base+l][k]</text>
+<text x="256.0" y="517.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">sparse: p in x_row_ptr[i] .. [i+1]</text>
+<text x="256.0" y="533.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">  k = x_col_idx[p], xv = Q(x_val[p])</text>
+<text x="256.0" y="548.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">  bad range or k ∉ [0, f_in) → CSR_X</text>
+<text x="256.0" y="564.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">acc: 16 lanes, ap_int&lt;32&gt; (wraps)</text>
+<rect x="567.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="589.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="611.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="633.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="655.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="677.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="699.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="721.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="743.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="765.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="787.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="809.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="831.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="853.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="875.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="897.0" y="438.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="566.0" y="478.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">16 MAC lanes: X element × 16 W per clock</text>
+<rect x="552.0" y="504.0" width="380.0" height="96.0" rx="6" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="562.0" y="523.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">h_tile[1024][16] int32</text>
+<text x="922.0" y="523.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">est. 32 BRAM18</text>
+<rect x="567.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="589.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="611.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="633.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="655.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="677.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="699.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="721.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="743.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="765.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="787.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="809.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="831.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="853.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="875.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="897.0" y="532.0" width="20.0" height="40.0" rx="1.5" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="566.0" y="590.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">one bank per lane, rows = nodes 0 .. N−1</text>
+<rect x="246.0" y="600.0" width="284.0" height="196.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="256.0" y="640.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">aggregation engine</text>
+<text x="256.0" y="655.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">i &lt; N: e from rowptr[i] to rowptr[i+1]</text>
+<text x="256.0" y="671.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">  (SAFE_MODE clamps to [0, E))</text>
+<text x="256.0" y="687.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">  j = colidx[e], skipped if ∉ [0, N)</text>
+<text x="256.0" y="702.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">  a = Q(val[e]), II = 1</text>
+<text x="256.0" y="718.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">  acc[l] += a · h_tile[j][l]</text>
+<text x="256.0" y="733.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">acc: 16 lanes, ap_int&lt;64&gt;</text>
+<text x="256.0" y="749.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">out[i·os + base + l] = sat32(acc[l])</text>
+<text x="256.0" y="765.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">  for l &lt; len</text>
+<rect x="567.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="589.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="611.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="633.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="655.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="677.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="699.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="721.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="743.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="765.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="787.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="809.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="831.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="853.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="875.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<rect x="897.0" y="624.0" width="20.0" height="22.0" rx="1.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.0"/>
+<text x="566.0" y="664.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">16 MAC lanes: one edge per clock</text>
+<text x="566.0" y="681.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">(a = Q(val[e]), h_tile row j)</text>
+<rect x="800.0" y="678.0" width="122.0" height="56.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="861.0" y="702.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">sat32</text>
+<text x="861.0" y="719.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">per lane</text>
+<rect x="234.0" y="834.0" width="698.0" height="64.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="244.0" y="853.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">status writer (always, unless status_out is NULL)</text>
+<text x="244.0" y="870.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">[0] code  [1] flags | Q &lt;&lt; 16 | revision &lt;&lt; 24  [2] N  [3] E</text>
+<text x="244.0" y="887.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">[4..7] with profile_enable: tiles, projection, aggregation, loader iterations</text>
+<path d="M194.0,167.0 L234.0,174.0" fill="none" stroke="#5B3A8E" stroke-width="1.8" marker-end="url(#ah5B3A8E)"/>
+<path d="M194.0,298.0 L234.0,297.0" fill="none" stroke="#5B3A8E" stroke-width="1.8" marker-end="url(#ah5B3A8E)"/>
+<path d="M194.0,455.0 L240.0,455.0 L240.0,474.0 L246.0,474.0" fill="none" stroke="#5B3A8E" stroke-width="1.8" marker-end="url(#ah5B3A8E)"/>
+<path d="M194.0,549.0 L228.0,549.0 L228.0,536.0 L246.0,536.0" fill="none" stroke="#5B3A8E" stroke-width="1.8" marker-end="url(#ah5B3A8E)"/>
+<path d="M534.0,174.0 L552.0,174.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M534.0,297.0 L552.0,297.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M932.0,167.0 L940.0,167.0 L940.0,449.0 L918.0,449.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M530.0,449.0 L566.0,449.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M893.0,460.0 L893.0,504.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M893.0,600.0 L893.0,624.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M853.0,646.0 L853.0,678.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M552.0,345.0 L541.0,345.0" fill="none" stroke="#8F4A00" stroke-width="1.8"/>
+<path d="M541.0,345.0 L541.0,443.0 A6,6 0 0 1 541.0,455.0 L541.0,614.0" fill="none" stroke="#8F4A00" stroke-width="1.8"/>
+<path d="M541.0,614.0 L530.0,614.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M530.0,635.0 L566.0,635.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M861.0,734.0 L861.0,808.0 L210.0,808.0 L210.0,735.0 L194.0,735.0" fill="none" stroke="#5B3A8E" stroke-width="1.8" marker-end="url(#ah5B3A8E)"/>
+<path d="M234.0,866.0 L194.0,853.0" fill="none" stroke="#5B3A8E" stroke-width="1.8" marker-end="url(#ah5B3A8E)"/>
+<path d="M14.0,940.0 L48.0,940.0" fill="none" stroke="#5B3A8E" stroke-width="1.8"/>
+<text x="56.0" y="944.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">AXI4 traffic to and from DDR</text>
+<path d="M269.5,940.0 L303.5,940.0" fill="none" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="311.5" y="944.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">on-chip data</text>
+<rect x="560.0" y="930.0" width="34.0" height="18.0" rx="2" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="602.0" y="944.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">block RAM (BIND_STORAGE ram_2p, BRAM)</text>
+</svg>

@@ -69,6 +69,15 @@ driven by environment variables and carry no cluster-specific settings. `accord.
 layer layout from a trained checkpoint. The Vitis HLS flow is `hls/scripts/run_hls.tcl`; the board flow is in
 `docs/HARDWARE.md`.
 
+## GNNACC
+
+`gnnacc/` holds a separate accelerator: GNNACC, a Vitis HLS IP that computes one quantised graph layer per call,
+`Y = sat32(Q(A) · (Q(X) · Q(W)ᵀ))` with W and the adjacency cached on chip, its Ultra96-V2 PYNQ overlay, the host
+driver with a bit-exact model of the IP, and a CIFAR-100 GAT notebook that runs the neighbour aggregation of its
+32 attention heads on it. `gnnacc/README.md` is the entry point; `gnnacc/docs/` documents the architecture with
+block diagrams, the interface, the notebook and its recorded run, and every change from the uploaded version.
+`make gnnacc-test` runs its tests.
+
 ## Three kinds of numbers
 
 The repository keeps them apart. `ledger/paper_reported.json` holds values transcribed from the paper;

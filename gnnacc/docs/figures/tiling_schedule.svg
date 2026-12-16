@@ -1,0 +1,205 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="860" viewBox="0 0 960 860" role="img" aria-labelledby="t d">
+<title id="t">GNNACC: output tiling and the work of one call</title>
+<desc id="d">Top: Y = A (X Wᵀ) computed in tiles of 16 output columns; X is read from DDR once per tile, the projection fills h_tile, the aggregation turns it into the tile&#x27;s output columns. Bottom: loop iterations of one call of the CIFAR-100 notebook (N = 1024, E = 4096, f = 16) for the earlier and the revised kernel, from tools/gnnacc_resources.py: a lower bound at one iteration per clock.</desc>
+<defs></defs>
+<rect width="960" height="860" fill="#FFFFFF"/>
+<text x="14.0" y="30.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">a   Tiling of one call (example f_in = 24, f_out = 40: tiles of 16, 16 and 8 columns)</text>
+<rect x="20.0" y="92.0" width="72.0" height="200.0" rx="2" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="56.0" y="82.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">X</text>
+<text x="56.0" y="312.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">N × f_in</text>
+<text x="56.0" y="329.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">DDR</text>
+<text x="104.0" y="200.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="26" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">·</text>
+<rect x="118.0" y="92.0" width="70.0" height="64.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="153.0" y="130.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">t0</text>
+<rect x="188.0" y="92.0" width="70.0" height="64.0" rx="1" fill="#F2B36B" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="223.0" y="130.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">t1</text>
+<rect x="258.0" y="92.0" width="36.0" height="64.0" rx="1" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="276.0" y="130.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">t2</text>
+<text x="206.0" y="82.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Wᵀ (W_cache)</text>
+<text x="206.0" y="312.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre"></text>
+<text x="206.0" y="176.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">f_in × f_out, on chip</text>
+<text x="206.0" y="193.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">t1 = columns 16 .. 31</text>
+<text x="306.0" y="200.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="22" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">=</text>
+<rect x="322.0" y="92.0" width="56.0" height="200.0" rx="2" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="350.0" y="82.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">h_tile</text>
+<text x="350.0" y="312.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">N × 16</text>
+<text x="350.0" y="329.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32</text>
+<text x="20.0" y="356.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre">projection: per node, f_in steps × 16 lanes</text>
+<rect x="498.0" y="92.0" width="200.0" height="200.0" rx="2" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<rect x="547.2" y="199.4" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="572.3" y="210.7" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="620.9" y="108.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="504.5" y="255.1" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="551.3" y="140.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="691.2" y="185.4" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="660.9" y="186.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="623.4" y="124.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="622.6" y="260.9" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="601.4" y="236.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="629.6" y="108.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="646.1" y="208.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="559.2" y="101.9" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="666.5" y="185.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="638.6" y="263.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="637.7" y="271.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="577.0" y="248.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="586.5" y="273.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="669.0" y="114.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="527.8" y="137.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="685.4" y="178.9" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="621.1" y="153.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="598.4" y="169.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="568.7" y="207.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="613.0" y="267.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="631.6" y="272.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="664.7" y="284.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="629.5" y="127.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="665.5" y="279.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="673.9" y="204.1" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="637.6" y="136.1" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="660.0" y="205.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="556.1" y="108.1" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="664.2" y="284.1" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="518.8" y="248.1" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="580.0" y="124.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="557.8" y="242.1" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="667.8" y="104.4" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="618.8" y="104.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="638.5" y="158.9" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="669.4" y="282.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="598.0" y="285.7" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="560.8" y="110.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="616.0" y="102.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="539.5" y="173.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="618.0" y="125.7" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="510.1" y="260.9" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="561.6" y="278.1" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="672.4" y="167.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="589.5" y="194.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="624.3" y="209.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="608.3" y="213.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="680.7" y="192.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="583.9" y="232.9" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="547.2" y="153.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="687.8" y="195.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="606.2" y="98.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="580.9" y="206.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="505.8" y="213.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="622.1" y="107.4" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="621.2" y="184.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="631.1" y="163.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="636.3" y="236.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="506.2" y="107.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="630.4" y="279.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="549.7" y="182.7" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="614.6" y="156.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="571.2" y="155.4" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="572.1" y="209.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="559.1" y="167.7" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="648.7" y="101.1" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="610.2" y="235.7" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="560.9" y="138.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="654.7" y="141.4" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="537.6" y="178.7" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="634.6" y="115.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="563.2" y="159.4" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="660.4" y="179.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="664.6" y="128.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="566.0" y="219.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="670.1" y="181.7" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="544.8" y="119.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="602.6" y="132.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="655.3" y="255.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="536.9" y="148.9" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="655.4" y="218.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="655.2" y="161.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="526.6" y="151.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="652.8" y="147.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="567.8" y="175.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="581.8" y="173.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="676.9" y="125.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="502.9" y="275.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="669.2" y="283.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="584.5" y="276.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="678.2" y="138.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="643.6" y="255.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="628.0" y="194.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="556.9" y="160.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="545.2" y="108.9" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="613.8" y="150.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="655.9" y="104.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="673.7" y="227.8" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="677.5" y="266.3" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="672.9" y="205.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="504.5" y="237.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="534.6" y="153.0" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="628.0" y="195.7" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="580.6" y="274.4" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="618.3" y="160.9" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="550.0" y="259.7" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="592.7" y="244.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="568.8" y="133.5" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="603.6" y="251.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="534.5" y="246.4" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="677.1" y="249.1" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="658.5" y="97.4" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="621.4" y="259.9" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="511.5" y="147.6" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<rect x="553.0" y="196.2" width="4.0" height="4.0" rx="0.5" fill="#FCE6CC" stroke="#8F4A00" stroke-width="0.6"/>
+<text x="598.0" y="82.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">A (adjacency cache)</text>
+<text x="598.0" y="312.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">N × N, E non-zeros</text>
+<text x="598.0" y="329.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">CSR, on chip</text>
+<text x="710.0" y="200.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="26" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">·</text>
+<rect x="724.0" y="92.0" width="56.0" height="200.0" rx="2" fill="#FFFDF8" stroke="#8F4A00" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="752.0" y="82.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">h_tile</text>
+<text x="752.0" y="312.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">N × 16</text>
+<text x="752.0" y="329.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">int32</text>
+<text x="794.0" y="200.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="22" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">=</text>
+<rect x="810.0" y="92.0" width="52.0" height="200.0" rx="1" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="836.0" y="197.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">t0</text>
+<rect x="862.0" y="92.0" width="52.0" height="200.0" rx="1" fill="#C9B3E3" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="888.0" y="197.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">t1</text>
+<rect x="914.0" y="92.0" width="26.0" height="200.0" rx="1" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="927.0" y="197.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">t2</text>
+<text x="875.0" y="82.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Y (out)</text>
+<text x="875.0" y="312.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">N × f_out</text>
+<text x="875.0" y="329.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">DDR</text>
+<text x="498.0" y="356.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre">aggregation: E edge steps × 16 lanes, then sat32</text>
+<text x="20.0" y="402.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">Per tile, in order: the projection reads every row of X from DDR (dense: N·f_in bytes; sparse: the stored</text>
+<text x="20.0" y="421.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">entries) and writes h_tile; then the aggregation walks all E edges and writes 16 output columns per node.</text>
+<text x="20.0" y="440.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">So X is read ⌈f_out/16⌉ times per call, the stages never overlap (no DATAFLOW), and a partial last tile</text>
+<text x="20.0" y="459.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">(len &lt; 16) leaves lanes idle. Columns f_out .. out_stride − 1 of out are never written.</text>
+<text x="14.0" y="500.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">b   Loop iterations of one call in the notebook (N = 1024, E = 4096, f_in = f_out = 16)</text>
+<text x="14.0" y="522.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tools/gnnacc_resources.py model: one iteration per clock is a lower bound (100 MHz: 1 µs per 100 iterations); not measured</text>
+<text x="290.0" y="568.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">earlier kernel (W and A loaded)</text>
+<rect x="300.0" y="552.0" width="266.1" height="24.0" rx="1" fill="#B07CC6" stroke="#FFFFFF" stroke-width="0.8"/>
+<rect x="566.1" y="552.0" width="70.7" height="24.0" rx="1" fill="#7E57B8" stroke="#FFFFFF" stroke-width="0.8"/>
+<rect x="636.8" y="552.0" width="66.5" height="24.0" rx="1" fill="#E39B4C" stroke="#FFFFFF" stroke-width="0.8"/>
+<rect x="703.4" y="552.0" width="16.6" height="24.0" rx="1" fill="#8F4A00" stroke="#FFFFFF" stroke-width="0.8"/>
+<text x="728.0" y="569.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">103 425 iterations  ≥ 1 034 µs</text>
+<text x="300.0" y="594.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">load W 65 536  load A 17 409  projection 16 384  aggregation 4 096</text>
+<text x="290.0" y="630.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">revised kernel, first head</text>
+<rect x="300.0" y="614.0" width="1.5" height="24.0" rx="1" fill="#B07CC6" stroke="#FFFFFF" stroke-width="0.8"/>
+<rect x="301.0" y="614.0" width="20.8" height="24.0" rx="1" fill="#7E57B8" stroke="#FFFFFF" stroke-width="0.8"/>
+<rect x="321.8" y="614.0" width="66.5" height="24.0" rx="1" fill="#E39B4C" stroke="#FFFFFF" stroke-width="0.8"/>
+<rect x="388.4" y="614.0" width="16.6" height="24.0" rx="1" fill="#8F4A00" stroke="#FFFFFF" stroke-width="0.8"/>
+<text x="413.0" y="631.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">25 857 iterations  ≥ 259 µs</text>
+<text x="300.0" y="656.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">load W 256  load A 5 121  projection 16 384  aggregation 4 096</text>
+<text x="290.0" y="692.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">revised kernel, later heads (W cached)</text>
+<rect x="300.0" y="676.0" width="20.8" height="24.0" rx="1" fill="#7E57B8" stroke="#FFFFFF" stroke-width="0.8"/>
+<rect x="320.8" y="676.0" width="66.5" height="24.0" rx="1" fill="#E39B4C" stroke="#FFFFFF" stroke-width="0.8"/>
+<rect x="387.3" y="676.0" width="16.6" height="24.0" rx="1" fill="#8F4A00" stroke="#FFFFFF" stroke-width="0.8"/>
+<text x="412.0" y="693.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">25 601 iterations  ≥ 256 µs</text>
+<text x="300.0" y="718.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">load A 5 121  projection 16 384  aggregation 4 096</text>
+<rect x="300.0" y="728.0" width="16.0" height="14.0" rx="1" fill="#B07CC6" stroke="#FFFFFF" stroke-width="0.8"/>
+<text x="322.0" y="740.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">load W</text>
+<rect x="392.8" y="728.0" width="16.0" height="14.0" rx="1" fill="#7E57B8" stroke="#FFFFFF" stroke-width="0.8"/>
+<text x="414.8" y="740.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">load A</text>
+<rect x="481.6" y="728.0" width="16.0" height="14.0" rx="1" fill="#E39B4C" stroke="#FFFFFF" stroke-width="0.8"/>
+<text x="503.6" y="740.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">projection</text>
+<rect x="594.5" y="728.0" width="16.0" height="14.0" rx="1" fill="#8F4A00" stroke="#FFFFFF" stroke-width="0.8"/>
+<text x="616.5" y="740.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">aggregation</text>
+<text x="14.0" y="780.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">One batch = 32 heads: earlier kernel 3 309 600 iterations (≥ 33.1 ms)  revised 819 488 (≥ 8.2 ms).</text>
+<text x="14.0" y="802.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">The earlier loaders iterated over the MAX_* bounds whatever the shape (65 536 + 17 409); the revised ones over f_out·f_in</text>
+<text x="14.0" y="820.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">and N + 1 + E, and the notebook now loads the identity W once instead of once per head. Projection and aggregation are unchanged.</text>
+</svg>
