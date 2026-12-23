@@ -37,7 +37,20 @@ struct Tally {
         if (shown++ < 25)
             std::printf("  MISMATCH %s%s%s  got %lld  want %lld\n", ctx, *ctx ? ": " : "", what, got, want);
     }
+    // A check that the random frames have reached a situation. The two built-in contracts must; with
+    // ACCORD_ANY_CONTRACT (make csim-manifest) a contract that does not is told so, and nothing has failed.
+    void reached(bool good, const char* what, long long got = 0, long long want = 0, const char* ctx = "") {
+#if defined(ACCORD_ANY_CONTRACT)
+        if (!good) { std::printf("  not reached with this contract: %s\n", what); return; }
+#endif
+        ok(good, what, got, want, ctx);
+    }
 };
+
+// The margins of the frames drawn here lie below the exit threshold of the contract.
+constexpr i64 LEAD_HI = THETA_EXIT - 1 < 400000 ? THETA_EXIT - 1 : 400000;
+constexpr i64 LEAD_LO = LEAD_HI / 800;
+static_assert(LEAD_HI >= 2, "with this exit threshold every frame exits: there is no relation work to simulate");
 
 struct Reader {
     std::ifstream in;
@@ -112,7 +125,7 @@ void evidence_hook(void* ctx, Evidence& ev) {
             case E_ROW_EPOCH: ev.row_epoch[o.j] = static_cast<i32>(o.v); break;
             case E_ROW_ID: ev.row_id[o.j] = static_cast<i32>(o.v); break;
             case E_ROW_CRC: ev.row_crc[o.j] = static_cast<i32>(o.v); break;
-            case E_PAYLOAD: ev.P[o.j][o.c] = static_cast<i32>(o.v); break;
+            case E_PAYLOAD: set_payload(ev, o.j, o.c, o.v); break;
             case E_ROW_FRAME: ev.row_frame[o.j] = static_cast<i32>(o.v); break;
             default: std::fprintf(stderr, "unknown evidence op %d\n", o.code); std::exit(2);
         }
@@ -130,7 +143,7 @@ int forged_hook(void* ctx, Grant* out, int cap) {
 void read_evidence(Reader& r, Evidence& ev, i64 frame, i64 epoch) {
     for (int i = 0; i < N; ++i) for (int c = 0; c < DS; ++c) ev.q[i][c] = static_cast<i32>(r.num());
     for (int i = 0; i < N; ++i) for (int c = 0; c < DS; ++c) ev.k[i][c] = static_cast<i32>(r.num());
-    for (int i = 0; i < N; ++i) for (int c = 0; c < DC; ++c) ev.P[i][c] = static_cast<i32>(r.num());
+    for (int i = 0; i < N; ++i) for (int c = 0; c < DC; ++c) set_payload(ev, i, c, r.num());
     for (int i = 0; i < N; ++i) ev.row_epoch[i] = static_cast<i32>(r.num());
     for (int i = 0; i < N; ++i) ev.row_id[i] = static_cast<i32>(r.num());
     for (int i = 0; i < N; ++i) ev.row_crc[i] = static_cast<i32>(r.num());
@@ -139,7 +152,7 @@ void read_evidence(Reader& r, Evidence& ev, i64 frame, i64 epoch) {
     ev.epoch = epoch;
 }
 
-void streams_case(const FrameIn& in, const lat_t (*H)[D], const CaseHooks& hk, const FrameOut& ref, Tally& t, const char* ctx);
+void streams_case(const FrameIn& in, const u64 (*H)[LAT_WORDS], const CaseHooks& hk, const FrameOut& ref, Tally& t, const char* ctx);
 
 int golden(const char* path, Tally& t, Tally& top) {
     Reader r(path);
@@ -172,8 +185,8 @@ int golden(const char* path, Tally& t, Tally& top) {
         in.extra_cycles = r.num();
         for (int c = 0; c < NCLS; ++c) in.zB[c] = r.num();
         const bool has_h = r.num() != 0;
-        static lat_t H[N][D];
-        if (has_h) for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) H[i][d] = static_cast<i32>(r.num());
+        static u64 H[N][LAT_WORDS];
+        if (has_h) for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) set_entry(H[i], d, r.num());
         Evidence given{};
         read_evidence(r, given, in.frame, in.epoch);
 
@@ -216,7 +229,7 @@ int golden(const char* path, Tally& t, Tally& top) {
             bool same = true;
             for (int i = 0; i < N; ++i) {
                 for (int c = 0; c < DS; ++c) same = same && mine.q[i][c] == given.q[i][c] && mine.k[i][c] == given.k[i][c];
-                for (int c = 0; c < DC; ++c) same = same && mine.P[i][c] == given.P[i][c];
+                for (int c = 0; c < DC; ++c) same = same && payload(mine, i, c) == payload(given, i, c);
                 same = same && mine.row_crc[i] == given.row_crc[i] && mine.row_id[i] == given.row_id[i]
                        && mine.row_epoch[i] == given.row_epoch[i] && mine.row_frame[i] == given.row_frame[i];
             }
@@ -288,7 +301,7 @@ struct Lcg {
 void random_evidence(Lcg& g, i64 frame, i64 epoch, Evidence& ev) {
     for (int i = 0; i < N; ++i) {
         for (int c = 0; c < DS; ++c) { ev.q[i][c] = static_cast<i32>(g.range(-160, 160)); ev.k[i][c] = static_cast<i32>(g.range(-160, 160)); }
-        for (int c = 0; c < DC; ++c) ev.P[i][c] = static_cast<i32>(g.range(-60, 60));
+        for (int c = 0; c < DC; ++c) set_payload(ev, i, c, g.range(-60, 60));
         ev.row_epoch[i] = static_cast<i32>(epoch);
         ev.row_frame[i] = static_cast<i32>(frame);
         ev.row_id[i] = i;
@@ -319,17 +332,11 @@ Minted mint(const Evidence& ev, const i64 zB[NCLS], int scheduler, i64 slack, Ch
     chk.begin_frame(ev.frame, ev.epoch, zB, false);
     RescueBudget budget;
     budget.init(zB);
+    Scores sc;
+    gather_scores(ev, sc);
     for (int i = 0; i < N; ++i) {
         if (m.R[i] == 0) continue;
-        word_t K[NCAND][DS]; i64 bias[NCAND]; i32 tie[NCAND];
-        int slot = 0;
-        for (int j = 0; j < N; ++j) {
-            if (j == i) continue;
-            for (int c = 0; c < DS; ++c) K[slot][c] = ev.k[j][c];
-            bias[slot] = BIAS[i][j]; tie[slot] = TIE_RANK[j];
-            ++slot;
-        }
-        const ArcsResult res = ca_arcs(ev.q[i], K, bias, tie, m.R[i], slack, scheduler, m.R[i] == 2 && budget.would_admit(i));
+        const ArcsResult res = ca_arcs(sc, i, m.R[i], slack, scheduler, m.R[i] == 2 && budget.would_admit(i));
         if (res.rescue) budget.admit(i);
         const Witness w = to_witness(ev.frame, ev.epoch, i, m.R[i], res);
         m.witnesses.push_back(w);
@@ -362,7 +369,7 @@ void attacks(Tally& t) {
         const i64 frame = 1000 + trial, epoch = 7;
         random_evidence(g, frame, epoch, ev);
         i64 zB[NCLS];
-        logits_with_lead(g, static_cast<int>(g.range(0, NCLS - 1)), 1000, zB);
+        logits_with_lead(g, static_cast<int>(g.range(0, NCLS - 1)), LEAD_HI / 400, zB);
         Checker chk;
         GCT gct(frame, epoch);
         Minted m = mint(ev, zB, SCHED_GAP, -1, chk, gct);
@@ -431,7 +438,7 @@ void attacks(Tally& t) {
         for (int c = 0; c < NCLS; ++c) { is_base = is_base && o1.z[c] == zB[c]; is_corr = is_corr && o1.z[c] == zB[c] + o1.dz[c]; }
         t.ok(o1.c_commit ? is_corr : is_base, "visible logits are z_B or z_B + dz_G", 0, 1, "attack");
     }
-    t.ok(frames >= 8, "attack frames generated", frames, 8, "attack");
+    t.reached(frames >= 8, "attack frames", frames, 8, "attack");
 
     // --- the gate re-derives Adm_C: a rescue grant minted under larger margins fails it under the real z_B ---
     for (int trial = 0; trial < 400 && rescue_attack < 4; ++trial) {
@@ -440,9 +447,9 @@ void attacks(Tally& t) {
         random_evidence(g, frame, epoch, ev);
         const int a = static_cast<int>(g.range(0, NCLS - 1));
         i64 zA[NCLS], zB[NCLS];
-        logits_with_lead(g, a, 2000, zA);                 // small margins: the omission predicate never admits
+        logits_with_lead(g, a, LEAD_HI / 200, zA);        // small margins: the omission predicate never admits
         for (int c = 0; c < NCLS; ++c) zB[c] = zA[c];
-        zB[a] += 400000;                                  // same winner and rival, far larger margins
+        zB[a] += LEAD_HI + LEAD_HI / 200 < THETA_EXIT ? LEAD_HI : LEAD_HI - LEAD_HI / 200;     // same winner and rival, far larger margins
         int RA[N], RB[N];
         requests(zA, RA);
         requests(zB, RB);
@@ -464,7 +471,7 @@ void attacks(Tally& t) {
         for (int c = 0; c < NCLS; ++c) base = base && out.z[c] == zA[c];
         t.ok(out.c_commit == 0 && base, "the frame retires z_B", out.c_commit, 0, "attack");
     }
-    t.ok(rescue_attack >= 1, "rescue attack frames generated", rescue_attack, 1, "attack");
+    t.reached(rescue_attack >= 1, "a rescue that smaller margins do not admit", rescue_attack, 1, "attack");
     std::printf("attacks: %d live frames, %d rescue-mismatch frames\n", frames, rescue_attack);
 }
 
@@ -492,7 +499,7 @@ u32 g_retired = 0, g_admitted = 0;
 bool produce(Rig& rig, int scheduler, i64 slack, bool own_window = false) {
     if (!own_window) g_retired = g_admitted;
     const std::size_t before = rig.frame.size();
-    accord_producer(rig.frame, rig.evidence, rig.witness, rig.payload, &g_retired, scheduler, slack, rig.pc);
+    accord_producer(rig.frame, rig.evidence, rig.witness, rig.payload, &g_retired, &scheduler, &slack, rig.pc);
     const bool taken = rig.frame.size() != before;
     if (taken) ++g_admitted;
     return taken;
@@ -500,15 +507,15 @@ bool produce(Rig& rig, int scheduler, i64 slack, bool own_window = false) {
 
 // The checker IP on the base packet at its port: one frame leaves the gate.
 void check(Rig& rig, bool* expired, bool fault, u32 burst) {
-    accord_checker(rig.base, rig.evidence, rig.witness, rig.out, rig.payload, expired, fault, burst, rig.cc);
+    accord_checker(rig.base, rig.evidence, rig.witness, rig.out, rig.payload, expired, &fault, &burst, rig.cc);
     ++g_retired;
 }
 
 // The evidence packet of a frame: the score words of `ev`.
 void evidence_to_stream(const Evidence& ev, axis_stream& s) {
-    static u32 words[EVID_WORDS];
-    pack_evidence(ev, words);
-    for (int n = 0; n < EVID_WORDS; ++n) s.write(axis_make(words[n], n == EVID_WORDS - 1));
+    static Scores sc;
+    gather_scores(ev, sc);
+    write_evidence(s, ev.frame, ev.epoch, sc);
 }
 
 struct Visible {
@@ -557,7 +564,7 @@ void compare_visible(const Visible& v, const FrameIn& in, const FrameOut& ref, T
 
 // One golden case through the two IPs. H is the lattice of a trunk case, or null when the evidence is given
 // (then the testbench plays the trunk and the producer's certification stage does the rest).
-void streams_case(const FrameIn& in, const lat_t (*H)[D], const CaseHooks& hk, const FrameOut& ref, Tally& t, const char* ctx) {
+void streams_case(const FrameIn& in, const u64 (*H)[LAT_WORDS], const CaseHooks& hk, const FrameOut& ref, Tally& t, const char* ctx) {
     static Rig rig;
     static Evidence changed;
     if (H != nullptr) {
@@ -569,7 +576,9 @@ void streams_case(const FrameIn& in, const lat_t (*H)[D], const CaseHooks& hk, c
         if (!hk.ev.empty()) evidence_hook(const_cast<CaseHooks*>(&hk), changed);
         write_payload(rig.payload, changed, in.frame);
         evidence_to_stream(in.ev, rig.evidence);
-        producer_certify(in.frame, in.epoch, in.zB, in.ev, in.scheduler, in.slack, rig.witness, rig.pc);
+        static Scores sc;
+        gather_scores(in.ev, sc);
+        producer_certify(in.frame, in.epoch, in.zB, sc, in.scheduler, in.slack, rig.witness, rig.pc);
     }
     // a hostile producer: the case's witness rewrites, applied to the records on their way to the checker
     if (!hk.wit.empty()) {
@@ -598,8 +607,9 @@ void streams_case(const FrameIn& in, const lat_t (*H)[D], const CaseHooks& hk, c
     t.ok((v.flags & OF_ID) != 0, "stream: frame ID accepted", v.flags, OF_ID, ctx);
     t.ok(v.tlast == 1 && v.last_word, "stream: TLAST on the last word of the output packet", v.tlast, 1, ctx);
     t.ok(rig.out.empty() && rig.base.empty() && rig.frame.empty(), "stream: one packet per frame", 0, 0, ctx);
-    // an expired frame leaves the producer's packets behind; a later frame drops them by their ID
-    if (!expired) t.ok(rig.evidence.empty() && rig.witness.empty(), "stream: producer packets consumed", 0, 0, ctx);
+    // an expired frame leaves the producer's packets behind; the next frame with relation work drops them by their ID
+    // (one that exits leaves at once and looks at neither queue)
+    if (!expired && !ref.exit) t.ok(rig.evidence.empty() && rig.witness.empty(), "stream: producer packets consumed", 0, 0, ctx);
 }
 
 void tops(Tally& t) {
@@ -609,22 +619,24 @@ void tops(Tally& t) {
     int frames = 0, next_id = 100;
     static FrameIn in;
     static FrameOut ref;
-    static lat_t H[N][D];
-    auto fresh = [&](i64 lead_lo, i64 lead_hi) {            // a new non-exiting frame through the producer IP
+    static u64 H[N][LAT_WORDS];
+    auto draw = [&](i64 lead_lo, i64 lead_hi) {             // a new non-exiting frame, and what the reference makes of it
         for (;;) {
             in = FrameIn{};
             in.frame = next_id++; in.epoch = 11 + (next_id % 5); in.scheduler = static_cast<int>(g.range(0, 1)); in.slack = -1;
             logits_with_lead(g, static_cast<int>(g.range(0, NCLS - 1)), g.range(lead_lo, lead_hi), in.zB);
             if (exit_test(in.zB)) continue;
-            for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) H[i][d] = static_cast<i32>(g.range(-60, 60));
+            for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) set_entry(H[i], d, g.range(-60, 60));
             trunk(H, in.frame, in.epoch, in.ev);
             run_frame(in, Hooks{}, ref);
-            write_frame(rig.frame, in.frame, in.epoch, in.zB, H);
-            t.ok(produce(rig, in.scheduler, in.slack), "tops: the producer takes the frame", 0, 1, "tops");
             return;
         }
     };
-    auto committing = [&]() { do fresh(500, 400000); while (!ref.c_commit); };   // ... one the reference commits
+    auto give = [&]() {                                     // ... through the producer IP
+        write_frame(rig.frame, in.frame, in.epoch, in.zB, H);
+        t.ok(produce(rig, in.scheduler, in.slack), "tops: the producer takes the frame", 0, 1, "tops");
+    };
+    auto fresh = [&](i64 lead_lo, i64 lead_hi) { draw(lead_lo, lead_hi); give(); };
     auto serve = [&](bool* expired, bool fault, u32 burst = 1) {
         write_base(rig.base, in.frame, in.epoch, in.zB);
         check(rig, expired, fault, burst);
@@ -641,6 +653,17 @@ void tops(Tally& t) {
                 }
         return n;
     };
+    auto until = [&](auto wanted, const char* what) {       // the next frame that is as wanted, through the producer IP
+        for (int n = 0; n < 20000; ++n) {
+            draw(LEAD_LO, LEAD_HI);
+            if (wanted()) { give(); return; }
+        }
+        std::printf("no frame in 20,000 random ones %s: with this contract there is nothing to simulate\n", what);
+        std::exit(1);
+    };
+    // ... one the reference commits, with the correction of at least one destination
+    auto committing = [&]() { until([&]() { bool any[N]; return ref.c_commit && granted_rows(any) > 0; }, "commits a correction"); };
+    auto asking = [&]() { until([&]() { bool any = false; for (int i = 0; i < N; ++i) any = any || ref.R[i] > 0; return any; }, "requests anything"); };
     auto tag2 = [&](int j) -> u32& { return rig.payload[payload_at(in.frame, j) + DC / 4 + 1]; };   // row epoch and frame ID
     auto is_base = [&](const Visible& v) {
         bool base = (v.flags & OF_COMMIT) == 0;
@@ -653,12 +676,12 @@ void tops(Tally& t) {
     static u32 words[EVID_WORDS];
 
     // producer and checker end to end on random lattices: the visible result of run_frame
-    fresh(500, 400000);
+    fresh(LEAD_LO, LEAD_HI);
     compare_visible(serve(&no, false), in, ref, t, "tops: end to end");
     const u32 f0 = rig.cc[CC_FRAMES], p0 = rig.pc[PC_FRAMES], d0 = rig.cc[CC_DROPPED];
     const u32 reached0 = rig.cc[CC_COMMIT] + rig.cc[CC_FAIL_RANGE];
     for (int n = 0; n < 24; ++n) {
-        fresh(500, 400000);
+        fresh(LEAD_LO, LEAD_HI);
         const Visible v = serve(&no, false);
         compare_visible(v, in, ref, t, "tops: end to end");
         ++frames;
@@ -669,7 +692,7 @@ void tops(Tally& t) {
 
     // packets of another frame, and of this frame ID in another epoch, in front of the real ones are dropped
     {
-        fresh(500, 400000);
+        fresh(LEAD_LO, LEAD_HI);
         axis_stream ev2, wit2;
         Evidence stale = in.ev;
         stale.frame = (in.frame + 7) & ID_MASK;
@@ -689,7 +712,7 @@ void tops(Tally& t) {
     }
     // a malformed record (cut short) is dropped; the frame is still served from the complete records
     {
-        fresh(500, 400000);
+        asking();
         axis_stream wit2;
         wit2.write(axis_make(head_word(in.frame, in.epoch, WK_WITNESS), false));
         wit2.write(axis_make(0x12345u, true));
@@ -702,7 +725,7 @@ void tops(Tally& t) {
     }
     // a producer that never ends the frame: the base logits retire with DeadlineOK false
     {
-        fresh(500, 400000);
+        asking();
         axis_stream wit2;
         int kept = 0;
         while (!rig.witness.empty()) {                         // drop the end record
@@ -716,7 +739,7 @@ void tops(Tally& t) {
     }
     // no evidence at all: the records wait for it in vain; the next frame drops what is left; an expired deadline
     {
-        fresh(500, 400000);
+        fresh(LEAD_LO, LEAD_HI);
         while (!rig.evidence.empty()) rig.evidence.read();
         const std::size_t records = rig.witness.size() / WIT_WORDS;
         const Visible v = serve(&no, false);
@@ -724,7 +747,7 @@ void tops(Tally& t) {
         t.ok(rig.witness.size() == (records - 1) * WIT_WORDS,
              "tops: one record held back for its evidence, the rest untouched", static_cast<long long>(rig.witness.size()), 0, "tops");
         const u32 dropped = rig.cc[CC_DROPPED];
-        fresh(500, 400000);                                    // the next frame drops what the last one left behind
+        fresh(LEAD_LO, LEAD_HI);                                    // the next frame drops what the last one left behind
         const Visible v2 = serve(&no, false);
         compare_visible(v2, in, ref, t, "tops: frame after a stalled one");
         t.ok(rig.cc[CC_DROPPED] == dropped + records, "tops: leftovers of the stalled frame dropped", rig.cc[CC_DROPPED],
@@ -736,7 +759,7 @@ void tops(Tally& t) {
         t.ok(is_base(v3) && (v3.flags & OF_DEADLINE) == 0, "tops: an expired deadline retires the base logits", v3.flags, 0, "tops");
         t.ok(rig.cc[CC_GRANTS] == grants && rig.evidence.size() + rig.witness.size() == waiting,
              "tops: past the deadline nothing more is taken or checked", rig.cc[CC_GRANTS], grants, "tops");
-        fresh(500, 400000);                                    // what the expired frame left is dropped by the next one
+        fresh(LEAD_LO, LEAD_HI);                                    // what the expired frame left is dropped by the next one
         compare_visible(serve(&no, false), in, ref, t, "tops: frame after an expired one");
         t.ok(rig.evidence.empty() && rig.witness.empty(), "tops: queues empty again", 0, 0, "tops");
     }
@@ -745,7 +768,8 @@ void tops(Tally& t) {
     {
         committing();
         evidence_words(words);
-        for (int n = 0; n < 100; ++n) rig.evidence.write(axis_make(words[n], false));     // no TLAST: the packet never ends
+        const int part = EVID_WORDS / 2 < 100 ? EVID_WORDS / 2 : 100;
+        for (int n = 0; n < part; ++n) rig.evidence.write(axis_make(words[n], false));    // no TLAST: the packet never ends
         const Visible v = serve(&no, false);
         t.ok(is_base(v) && (v.flags & OF_DEADLINE) == 0, "tops: a packet cut short retires the base logits", v.flags, 0, "tops");
         committing();                                          // its evidence runs into the leftover and is dropped with it
@@ -758,14 +782,14 @@ void tops(Tally& t) {
     }
     // a raised fault input retires the base logits
     {
-        fresh(500, 400000);
+        fresh(LEAD_LO, LEAD_HI);
         const Visible v = serve(&no, true);
         t.ok(is_base(v) && (v.flags & OF_CHECKER) == 0, "tops: fault input retires the base logits", v.flags, 0, "tops");
     }
     // evidence with a word outside the q10 format is not canonical evidence: the packet is dropped, nothing is
     // checked against it and the base logits retire
     {
-        fresh(500, 400000);
+        fresh(LEAD_LO, LEAD_HI);
         evidence_words(words);
         words[3] = (words[3] & 0xFFFF0000u) | (static_cast<u32>(1) << (BR - 1));    // one past the largest q10 word
         put_evidence(words);
@@ -790,7 +814,7 @@ void tops(Tally& t) {
             compare_visible(serve(&no, false), in, ref, t, "tops: rows read");
             t.ok(rows > 0 && rig.cc[CC_ROWS] == before + static_cast<u32>(rows), "tops: one read per granted row", rig.cc[CC_ROWS] - before, rows, "tops");
         }
-        t.ok(shared > 0, "tops: some row was granted to more than one destination", shared, 1, "tops");
+        t.reached(shared > 0, "tops: a row granted to more than one destination", shared, 1, "tops");
     }
     // payload rows of another frame in the slot: valid CRC, right owner, same epoch, but the frame ID of the next
     // frame. The checker grants as before (the score words are this frame's); replay refuses the rows.
@@ -814,7 +838,7 @@ void tops(Tally& t) {
                 ++foreign;
             }
         compare_visible(serve(&no, false), in, ref, t, "tops: ungranted rows are never read");
-        t.ok(foreign > 0, "tops: some row was not granted", foreign, 1, "tops");
+        t.reached(foreign > 0, "tops: a row that was not granted", foreign, 1, "tops");
     }
     // the other slots of the payload buffer may hold anything: a frame reads its own slot
     {
@@ -824,13 +848,13 @@ void tops(Tally& t) {
         compare_visible(serve(&no, false), in, ref, t, "tops: other slots are not this frame's");
     }
     // a non-exiting frame with a given ID at the producer's port, not yet taken; with `commit` one the reference commits
-    auto offer = [&](i64 id, FrameIn& f, FrameOut& r, lat_t Hx[N][D], bool commit) {
+    auto offer = [&](i64 id, FrameIn& f, FrameOut& r, u64 Hx[N][LAT_WORDS], bool commit) {
         do {
             f = FrameIn{};
             f.frame = id; f.epoch = 21; f.scheduler = static_cast<int>(g.range(0, 1)); f.slack = -1;
-            logits_with_lead(g, static_cast<int>(g.range(0, NCLS - 1)), g.range(500, 400000), f.zB);
+            logits_with_lead(g, static_cast<int>(g.range(0, NCLS - 1)), g.range(LEAD_LO, LEAD_HI), f.zB);
             if (exit_test(f.zB)) continue;
-            for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) Hx[i][d] = static_cast<i32>(g.range(-60, 60));
+            for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) set_entry(Hx[i], d, g.range(-60, 60));
             trunk(Hx, f.frame, f.epoch, f.ev);
             run_frame(f, Hooks{}, r);
         } while (exit_test(f.zB) || (commit && !r.c_commit));
@@ -842,7 +866,7 @@ void tops(Tally& t) {
     {
         static FrameIn ins[NONREUSE + 1];
         static FrameOut refs[NONREUSE + 1];
-        static lat_t Hs[NONREUSE + 1][N][D];
+        static u64 Hs[NONREUSE + 1][N][LAT_WORDS];
         next_id += 20;
         g_retired = g_admitted;                                // nothing in flight
         for (int n = 0; n <= NONREUSE; ++n) offer(next_id + n, ins[n], refs[n], Hs[n], false);   // consecutive IDs
@@ -866,7 +890,7 @@ void tops(Tally& t) {
     {
         static FrameIn ins[4];
         static FrameOut refs[4];
-        static lat_t Hs[4][N][D];
+        static u64 Hs[4][N][LAT_WORDS];
         next_id += 20;
         g_retired = g_admitted;                                // nothing in flight
         for (int n = 0; n < 4; ++n) {
@@ -911,7 +935,7 @@ void tops(Tally& t) {
     {
         static FrameIn two[2];
         static FrameOut two_ref[2];
-        static lat_t Ht[2][N][D];
+        static u64 Ht[2][N][LAT_WORDS];
         next_id += 20;
         offer(next_id, two[0], two_ref[0], Ht[0], true);
         offer(next_id + NONREUSE, two[1], two_ref[1], Ht[1], true);              // the frame that shares the slot
@@ -931,20 +955,20 @@ void tops(Tally& t) {
     }
     // a frame ID reused inside the non-reuse window fails closed; outside the window it is served
     {
-        fresh(500, 400000);
+        fresh(LEAD_LO, LEAD_HI);
         const i64 first = in.frame;
         const Visible v = serve(&no, false);
         compare_visible(v, in, ref, t, "tops: first use of an ID");
         next_id = static_cast<int>(first);                     // the very next frame reuses the ID
-        fresh(500, 400000);
+        fresh(LEAD_LO, LEAD_HI);
         const u32 reuse = rig.cc[CC_ID_REUSE];
         const Visible v2 = serve(&no, false);
         t.ok(is_base(v2) && (v2.flags & OF_ID) == 0 && (v2.flags & OF_CHECKER) == 0 && rig.cc[CC_ID_REUSE] == reuse + 1,
              "tops: a reused frame ID fails closed", v2.flags, 0, "tops");
         next_id = static_cast<int>(first) + 50;
-        for (int n = 0; n < NONREUSE; ++n) { fresh(500, 400000); const Visible w = serve(&no, false); compare_visible(w, in, ref, t, "tops: window frame"); }
+        for (int n = 0; n < NONREUSE; ++n) { fresh(LEAD_LO, LEAD_HI); const Visible w = serve(&no, false); compare_visible(w, in, ref, t, "tops: window frame"); }
         next_id = static_cast<int>(first);                     // NONREUSE frames later the ID is free again
-        fresh(500, 400000);
+        fresh(LEAD_LO, LEAD_HI);
         const Visible v3 = serve(&no, false);
         compare_visible(v3, in, ref, t, "tops: ID free after the window");
         t.ok((v3.flags & OF_ID) != 0, "tops: ID accepted after the window", v3.flags, OF_ID, "tops");
@@ -952,7 +976,7 @@ void tops(Tally& t) {
     // a flood of records for one frame: the checker takes MAX_RECORDS and retires; the rest is dropped later
     {
         next_id += 100;
-        fresh(500, 400000);
+        asking();
         axis_stream wit2;
         u32 first[WIT_WORDS];
         for (int n = 0; n < WIT_WORDS; ++n) first[n] = axis_word(rig.witness.read());
@@ -965,7 +989,7 @@ void tops(Tally& t) {
              "tops: a flood ends after MAX_RECORDS", static_cast<long long>(rig.witness.size()), 5 * WIT_WORDS, "tops");
         t.ok(v.id == static_cast<int>(in.frame), "tops: flooded frame retires", v.id, in.frame, "tops");
         const u32 dropped = rig.cc[CC_DROPPED];
-        fresh(500, 400000);
+        fresh(LEAD_LO, LEAD_HI);
         const Visible v2 = serve(&no, false);
         compare_visible(v2, in, ref, t, "tops: frame after a flood");
         t.ok(rig.cc[CC_DROPPED] == dropped + 5, "tops: flood leftovers dropped", rig.cc[CC_DROPPED], dropped + 5, "tops");
@@ -992,13 +1016,13 @@ void tops(Tally& t) {
     {
         int closed = 0;
         for (int n = 0; n < 6; ++n) {
-            fresh(500, 400000);
+            fresh(LEAD_LO, LEAD_HI);
             const Visible v = serve(&no, false, 3);
             compare_visible(v, in, ref, t, "tops: burst frame");
             t.ok(v.tlast == (n % 3 == 2 ? 1 : 0) && v.last_word == (n % 3 == 2), "tops: TLAST only on the last packet of a burst", v.tlast, n % 3 == 2, "tops");
             closed += v.tlast;
         }
-        fresh(500, 400000);
+        fresh(LEAD_LO, LEAD_HI);
         const Visible v = serve(&no, false, 0);                // 0 behaves as 1: every packet is a transfer
         t.ok(closed == 2 && v.tlast == 1 && v.last_word, "tops: burst 0 or 1 closes every packet", v.tlast, 1, "tops");
     }

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="910" viewBox="0 0 960 910" role="img" aria-labelledby="t d">
 <title id="t">One frame through the two IPs and the payload buffer</title>
-<desc id="d">Sequence of one frame in the programmable logic. The PS sends the base packet to the Base FIFO and, on a separate DMA channel, the frame packet (a copy of the base logits and the lattice) to the producer IP. The base packet starts the deadline timer and reaches the checker IP. A frame that passes the exit test retires its base logits at once. Otherwise the producer writes the payload rows into the payload buffer and sends the evidence packet with the score words and one witness record per requested destination; the checker IP checks every record, keeps the grants in its own Graph Commit Table, reads the granted payload rows through the read port of the payload buffer and commits once. The output packet returns to the PS by DMA.</desc>
+<desc id="d">Sequence of one frame in the programmable logic. The PS sends the base packet to the Base FIFO and, on a separate DMA channel, the frame packet (a copy of the base logits and the lattice) to the producer IP. The base packet starts the deadline timer and reaches the checker IP. A frame that passes the exit test retires its base logits at once. Otherwise the producer writes the payload rows into the payload buffer and sends the evidence packet with the score words and one witness record per requested destination; the checker IP checks every record, keeps the grant in its own Graph Commit Table, reads the granted payload rows through the read port of the payload buffer, replays them and adds the message to shadow state; after the end record it commits once. It looks at the deadline timer between any two of these steps. The output packet returns to the PS by DMA.</desc>
 <defs><marker id="ah0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="at0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="ah1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="at1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="ah9A9A9A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9A9A9A"/></marker><marker id="at9A9A9A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9A9A9A"/></marker></defs>
 <rect width="960" height="910" fill="#FFFFFF"/>
 <rect x="14.0" y="12.0" width="147.0" height="56.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
@@ -62,40 +62,39 @@
 <path d="M401.5,358.0 L715.5,358.0" fill="none" stroke="#8F4A00" stroke-width="1.5" marker-end="url(#ah8F4A00)"/>
 <rect x="567.5" y="339.6" width="235.8" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
 <text x="570.5" y="352.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">evidence packet: q, k as q10 words</text>
-<rect x="16.0" y="376.0" width="928.0" height="60.0" rx="4" fill="none" stroke="#9A9A9A" stroke-width="1.2"/>
+<rect x="16.0" y="376.0" width="928.0" height="292.0" rx="4" fill="none" stroke="#9A9A9A" stroke-width="1.2"/>
 <polygon points="16.0,376.0 63.6,376.0 63.6,390.0 55.6,397.0 16.0,397.0" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.2"/>
 <text x="23.0" y="391.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">loop</text>
 <text x="71.6" y="391.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">[every destination i with R_i &gt; 0]</text>
-<path d="M401.5,422.0 L715.5,422.0" fill="none" stroke="#8F4A00" stroke-width="1.5" marker-end="url(#ah8F4A00)"/>
-<rect x="567.5" y="403.6" width="156.4" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
-<text x="570.5" y="416.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">witness record: a claim</text>
-<path d="M401.5,464.0 L715.5,464.0" fill="none" stroke="#8F4A00" stroke-width="1.5" marker-end="url(#ah8F4A00)"/>
-<rect x="567.5" y="445.6" width="76.2" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
-<text x="570.5" y="458.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">end record</text>
-<path d="M715.5,498.0 L872.5,498.0" fill="none" stroke="#8F4A00" stroke-width="1.5" marker-end="url(#ah8F4A00)"/>
-<rect x="724.7" y="479.6" width="138.6" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
-<text x="794.0" y="492.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">words as they arrive</text>
-<rect x="578.0" y="510.0" width="366.0" height="82.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
-<text x="588.0" y="529.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">packets of this frame ID and epoch are taken,</text>
-<text x="588.0" y="547.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">all others are dropped; neither queue is waited on</text>
-<text x="588.0" y="564.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">check: request, bounds, closure, flags</text>
-<text x="588.0" y="581.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">grant → GCT, inside the IP</text>
-<rect x="16.0" y="608.0" width="928.0" height="74.0" rx="4" fill="none" stroke="#9A9A9A" stroke-width="1.2"/>
-<polygon points="16.0,608.0 63.6,608.0 63.6,622.0 55.6,629.0 16.0,629.0" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.2"/>
-<text x="23.0" y="623.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">loop</text>
-<text x="71.6" y="623.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">[every granted row, once]</text>
-<path d="M872.5,648.0 L558.5,648.0" fill="none" stroke="#0B6155" stroke-width="1.5" marker-end="url(#ah0B6155)"/>
-<rect x="570.4" y="629.6" width="290.2" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
-<text x="715.5" y="642.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">read port: one row, for a granted entry only</text>
-<path d="M558.5,672.0 L872.5,672.0" fill="none" stroke="#8F4A00" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah8F4A00)"/>
-<rect x="646.2" y="653.6" width="138.7" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
-<text x="715.5" y="666.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">the row with its tags</text>
-<rect x="578.0" y="692.0" width="366.0" height="48.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
-<text x="588.0" y="712.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">replay: frame ID, epoch, owner, CRC of each row</text>
-<text x="588.0" y="729.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">then messages, shadow state, the one Commit</text>
-<path d="M244.5,772.0 L872.5,772.0" fill="none" stroke="#4D4D4D" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah4D4D4D)"/>
-<rect x="240.5" y="753.6" width="516.0" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
-<text x="498.5" y="766.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">deadline_expired: past T_max the frame retires z_B and nothing more is taken</text>
+<path d="M401.5,420.0 L715.5,420.0" fill="none" stroke="#8F4A00" stroke-width="1.5" marker-end="url(#ah8F4A00)"/>
+<rect x="567.5" y="401.6" width="156.4" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
+<text x="570.5" y="414.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">witness record: a claim</text>
+<path d="M715.5,444.0 L872.5,444.0" fill="none" stroke="#8F4A00" stroke-width="1.5" marker-end="url(#ah8F4A00)"/>
+<rect x="724.7" y="425.6" width="138.6" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
+<text x="794.0" y="438.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">words as they arrive</text>
+<rect x="578.0" y="456.0" width="366.0" height="66.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="588.0" y="476.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">packets of any other frame ID or epoch are dropped</text>
+<text x="588.0" y="493.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">check: request, bounds, closure, flags</text>
+<text x="588.0" y="510.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">grant → GCT, inside the IP</text>
+<path d="M872.5,548.0 L558.5,548.0" fill="none" stroke="#0B6155" stroke-width="1.5" marker-end="url(#ah0B6155)"/>
+<rect x="536.8" y="529.6" width="357.5" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
+<text x="715.5" y="542.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">read port: the rows of this grant, each once per frame</text>
+<path d="M558.5,574.0 L872.5,574.0" fill="none" stroke="#8F4A00" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah8F4A00)"/>
+<rect x="635.4" y="555.6" width="160.2" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
+<text x="715.5" y="568.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">the rows with their tags</text>
+<rect x="578.0" y="586.0" width="366.0" height="66.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="588.0" y="606.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">replay: frame ID, epoch, owner, CRC of each row,</text>
+<text x="588.0" y="623.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">then the message of this destination,</text>
+<text x="588.0" y="640.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">into shadow state</text>
+<path d="M401.5,692.0 L715.5,692.0" fill="none" stroke="#8F4A00" stroke-width="1.5" marker-end="url(#ah8F4A00)"/>
+<rect x="567.5" y="673.6" width="76.2" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
+<text x="570.5" y="686.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">end record</text>
+<rect x="578.0" y="704.0" width="366.0" height="48.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="588.0" y="724.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Adm_C, the correction and its range, a last look</text>
+<text x="588.0" y="741.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">at the deadline timer, the one Commit</text>
+<path d="M244.5,777.0 L872.5,777.0" fill="none" stroke="#4D4D4D" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ah4D4D4D)"/>
+<rect x="232.3" y="758.6" width="532.3" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
+<text x="498.5" y="771.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">expired, looked at between any two of these steps: the frame retires z_B at once</text>
 <path d="M872.5,820.0 L87.5,820.0" fill="none" stroke="#0B6155" stroke-width="1.5" marker-end="url(#ah0B6155)"/>
 <rect x="263.2" y="801.6" width="433.6" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
 <text x="480.0" y="814.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">output packet: flags and the visible logits, written once per frame</text>

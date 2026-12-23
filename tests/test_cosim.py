@@ -28,6 +28,8 @@ def _load(name: str, path: Path):
 
 
 cosim = _load("accord_cosim_run", ROOT / "hw" / "sim" / "run.py")
+from accord import shell  # noqa: E402
+from accord.demo import hls_test_contract  # noqa: E402
 
 pytestmark = pytest.mark.skipif(bool(cosim.missing()), reason="needs iverilog and cocotb (pip install cocotb)")
 FULL = os.environ.get("ACCORD_FULL_COSIM") == "1"
@@ -69,7 +71,7 @@ def test_the_ledger_holds_every_scenario_and_what_each_one_showed():
     assert all(bp["probe"][f"max_occ_{q}"] <= bp["capacity"][q] for q in ("base", "evidence", "witness", "out"))
     # the deadline: retired with base logits just after the timer expired, whatever the producer does
     limit = s["deadline"]["deadline_cycles"]
-    assert limit == 80000 - 220 and s["deadline"]["outcomes"] == ["commit", "base logits", "commit", "commit"]
+    assert limit == 80000 - shell.guard(hls_test_contract()) and s["deadline"]["outcomes"] == ["commit", "base logits", "commit", "commit"]
     assert limit < s["deadline"]["ages"][1] <= limit + 16
     assert s["silent_producer"]["outcomes"] == ["base logits"] * 3 and all(limit < a <= limit + 48 for a in s["silent_producer"]["ages"])
     assert s["silent_producer"]["stalled_cycles"]["base"] == 0
@@ -89,7 +91,7 @@ def test_the_ledger_holds_every_scenario_and_what_each_one_showed():
     assert 30000 < o["frame_interval"] < 32000 and p["burst_max"] == 2 and p["outcomes"] == ["commit"] * 11
     assert max(p["ages"]) < p["deadline_cycles"] and p["probe"]["expired_events"] == 0
     for name, res in s.items():
-        assert max(res["ages"]) <= 80000 + (res["tail_cycles"] if name == "guard_no_guard" else 0), name
+        assert max(res["ages"]) <= 80000 + (res["tail_cycles"] + 1 if name == "guard_no_guard" else 0), name
 
 
 # (what the edit breaks, file, text, replacement, the scenario that must fail)

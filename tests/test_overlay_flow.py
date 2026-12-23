@@ -1,4 +1,5 @@
 """The hardware build flow: the two HLS projects, the block design around the two IPs and the shell, and the deadline timer.
+The IPs may come from Vitis HLS or from the open HLS flow; the block design is the same.
 
 The real scripts (hls/scripts/run_hls.tcl, hw/pl/accord_overlay.tcl, hw/pl/build_overlay.sh) run under tclsh
 against recording stand-ins for the Vitis HLS and Vivado commands (tests/accord_fakes); the tests then read the
@@ -19,7 +20,9 @@ import pytest
 
 from accord import shell, stream as st
 from accord.config import ANCHOR, ENVELOPE
+from accord.contract import Contract
 from accord.demo import hls_stress_contract, hls_test_contract
+from accord.virtual import REGMAP
 
 ROOT = Path(__file__).resolve().parents[1]
 FAKES = ROOT / "tests" / "accord_fakes"
@@ -96,10 +99,54 @@ def test_overlay_holds_two_hls_ips_and_the_shell_and_keeps_the_layers_apart(tmp_
     assert (out / "accord.bit").is_file() and (out / "accord.hwh").is_file() and (out / "utilization_by_layer.rpt").is_file()
 
 
+GEN = ROOT / "hw" / "gen"
+
+
+@needs_tcl
+def test_the_block_design_takes_the_ips_of_the_open_flow_in_the_same_places(tmp_path):
+    """Given the generated Verilog instead of an IP repository, the script uses the wrappers of hw/rtl as cells. Every
+    connection is the one of the Vitis HLS design, and every pin it names exists on the wrappers."""
+    r, _, vendor = build(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    (tmp_path / "ip_repo").symlink_to(GEN)
+    (tmp_path / "rec.tsv").unlink()
+    r, out, rec = build(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    cells = {x[1]: x[2] for x in rec if x[0] == "cell"}
+    assert cells["accord_producer"] == "accord_producer_ip" and cells["accord_checker"] == "accord_checker_ip"
+    assert set(cells) == {x[1] for x in vendor if x[0] == "cell"} and not any(v.startswith("accord:hls:") for v in cells.values())
+    for kind in ("intf", "net", "auto"):
+        assert [x for x in rec if x[0] == kind] == [x for x in vendor if x[0] == kind], kind
+    files = {Path(x[1]).name for x in rec if x[0] == "file" and "wrapper" not in x[1]}
+    assert files == {*SHELL_FILES, "accord_producer_ip.v", "accord_checker_ip.v", "accord_ip_regs.v", *(f.name for f in GEN.iterdir() if f.suffix in (".v", ".mem"))}
+    prop = {(x[1], x[2]): x[3] for x in rec if x[0] == "prop"}
+    aw = str(shell.parameters(hls_test_contract())["AW_PAYLOAD"])
+    assert prop[("accord_producer", "CONFIG.AW_PAYLOAD")] == prop[("accord_checker", "CONFIG.AW_PAYLOAD")] == aw
+    # the pins, against the sources of the two wrappers
+    for cell in ("accord_producer", "accord_checker"):
+        ports = module_ports(f"{cell}_ip")
+        for kind, a, b in [(x[0], x[1], x[2]) for x in rec if x[0] == "net"]:
+            for end, way in ((a, "output"), (b, "input")):
+                if end.startswith(cell + "/"):
+                    assert ports.get(end.split("/")[1]) == way, end
+        for kind, a, b in [(x[0], x[1], x[2]) for x in rec if x[0] == "intf"]:
+            for end, way in ((a, "output"), (b, "input")):
+                if end.startswith(cell + "/"):
+                    assert ports[f"{end.split('/')[1]}_tvalid"] == way and ports[f"{end.split('/')[1]}_tlast"] == way, end
+        assert ports["s_axi_control_awaddr"] == "input" and ports["s_axi_control_rdata"] == "output"
+        # and every pin beside the streams and the control port is connected
+        used = {x.split("/")[1] for n in rec if n[0] == "net" for x in n[1:3] if x.startswith(cell + "/")}
+        assert used == {p for p in ports if not re.match(r"(s_axi_control|s_\w+|m_\w+)_(t|aw|ar|w|r|b)\w+$", p)}, cell
+
+
 def shell_ports() -> dict:
     """Port name -> direction, from the source of the shell."""
-    src = (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
-    head = src[src.index("module accord_pl_shell"):src.index(");", src.index(") ("))]
+    return module_ports("accord_pl_shell")
+
+
+def module_ports(module: str) -> dict:
+    src = (ROOT / "hw" / "rtl" / f"{module}.v").read_text()
+    head = src[src.index(f"module {module}"):src.index(");", src.index(") ("))]
     return {m.group(2): m.group(1) for m in re.finditer(r"^\s*(input|output)\s+wire\s*(?:\[[^\]]*\])?\s*(\w+)", head, re.M)}
 
 
@@ -156,8 +203,11 @@ def check_shell(prop, c):
     assert (got["BASE_WORDS"], got["OUT_WORDS"]) == (size["base"], size["out"])
     depth = got["TIMER_DEPTH"]
     assert depth & (depth - 1) == 0 and depth >= ((1 << got["AW_BASE"]) + 1) // size["base"] + 3
-    # the guard band covers replay of every row, Commit and the output packet in the functional cost model
-    assert got["T_GUARD"] == shell.guard(c) >= c.a.N * (size["payload_row"] + 1) + size["out"] and got["T_GUARD"] < got["T_MAX"] // 100
+    # the guard band covers the longest piece of work between two looks at the timer, the output packet, and the way out
+    # of every frame that can wait behind the late one (what the generated RTL needs of it: tests/test_path.py)
+    steps = shell.checker_steps(c)
+    assert got["T_GUARD"] == shell.guard(c) >= 2 * max(steps.values()) + size["out"] + (shell.frames_in_system(c) - 1) * steps["late"]
+    assert got["T_GUARD"] < got["T_MAX"] // 30
     assert (shell.PROBE_BINS << got["HIST_SHIFT"]) >= got["T_MAX"] * 3 // 2
 
 
@@ -190,7 +240,7 @@ def test_block_design_parameters_come_from_the_manifest(tmp_path):
     with pytest.raises(AssertionError):
         check_shell(prop, hls_test_contract())
     assert int(prop[("shell", "CONFIG.BASE_WORDS")]) == stress["words_base"] != anchor["words_base"]
-    assert int(prop[("shell", "CONFIG.T_GUARD")]) == stress["t_guard"] != anchor["t_guard"] == 220
+    assert int(prop[("shell", "CONFIG.T_GUARD")]) == stress["t_guard"] != anchor["t_guard"] == 2032
     r, _, _ = build(tmp_path, ACCORD_OVERLAY_PARAMS=tmp_path / "missing.tcl")
     assert r.returncode == 1 and "not found" in r.stdout
     # a timer too shallow for the frames the Base FIFO can hold is refused
@@ -273,6 +323,15 @@ def build_all(tmp_path, *args, **env):
                           text=True, timeout=300)
 
 
+def check_board_folder(board, c, counters):
+    """What the build leaves for the board loads there: contract, bitstream with its .hwh, register maps of both IPs."""
+    assert {f.name for f in board.iterdir()} == {"accord.bit", "accord.hwh", "contract.json", "regmaps"}
+    assert Contract.from_json((board / "contract.json").read_text()).digest() == c.digest()
+    for ip in ("producer", "checker"):
+        m = json.loads((board / "regmaps" / f"{ip}.json").read_text())
+        assert m["control"]["ap_ctrl"] == 0 and m["arrays"]["COUNTERS"]["base"] == 0x80 and m["arrays"]["COUNTERS"]["depth"] <= counters
+
+
 @needs_tcl
 def test_build_script_goes_from_a_manifest_to_a_checked_bitstream(tmp_path):
     manifest = tmp_path / "contract.json"
@@ -289,6 +348,26 @@ def test_build_script_goes_from_a_manifest_to_a_checked_bitstream(tmp_path):
     check_shell({(x[1], x[2]): x[3] for x in rec if x[0] == "prop"}, hls_stress_contract())    # the design got this contract's sizes
     repos = next(x[3] for x in rec if x[0] == "prop" and x[2] == "ip_repo_paths")
     assert str(out / "ip_repo") in repos
+    check_board_folder(out / "board", hls_stress_contract(), counters=32)
+
+
+@needs_tcl
+def test_build_script_needs_no_vendor_hls_tool_for_the_open_flow(tmp_path):
+    out = tmp_path / "out"
+    r = build_all(tmp_path, "--open-hls", "--test-contract", out)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert not (tmp_path / "hls.tsv").exists() and not (out / "ip_repo").exists() and (out / "overlay" / "accord.bit").is_file()
+    assert {f.name for f in (out / "verilog").iterdir()} == {f.name for f in GEN.iterdir()}
+    check_board_folder(out / "board", hls_test_contract(), counters=32)
+    assert json.loads((out / "board" / "regmaps" / "producer.json").read_text()) == json.loads(json.dumps(REGMAP["producer"]))
+    rec = [ln.split("\t") for ln in (tmp_path / "rec.tsv").read_text().splitlines()]
+    assert {x[2] for x in rec if x[0] == "cell"} >= {"accord_producer_ip", "accord_checker_ip"}
+    # for another contract the Verilog has to be generated, and the script says so when the tool is not there
+    manifest = tmp_path / "contract.json"
+    manifest.write_text(hls_stress_contract().to_json())
+    r = build_all(tmp_path, "--open-hls", manifest, tmp_path / "other", BAMBU="/nowhere/bambu")
+    if shutil.which("bambu") is None:
+        assert r.returncode != 0 and "bambu not found" in r.stderr and not (tmp_path / "other" / "overlay").exists()
 
 
 @needs_tcl

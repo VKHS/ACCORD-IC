@@ -10,9 +10,10 @@
 //   trusted layer       deadline_timer DeadlineOK for the checker IP; the count of retired frames
 //   observer            probe          queue occupancies, frame latency, payload-port activity, for the PS
 //
-// The checker IP reads `expired` for the last time before replay; replay, Commit and the output packet come
-// after that look. T_GUARD is the time they may take: the timer reports a frame as expired T_GUARD cycles before
-// T_MAX, so that a frame that passes the last look has retired by T_MAX (accord/shell.py, guard()).
+// The checker IP looks at `expired` between the steps of its work, and for the last time in the Commit itself. A
+// deadline that passes just after a look is seen at the next one, and then the output packet is still to be
+// written. T_GUARD is the time that may take: the timer reports a frame as expired T_GUARD cycles before T_MAX, so
+// that every frame has left the gate by T_MAX (accord/shell.py, guard()).
 //
 // No logic joins the layers: every instance connects one port group to another, and the only signals that
 // cross are the ones drawn in Fig. 1. hw/formal proves on this module that the base path and the timer do
@@ -26,7 +27,7 @@ module accord_pl_shell #(
     parameter integer AW_OUT      = 6,       // ... of the output queue
     parameter integer AW_PAYLOAD  = 9,       // ... of the payload buffer
     parameter integer T_MAX       = 80000,   // deadline in cycles
-    parameter integer T_GUARD     = 220,     // the timer expires this many cycles before T_MAX (see below)
+    parameter integer T_GUARD     = 2032,    // the timer expires this many cycles before T_MAX (see above)
     parameter integer BASE_WORDS  = 11,      // words of a base packet
     parameter integer OUT_WORDS   = 12,      // words of an output packet
     parameter integer TIMER_DEPTH = 8,       // frames the timer can follow at once (at most 7 are in the system)

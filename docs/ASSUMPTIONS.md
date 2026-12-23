@@ -105,17 +105,22 @@ Every number in the calibration report is a held-out statistic and is labelled `
   depths. It is treated as an equivalent mutant and is not among the listed mutants (comment in
   `tests/test_hls_csim.py`).
 * The post-HLS RTL proofs (checker, replay, shadow isolation, Commit; SVA with PDR and BMC) and the queue and
-  service proofs of Theorem 2 are not reproduced: the RTL here is the shell between the two IPs, which is
-  proved and co-simulated, and not the generated RTL of the IPs. `docs/VERIFICATION.md`
-  lists the model-level checks that mirror their statements.
+  service proofs of Theorem 2 are not reproduced. The shell between the two IPs is proved; the generated RTL of the IPs
+  is simulated, against a hostile producer among others, and not proved. `docs/VERIFICATION.md` lists the checks that
+  mirror the paper's statements.
 * `hls/scripts/run_hls.tcl`, `hw/pl/accord_overlay.tcl` and the interface pragmas have run under recording
-  stand-ins only, not in Vitis HLS or Vivado; no synthesis, timing or area figure comes from this repository.
+  stand-ins only, not in Vitis HLS or Vivado. The Verilog of the two IPs in `hw/gen` comes from another HLS tool
+  (`docs/OPEN_HLS.md`): its cycles are counted, its cells estimated with Yosys, and no place and route has confirmed
+  its clock.
+* The generated IPs do not reset the state the C++ keeps between calls. After `ap_rst_n` the shell starts over and the
+  IPs do not, so a reset of the path means loading the bitstream again.
 * The PL model (`accord/pl.py`) has no clock. The co-simulation (`hw/sim`) gives it one against the RTL of the
   shell, but the time the two IPs take there is assumed (`bench.Timing`: one cycle per word, the contract's cost
-  fields, 2,048 cycles for the trunk). Its cycle counts are not measurements; its statements about the protocol
-  and the shell do not depend on them.
-* The guard band of the deadline (220 cycles at the anchor) is the bound of the functional cost model, not an
-  HLS latency. It has to be confirmed after synthesis.
+  fields, 2,048 cycles for the trunk). Its statements about the protocol and the shell do not depend on that. Cycle
+  counts of the IPs come from the simulation of their generated RTL (`hw/path`).
+* The guard band of the deadline (2,032 cycles at the anchor) is a bound counted in loop iterations of the source, at two
+  cycles each. On the generated checker IP the longest reaction observed is 918 cycles, over 1,179 deadlines
+  (`ledger/rtl_path.json`). For the output of another HLS tool it has to be measured again.
 * The producer numbers frames by counting, for its frame window and for skipping frames that have left the gate.
   Both rules rest on the PS sending one frame packet per base packet, in the same order. A lost frame packet
   would cost the frames after it their relation path until a reset; it could not make anything unsafe visible.

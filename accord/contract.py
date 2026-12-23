@@ -161,10 +161,11 @@ class Contract:
     @classmethod
     def random(cls, seed: int = 0, *, a: Anchor = ANCHOR, ncls: int = 10, sigma: int = 0,
                slack: int = -1, classes: tuple = (3, 2, 2), theta_exit: int = 40, s_msg: int = 8,
-               s_out: int = 6, out_range: int = 1 << 15) -> "Contract":
+               s_out: int = 6, out_range: int = 1 << 15, request_shares: tuple = (0.3, 0.3, 0.4)) -> "Contract":
         """A self-consistent contract with random tables. For tests and C simulation only;
         it is not a trained model and says nothing about accuracy. ``classes`` gives the number of
-        candidate groups, packet classes and service classes."""
+        candidate groups, packet classes and service classes, ``request_shares`` the shares of the
+        degrees 0, 1 and 2 in the request rule."""
         rng = np.random.default_rng(seed)
         N = a.N
         ng, npi, nt = classes
@@ -183,7 +184,7 @@ class Contract:
             s_msg=s_msg,
             Wg=rng.integers(-8, 8, (ncls, a.DM)), s_out=s_out, out_range=out_range,
             theta_exit=theta_exit,
-            lut=rng.choice([0, 1, 2], size=(ncls, ncls, ng, npi, nt), p=[0.3, 0.3, 0.4]).astype(np.int64),
+            lut=rng.choice([0, 1, 2], size=(ncls, ncls, ng, npi, nt), p=list(request_shares)).astype(np.int64),
             gamma=rng.integers(0, ng, N), pi=rng.integers(0, npi, N), tau=rng.integers(0, nt, N),
             slack=slack,
         )

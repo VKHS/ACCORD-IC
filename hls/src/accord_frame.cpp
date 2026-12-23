@@ -25,23 +25,14 @@ void run_frame(const FrameIn& in, const Hooks& hooks, FrameOut& out) {
     GCT gct(in.frame, in.epoch);
     RescueBudget budget;
     budget.init(in.zB);     // the sidecar's own view; the checker keeps its own
+    Scores sc;
+    gather_scores(in.ev, sc);
     i64 cycles = 0;
 
     for (int i = 0; i < N; ++i) {
         if (out.R[i] == 0) continue;
-        word_t K[NCAND][DS];
-        i64 bias[NCAND];
-        i32 tie[NCAND];
-        int slot = 0;
-        for (int j = 0; j < N; ++j) {
-            if (j == i) continue;
-            for (int c = 0; c < DS; ++c) K[slot][c] = in.ev.k[j][c];
-            bias[slot] = BIAS[i][j];
-            tie[slot] = TIE_RANK[j];
-            ++slot;
-        }
         const bool rescue_ok = (out.R[i] == 2) && budget.would_admit(i);
-        const ArcsResult res = ca_arcs(in.ev.q[i], K, bias, tie, out.R[i], in.slack, in.scheduler, rescue_ok);
+        const ArcsResult res = ca_arcs(sc, i, out.R[i], in.slack, in.scheduler, rescue_ok);
         if (res.rescue) budget.admit(i);
         out.stop[i] = res.tq; out.W[i] = res.W; out.WQ[i] = res.WQ;
         cycles += static_cast<i64>(COST_PLANE) * (res.W + res.WQ);

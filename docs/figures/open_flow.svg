@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" role="img" aria-labelledby="t d">
+<title id="t">From one C++ source to RTL, with the vendor&#x27;s HLS tool or with an open one</title>
+<desc id="d">The contract manifest gives a C++ header. The two IP top levels and their kernels are C++17. Two ways lead from there to Verilog: Vitis HLS, which was not available here, and Bambu, an open-source HLS tool, whose output is corrected and checked by hls/bambu/build.py and committed under hw/gen. Both ways end in IPs with the same pins and the same register layout. The generated Verilog is simulated with Verilator, mapped to cells with Yosys, and can be built into an overlay with Vivado alone.</desc>
+<defs><marker id="ah0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="at0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="ah1A1A1A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A1A1A"/></marker><marker id="at1A1A1A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A1A1A"/></marker><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="ah6B6B6B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B6B6B"/></marker><marker id="at6B6B6B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6B6B6B"/></marker></defs>
+<rect width="960" height="640" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="940.0" height="112.0" rx="10" fill="#F8F5FB" stroke="#5B3A8E" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#5B3A8E" xml:space="preserve" style="white-space:pre" font-weight="bold">One source</text>
+<rect x="24.0" y="48.0" width="210.0" height="60.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="129.0" y="74.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">contract manifest</text>
+<text x="129.0" y="91.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tables, formats, T_max</text>
+<rect x="264.0" y="48.0" width="250.0" height="60.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="389.0" y="74.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord_contract.h</text>
+<text x="389.0" y="91.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">generated: tables, word lengths</text>
+<rect x="544.0" y="48.0" width="392.0" height="60.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="740.0" y="74.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">hls/src, hls/include</text>
+<text x="740.0" y="91.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">two top levels and their kernels, C++17</text>
+<path d="M234.0,78.0 L264.0,78.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<path d="M514.0,78.0 L544.0,78.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
+<rect x="24.0" y="158.0" width="270.0" height="112.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="159.0" y="192.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Vitis HLS</text>
+<text x="159.0" y="210.1" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hls/scripts/run_hls.tcl</text>
+<text x="159.0" y="227.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the paper&#x27;s tool</text>
+<text x="159.0" y="244.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">run under a recording stand-in only</text>
+<rect x="314.0" y="150.0" width="636.0" height="262.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
+<text x="938.0" y="172.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="end" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">Bambu, an open-source HLS tool</text>
+<text x="326.0" y="172.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hls/bambu/build.py</text>
+<rect x="328.0" y="188.0" width="292.0" height="82.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="474.0" y="216.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">C++ → Verilog</text>
+<text x="474.0" y="233.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">5 ns target; interfaces read from</text>
+<text x="474.0" y="250.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the directives of hls/bambu/*.cpp</text>
+<rect x="644.0" y="188.0" width="292.0" height="82.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="790.0" y="216.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">corrected</text>
+<text x="790.0" y="233.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">one line of the tool per stream that is</text>
+<text x="790.0" y="250.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">read without blocking (it loses a word)</text>
+<rect x="328.0" y="288.0" width="292.0" height="110.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="474.0" y="313.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">checked</text>
+<text x="474.0" y="330.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">no access to a bus nobody connects,</text>
+<text x="474.0" y="347.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the number of corrected places, the</text>
+<text x="474.0" y="364.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">modules and memories each IP brings;</text>
+<text x="474.0" y="382.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">same names in every run</text>
+<rect x="644.0" y="288.0" width="292.0" height="110.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="790.0" y="313.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">hw/gen</text>
+<text x="790.0" y="330.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">96 files: two IPs, their memories, the</text>
+<text x="790.0" y="347.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tool&#x27;s library; a manifest with the</text>
+<text x="790.0" y="364.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">digests of the sources and options, so a</text>
+<text x="790.0" y="382.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test notices when they no longer fit</text>
+<path d="M690.0,108.0 L690.0,134.0 L474.0,134.0 L474.0,188.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
+<path d="M690.0,134.0 L159.0,134.0 L159.0,158.0" fill="none" stroke="#6B6B6B" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah6B6B6B)"/>
+<path d="M620.0,229.0 L644.0,229.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<path d="M790.0,270.0 L790.0,279.0 L474.0,279.0 L474.0,288.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<path d="M620.0,343.0 L644.0,343.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<rect x="24.0" y="288.0" width="270.0" height="110.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="159.0" y="313.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">same pins, same registers</text>
+<text x="159.0" y="330.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">AXI4-Stream, block-memory ports,</text>
+<text x="159.0" y="347.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">AXI4-Lite in the layout of Vitis HLS</text>
+<text x="159.0" y="364.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">(hw/rtl/accord_*_ip.v): the block</text>
+<text x="159.0" y="382.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">design and the driver see no change</text>
+<path d="M159.0,270.0 L159.0,288.0" fill="none" stroke="#6B6B6B" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah6B6B6B)"/>
+<rect x="10.0" y="426.0" width="940.0" height="158.0" rx="10" fill="#F3F8FD" stroke="#1F5A96" stroke-width="1.8"/>
+<text x="22.0" y="448.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">What the Verilog goes into</text>
+<rect x="24.0" y="464.0" width="215.0" height="106.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="131.5" y="485.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">simulated</text>
+<text x="131.5" y="507.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/path, Verilator: the whole</text>
+<text x="131.5" y="524.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">path cycle by cycle under the</text>
+<text x="131.5" y="541.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">PS driver</text>
+<rect x="253.0" y="464.0" width="215.0" height="106.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="360.5" y="485.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">mapped to cells</text>
+<text x="360.5" y="507.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/synth --path, Yosys: 40 %</text>
+<text x="360.5" y="524.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">of the LUTs of the ZU3EG (an</text>
+<text x="360.5" y="541.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">estimate)</text>
+<rect x="482.0" y="464.0" width="215.0" height="106.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="589.5" y="485.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">checked again</text>
+<text x="589.5" y="507.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">regenerated and compared</text>
+<text x="589.5" y="524.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">file by file (test_open_hls.py,</text>
+<text x="589.5" y="541.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">with the tool)</text>
+<rect x="711.0" y="464.0" width="215.0" height="106.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="818.5" y="485.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">an overlay</text>
+<text x="818.5" y="507.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">build_overlay.sh --open-hls:</text>
+<text x="818.5" y="524.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Vivado alone, no Vitis HLS;</text>
+<text x="818.5" y="541.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">not run here</text>
+<path d="M790.0,398.0 L790.0,426.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<rect x="10.0" y="594.0" width="940.0" height="38.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<text x="20.0" y="617.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Bambu (PandA) 2026.11, contract 587144986c88b527. Cycles are a property of this schedule; no place and route has confirmed the clock.</text>
+</svg>

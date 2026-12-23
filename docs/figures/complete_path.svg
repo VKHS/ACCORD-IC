@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="742" viewBox="0 0 960 742" role="img" aria-labelledby="t d">
+<title id="t">The whole programmable logic as one RTL module (hw/rtl/accord_path.v), as hw/path simulates it</title>
+<desc id="d">Left the PS: the driver, two DMA send channels, one receive channel and an AXI4-Lite master. Right, inside one module, the producer IP and the checker IP as the open HLS flow generates them, each behind its control registers, and between them the shell with the base queues, the deadline timer, the evidence and witness queues, the payload buffer and the probe. The boxes of the IPs carry the median cycles of their stages in the recorded smoke run and the cells Yosys estimates.</desc>
+<defs><marker id="ah0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="at0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="ah1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="at1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker></defs>
+<rect width="960" height="742" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="172.0" height="520.0" rx="10" fill="#F3F8FD" stroke="#1F5A96" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">PS</text>
+<rect x="194.0" y="10.0" width="756.0" height="520.0" rx="10" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.8"/>
+<text x="206.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#9A9A9A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord_path</text>
+<text x="938.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/rtl, hw/gen · one clock, one reset</text>
+<rect x="22.0" y="48.0" width="148.0" height="42.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="96.0" y="73.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">AXI4-Lite master</text>
+<rect x="22.0" y="104.0" width="148.0" height="96.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="96.0" y="130.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">DMA</text>
+<text x="96.0" y="148.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">base packets</text>
+<text x="96.0" y="165.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre"></text>
+<text x="96.0" y="182.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">output packets</text>
+<rect x="22.0" y="226.0" width="148.0" height="60.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="96.0" y="252.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">DMA</text>
+<text x="96.0" y="269.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">frame packets</text>
+<rect x="22.0" y="312.0" width="148.0" height="204.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="96.0" y="358.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord/driver.py</text>
+<text x="96.0" y="375.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">start the IPs once,</text>
+<text x="96.0" y="392.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">send and receive</text>
+<text x="96.0" y="410.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">bursts, size them</text>
+<text x="96.0" y="427.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">from the probe,</text>
+<text x="96.0" y="444.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">read the counters;</text>
+<text x="96.0" y="461.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">unmodified, as on</text>
+<text x="96.0" y="478.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">a board</text>
+<rect x="206.0" y="48.0" width="732.0" height="42.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="572.0" y="73.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord_axil_decoder · control port: 0x000 probe, 0x100 producer IP, 0x200 checker IP</text>
+<path d="M170.0,69.0 L206.0,69.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)" marker-start="url(#at1F5A96)"/>
+<rect x="330.0" y="104.0" width="240.0" height="42.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="450.0" y="129.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">base_fifo</text>
+<rect x="330.0" y="158.0" width="240.0" height="42.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="450.0" y="183.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">out_fifo</text>
+<rect x="452.0" y="214.0" width="232.0" height="42.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="568.0" y="239.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">deadline_timer</text>
+<rect x="452.0" y="288.0" width="232.0" height="42.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="568.0" y="313.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">evidence_fifo</text>
+<rect x="452.0" y="342.0" width="232.0" height="42.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="568.0" y="367.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">witness_fifo</text>
+<rect x="452.0" y="396.0" width="232.0" height="56.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="568.0" y="420.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">payload_buffer</text>
+<text x="568.0" y="436.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">port A writes, port B reads</text>
+<rect x="452.0" y="474.0" width="232.0" height="42.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="568.0" y="499.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">probe</text>
+<rect x="206.0" y="214.0" width="232.0" height="304.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="218.0" y="236.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">producer IP</text>
+<rect x="218.0" y="250.0" width="208.0" height="30.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="322.0" y="269.3" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">accord_ip_regs</text>
+<rect x="218.0" y="290.0" width="208.0" height="216.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="322.0" y="310.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord_producer_hls</text>
+<text x="322.0" y="327.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">generated Verilog; cycles:</text>
+<text x="228.0" y="351.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">frame packet</text>
+<text x="416.0" y="351.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1,046</text>
+<text x="228.0" y="370.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">integer trunk</text>
+<text x="416.0" y="370.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">14,578</text>
+<text x="228.0" y="390.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">payload rows</text>
+<text x="416.0" y="390.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">338</text>
+<text x="228.0" y="409.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">evidence packet</text>
+<text x="416.0" y="409.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">802</text>
+<text x="228.0" y="429.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">a destination</text>
+<text x="416.0" y="429.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">490–2,816</text>
+<text x="322.0" y="480.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">12,656 LUT · 9,435 FF</text>
+<text x="322.0" y="497.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">38 DSP · 13 RAMB36</text>
+<rect x="698.0" y="104.0" width="240.0" height="414.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
+<text x="710.0" y="126.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">checker IP</text>
+<rect x="710.0" y="140.0" width="216.0" height="30.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="818.0" y="159.3" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">accord_ip_regs</text>
+<rect x="710.0" y="180.0" width="216.0" height="326.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="818.0" y="200.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord_checker_hls</text>
+<text x="818.0" y="217.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">generated Verilog; cycles:</text>
+<text x="720.0" y="241.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">a frame that exits</text>
+<text x="916.0" y="241.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">161</text>
+<text x="720.0" y="260.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">after the end record</text>
+<text x="916.0" y="260.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1,320</text>
+<text x="720.0" y="280.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">past the deadline</text>
+<text x="916.0" y="280.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">≤ 918</text>
+<text x="818.0" y="480.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">14,864 LUT · 10,140 FF</text>
+<text x="818.0" y="497.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">33 DSP · 22 RAMB36</text>
+<path d="M170.0,125.0 L330.0,125.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<path d="M570.0,125.0 L698.0,125.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<path d="M698.0,179.0 L570.0,179.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<path d="M330.0,179.0 L170.0,179.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<path d="M170.0,256.0 L206.0,256.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)"/>
+<path d="M684.0,235.0 L698.0,235.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<path d="M452.0,235.0 L438.0,235.0" fill="none" stroke="#0B6155" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ah0B6155)"/>
+<path d="M438.0,309.0 L452.0,309.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M684.0,309.0 L698.0,309.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M438.0,363.0 L452.0,363.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M684.0,363.0 L698.0,363.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M438.0,424.0 L452.0,424.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M684.0,424.0 L698.0,424.0" fill="none" stroke="#0B6155" stroke-width="1.8" marker-end="url(#ah0B6155)"/>
+<rect x="503.1" y="264.6" width="129.8" height="15.0" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
+<text x="568.0" y="276.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre">expired →   ← retired</text>
+<rect x="10.0" y="544.0" width="462.0" height="188.0" rx="10" fill="#F3F8FD" stroke="#1F5A96" stroke-width="1.8"/>
+<text x="22.0" y="566.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">How it runs</text>
+<rect x="24.0" y="582.0" width="434.0" height="138.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="34.0" y="610.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Verilator turns the Verilog into a library; hw/path/model.cpp</text>
+<text x="34.0" y="627.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">plays the DMA channels and the AXI4-Lite master at the pins.</text>
+<text x="34.0" y="644.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord/rtl.py puts the calls of a PYNQ board on top of it:</text>
+<text x="34.0" y="653.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre"></text>
+<text x="34.0" y="668.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">drv = RtlBoard().driver(); drv.start()</text>
+<text x="34.0" y="684.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">results = drv.infer(zB, H)</text>
+<text x="34.0" y="701.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">drv.probe()[&quot;last_age&quot;]   # cycles</text>
+<rect x="484.0" y="544.0" width="466.0" height="188.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
+<text x="496.0" y="566.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">What came out</text>
+<rect x="498.0" y="582.0" width="438.0" height="138.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="508.0" y="604.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">32 frames through the driver: every output word, flag and</text>
+<text x="508.0" y="621.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">counter is the one of the integer reference</text>
+<text x="508.0" y="638.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">400 frames from a producer that lies in 21 ways: the RTL and</text>
+<text x="508.0" y="655.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the reference answer alike, word for word</text>
+<text x="508.0" y="672.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">1,179 deadlines in every phase of the service, and a burst</text>
+<text x="508.0" y="690.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">that is too long: the last frame leaves after 78,844 cycles</text>
+<text x="508.0" y="707.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">of 80,000</text>
+</svg>

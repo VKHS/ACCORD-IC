@@ -101,7 +101,7 @@ void make_frame(u64 seed, u64 index, Frame& f) {
             ev.q[i][c] = static_cast<i32>(clip(r.normal(f.op_scale), wlo, whi));
             ev.k[i][c] = static_cast<i32>(clip(r.normal(f.op_scale), wlo, whi));
         }
-        for (int c = 0; c < DC; ++c) ev.P[i][c] = static_cast<i32>(clip(r.normal(40), plo, phi));
+        for (int c = 0; c < DC; ++c) set_payload(ev, i, c, clip(r.normal(40), plo, phi));
     }
     if (f.regime == REG_PLANTED) {
         // the key of token j follows the query of token j + 1: one clear neighbour per destination
@@ -365,7 +365,7 @@ void hook_evidence(void* p, Evidence& ev) {
     switch (a.attack) {
     case A_PAYLOAD: {
         const int c = r.below(DC);
-        ev.P[j][c] = (ev.P[j][c] == 77) ? 78 : 77;
+        set_payload(ev, j, c, payload(ev, j, c) == 77 ? 78 : 77);
         break;
     }
     case A_ROW_EPOCH: ev.row_epoch[j] += 1; break;

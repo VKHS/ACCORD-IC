@@ -32,7 +32,6 @@ from accord.config import ENVELOPE  # noqa: E402
 from accord.contract import Contract  # noqa: E402
 from accord.widths import signal_widths  # noqa: E402
 
-INT32 = (-(1 << 31), (1 << 31) - 1)
 
 
 def _fmt(a: np.ndarray, indent: int = 2) -> str:
@@ -54,8 +53,12 @@ def _fmt(a: np.ndarray, indent: int = 2) -> str:
 
 
 def _ctype(a: np.ndarray) -> str:
+    """The narrowest type that holds the table: a memory in hardware is as wide as its type."""
     a = np.asarray(a, dtype=np.int64)
-    return "std::int32_t" if a.min() >= INT32[0] and a.max() <= INT32[1] else "std::int64_t"
+    for bits in (8, 16, 32):
+        if a.min() >= -(1 << (bits - 1)) and a.max() < (1 << (bits - 1)):
+            return f"std::int{bits}_t"
+    return "std::int64_t"
 
 
 def validate(c: Contract) -> None:
@@ -191,25 +194,28 @@ def main(argv=None) -> int:
     src.add_argument("--test-contract", action="store_true", help="the random C-simulation contract")
     src.add_argument("--stress-contract", action="store_true",
                      help="the second C-simulation contract (other dimensions, sigma = 0, s_msg = 0)")
+    src.add_argument("--load-contract", action="store_true", help="the paper's architecture under the paper's load")
     ap.add_argument("--out", type=Path, help="header to write")
     ap.add_argument("--overlay-params", type=Path, help="Tcl parameter file of the block design to write")
+    ap.add_argument("--json", type=Path, help="copy of the contract manifest to write (what the PS driver loads)")
     ap.add_argument("--check", action="store_true", help="fail if the header on disk differs")
     args = ap.parse_args(argv)
 
-    if args.test_contract or args.stress_contract:
+    kind = next((k for k in ("test", "stress", "load") if getattr(args, f"{k}_contract")), None)
+    if kind:
         from accord.demo import CONTRACTS
-        kind = "test" if args.test_contract else "stress"
         c, origin = CONTRACTS[kind](), f"accord.demo.hls_{kind}_contract()"
     else:
         c, origin = Contract.from_json(args.manifest.read_text()), args.manifest.name
-    if args.out is None and args.overlay_params is None:
-        ap.error("give --out, --overlay-params, or both")
-    if args.overlay_params is not None:
-        args.overlay_params.parent.mkdir(parents=True, exist_ok=True)
-        args.overlay_params.write_text(render_overlay_params(c, origin))
-        print(f"wrote {args.overlay_params}  (contract {c.digest()})")
-        if args.out is None:
-            return 0
+    if args.out is None and args.overlay_params is None and args.json is None:
+        ap.error("give --out, --overlay-params, --json, or several of them")
+    for path, content in ((args.overlay_params, lambda: render_overlay_params(c, origin)), (args.json, c.to_json)):
+        if path is not None:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content())
+            print(f"wrote {path}  (contract {c.digest()})")
+    if args.out is None:
+        return 0
     text = render(c, origin)
     if args.check:
         if not args.out.exists() or args.out.read_text() != text:

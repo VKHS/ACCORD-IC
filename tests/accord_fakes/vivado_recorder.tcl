@@ -9,7 +9,7 @@ proc create_project {args} { set ::proj_dir [lindex $args 2]; file mkdir $::proj
 proc current_project {} { return proj }
 proc update_ip_catalog {} { }
 proc get_ipdefs {ip} { if {[fenv FAKE_NO_IP 0] eq "1"} { return {} }; return [list $ip] }
-proc add_files {args} { rec file [lindex $args end] }
+proc add_files {args} { foreach f [lindex $args end] { rec file $f } }      ;# one file or a list of them
 proc update_compile_order {args} { }
 proc create_bd_design {n} { rec design $n }
 proc create_bd_cell {args} {

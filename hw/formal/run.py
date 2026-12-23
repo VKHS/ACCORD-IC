@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Formal checks of the relation-path shell (hw/rtl) with open tools.
+"""Formal checks of the relation-path shell and of the control logic around the generated IPs (hw/rtl), with open tools.
 
     python3 hw/formal/run.py                 run everything, print a table
     python3 hw/formal/run.py --check         ... and compare with ledger/rtl_formal.json
@@ -10,8 +10,9 @@ Two kinds of check:
 
 proofs   SymbiYosys with the Z3 solver. Each RTL block carries its properties in an ``ifdef FORMAL`` section;
          the .sby files of this directory prove them by k-induction for every instance of the shell, with the
-         parameters it has at the anchor (accord.shell.parameters). The covers run on small instances and must
-         all be reached, which shows that the properties are not satisfied vacuously.
+         parameters it has at the anchor (accord.shell.parameters), and for the register blocks and the address
+         decoder of hw/rtl/accord_path.v. The covers run on small instances and must all be reached, which shows
+         that the properties are not satisfied vacuously.
 
 cones    Yosys on the shell at the anchor parameters. For every group of outputs the inputs in its cone of
          influence are listed from the flattened netlist (through registers and memories) and compared with
@@ -39,7 +40,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RTL = ["accord_axis_fifo.v", "accord_tdp_ram.v", "accord_probe.v", "accord_deadline_timer.v", "accord_pl_shell.v"]
 
-# block, {task: the instances of the shell it proves (None: covers on a small instance)}, what is proved
+# block, {task: the instances of the design it proves (None: covers on a small instance)}, what is proved
 PROOFS = [
     ("axis_fifo", {"base": ["base_fifo", "out_fifo"], "witness": ["witness_fifo"], "evidence": ["evidence_fifo"], "cover": None},
      "capacity; one arbitrary word comes out unchanged, once and in order; master side stable"),
@@ -48,6 +49,10 @@ PROOFS = [
      "one arbitrary frame keeps its counter; elapsed and expired are its age; overflow stays"),
     ("probe", {"prove": ["probe"], "cover": None},
      "AXI4-Lite responses; maxima follow their inputs; one arbitrary histogram bin counts its retirements"),
+    ("ip_regs", {"prove": ["producer.regs", "checker_ip.regs"], "cover": None},
+     "AXI4-Lite responses; every call of an IP was asked for, and none is begun twice; one arbitrary register byte and counter"),
+    ("axil_decoder", {"prove": ["control"], "cover": None},
+     "one answer per request, one at a time, from the block that was addressed; nothing reaches another block"),
 ]
 
 BASE_IN = ["s_base_tdata", "s_base_tlast", "s_base_tvalid", "m_base_tready"]
@@ -103,7 +108,7 @@ def parameters_of(name: str, task: str) -> dict:
     """The parameters a .sby file sets for a task: its own ``chparam`` line, or the one all tasks share."""
     txt = (HERE / f"{name}.sby").read_text()
     m = re.search(rf"^{task}:\s*chparam (.*)$", txt, re.M) or re.search(r"^chparam (.*)$", txt, re.M)
-    return {k: int(v) for k, v in re.findall(r"-set (\w+) (\d+)", m.group(1))}
+    return {k: int(v) for k, v in re.findall(r"-set (\w+) (\d+)", m.group(1))} if m else {}
 
 
 def run_proof(name: str, task: str, instances: list | None, build: Path, timeout: int) -> dict:

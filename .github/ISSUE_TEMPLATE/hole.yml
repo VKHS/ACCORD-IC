@@ -1,0 +1,31 @@
+name: I got something past the checker
+description: A forged claim, a packet or a timing that made a wrong neighbour or an unearned correction visible
+labels: [soundness]
+body:
+  - type: textarea
+    id: attack
+    attributes:
+      label: The attack
+      description: The function `my_attack` of examples/fool_the_checker.py, the change to `hostile` in hw/path/run.py, or a description
+      render: python
+    validations:
+      required: true
+  - type: textarea
+    id: seen
+    attributes:
+      label: What became visible
+      description: The output of the run, and what should have come out
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Python reference, C++ kernels, generated RTL, RTL of the shell, on a board]
+    validations:
+      required: true
+  - type: input
+    id: contract
+    attributes:
+      label: Contract
+      description: Test contract, or the digest or file of your own

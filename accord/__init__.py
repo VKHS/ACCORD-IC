@@ -16,8 +16,13 @@ Module map (equation / section numbers refer to the ASP-DAC '27 paper):
     widths      word length of every signal of the relation path, derived from the contract
     stream      packet formats of the two HLS IPs (producer, checker), word for word
     pl          software model of the programmable logic: the two IPs and the queues between them
+    shell       parameters of the RTL shell, guard band of the deadline, address map and reading of its probe
     driver      PS side: DMA and control (Sec. 7)
-    regmap      AXI4-Lite register maps from the headers Vitis HLS generates
+    regmap      AXI4-Lite register maps, from the headers Vitis HLS generates or of the open HLS flow
+    virtual     a board made of the software model: the driver runs on it without hardware
+    rtl         a board made of the Verilog of the whole programmable logic, simulated with Verilator
+    demo        the contracts of the C simulation and of the runs of the RTL
+    tour        the guided tour behind ``python -m accord``
     model       the network: Stable Base Engine and relation path (Sec. 7)
     train       training recipe, penalties, bit allocation (Sec. 7)
     export      contract and calibration from a trained model; QONNX and FINN entry points

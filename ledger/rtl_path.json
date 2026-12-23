@@ -1,0 +1,862 @@
+{
+ "what": "the complete relation path as RTL (hw/rtl/accord_path.v with the IPs of hls/bambu), simulated with Verilator",
+ "cycles": "cycles of this RTL: no measurement on a device, and no timing report for 200 MHz",
+ "contracts": {
+  "test": {
+   "smoke": {
+    "frames": 24,
+    "cycles": 801324,
+    "outcomes": {
+     "commit": 23,
+     "base logits": 0,
+     "exit": 1
+    },
+    "equals_reference": true,
+    "burst_max": 1,
+    "then_in_bursts": 8,
+    "ages": [
+     34502,
+     34637,
+     39952,
+     32117,
+     34958,
+     33769,
+     34199,
+     29883,
+     32988,
+     33570,
+     38401,
+     32024,
+     161,
+     31647,
+     39430,
+     32093,
+     31782,
+     32744,
+     43479,
+     31063,
+     35059,
+     43115,
+     35673,
+     32945
+    ],
+    "relation_frames": {
+     "min": 29883,
+     "median": 33769.0,
+     "max": 43479
+    },
+    "exit_frames": [
+     161
+    ],
+    "stages": {
+     "frame packet": {
+      "min": 1046,
+      "median": 1046.0,
+      "max": 1046,
+      "n": 23
+     },
+     "trunk": {
+      "min": 14578,
+      "median": 14578.0,
+      "max": 14578,
+      "n": 23
+     },
+     "payload rows": {
+      "min": 338,
+      "median": 338.0,
+      "max": 338,
+      "n": 23
+     },
+     "evidence": {
+      "min": 802,
+      "median": 802.0,
+      "max": 802,
+      "n": 23
+     },
+     "certification": {
+      "min": 11813,
+      "median": 15661.0,
+      "max": 25547,
+      "n": 23
+     },
+     "after the end record": {
+      "min": 1126,
+      "median": 1320.0,
+      "max": 1499,
+      "n": 23
+     },
+     "per record": {
+      "min": 490,
+      "median": 1708.0,
+      "max": 2816,
+      "n": 240
+     }
+    },
+    "requested_destinations": 240,
+    "granted_destinations": 240,
+    "rows_replayed": 234,
+    "candidate_transactions": 1178,
+    "query_planes": 741,
+    "probe": {
+     "version": 1,
+     "bin_cycles": 4096,
+     "bins": 32,
+     "retired": 24,
+     "in_system": 0,
+     "expired": false,
+     "overflow": false,
+     "max_in_system": 1,
+     "expired_events": 0,
+     "last_age": 32945,
+     "max_age": 43479,
+     "payload_written": 2944,
+     "payload_read": 1872,
+     "occ_base": 0,
+     "max_occ_base": 11,
+     "occ_evidence": 0,
+     "max_occ_evidence": 7,
+     "occ_witness": 0,
+     "max_occ_witness": 16,
+     "occ_out": 0,
+     "max_occ_out": 2,
+     "histogram": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      8,
+      10,
+      3,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "traffic": {
+    "frames": 10,
+    "cycles": 346192,
+    "equals_reference": true,
+    "pauses": {
+     "base": 0.3,
+     "frame": 0.3,
+     "receiver": 0.5
+    },
+    "outcomes": {
+     "commit": 10,
+     "base logits": 0,
+     "exit": 0
+    }
+   },
+   "pipeline": {
+    "frames": 10,
+    "cycles": 345386,
+    "equals_reference": true,
+    "interval": {
+     "min": 28021,
+     "median": 34532.0,
+     "max": 40281
+    },
+    "destinations_per_frame": 11.8,
+    "intervals": [
+     34532,
+     32648,
+     32959,
+     28021,
+     34761,
+     39986,
+     31540,
+     35720,
+     40281
+    ],
+    "destinations": [
+     11,
+     11,
+     12,
+     11,
+     8,
+     12,
+     15,
+     11,
+     13,
+     14
+    ]
+   },
+   "overload": {
+    "frames": 8,
+    "cycles": 172478,
+    "late_frames": [
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "skipped_by_producer": 4,
+    "ages": [
+     35329,
+     68015,
+     78060,
+     78256,
+     78452,
+     78648,
+     78844,
+     78060
+    ],
+    "largest_age": 78844,
+    "t_max": 80000,
+    "next_frame_commits": true
+   },
+   "fault": {
+    "frames": 5,
+    "cycles": 196756,
+    "fault line raised": "base logits",
+    "bit of a granted row": "base logits",
+    "bit of a row not granted": "commit",
+    "next frame": "commit"
+   },
+   "deadline": {
+    "deadlines_tried": 1179,
+    "step": 11,
+    "service_cycles": 12969,
+    "late": 1146,
+    "in_time": 33,
+    "longest_reaction": 918,
+    "latest_commit_after_expired": 166,
+    "guard": 2032
+   },
+   "hostile": {
+    "frames": 400,
+    "cycles": 3716189,
+    "equals_reference": true,
+    "outcomes": {
+     "commit": 359,
+     "base logits": 41
+    },
+    "attacks": {
+     "honest": {
+      "frames": 19,
+      "commit": 19,
+      "base logits": 0
+     },
+     "a bit of a record": {
+      "frames": 19,
+      "commit": 19,
+      "base logits": 0
+     },
+     "another neighbour, digest made to fit": {
+      "frames": 19,
+      "commit": 19,
+      "base logits": 0
+     },
+     "planes claimed that were not shown": {
+      "frames": 19,
+      "commit": 19,
+      "base logits": 0
+     },
+     "tie flag turned": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "rescue without need": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record of another destination": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record twice": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record of another frame": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record of another epoch": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record withheld": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record cut short": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record with a word too many": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "records in another order": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "end record first": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "a flood of records": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "evidence of another frame first": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "evidence cut short": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "evidence outside its format": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "a bit of a payload row": {
+      "frames": 18,
+      "commit": 5,
+      "base logits": 13
+     },
+     "payload rows of the frame before": {
+      "frames": 18,
+      "commit": 6,
+      "base logits": 12
+     },
+     "two payload rows exchanged": {
+      "frames": 18,
+      "commit": 2,
+      "base logits": 16
+     }
+    },
+    "verdicts": {
+     "ok": 3852,
+     "refused": 0,
+     "frame": 0,
+     "epoch": 0,
+     "dest": 1165,
+     "digest": 16,
+     "request": 9,
+     "rescue_flag": 11,
+     "cardinality": 0,
+     "masks": 0,
+     "closure": 43,
+     "tie_flag": 18,
+     "rescue_predicate": 2
+    },
+    "dropped_packets": 697,
+    "failed_replays": 41
+   }
+  },
+  "load": {
+   "load": {
+    "frames": 40,
+    "cycles": 2000701,
+    "equals_reference": true,
+    "commits": 40,
+    "requested_per_frame": 3.52,
+    "degree_2_share": 22.7,
+    "closed_at": {
+     "q6": 86.5,
+     "q7": 9.9,
+     "q8-q9": 2.8,
+     "q10": 0.7
+    },
+    "at_the_papers_interval": {
+     "interval": 31000,
+     "in_system": {
+      "min": 19244,
+      "median": 20568.0,
+      "max": 22429
+     },
+     "late": 0,
+     "max_frames_in_system": 1
+    },
+    "back_to_back": {
+     "interval": {
+      "min": 17354,
+      "median": 19088.0,
+      "max": 21117
+     },
+     "mean": 19254.2
+    },
+    "stages": {
+     "frame packet": {
+      "min": 1046,
+      "median": 1046.0,
+      "max": 1046,
+      "n": 40
+     },
+     "trunk": {
+      "min": 14578,
+      "median": 14578.0,
+      "max": 14578,
+      "n": 40
+     },
+     "payload rows": {
+      "min": 338,
+      "median": 338.0,
+      "max": 338,
+      "n": 40
+     },
+     "evidence": {
+      "min": 802,
+      "median": 802.0,
+      "max": 802,
+      "n": 40
+     },
+     "certification": {
+      "min": 1230,
+      "median": 2392.5,
+      "max": 3944,
+      "n": 40
+     },
+     "after the end record": {
+      "min": 1107,
+      "median": 1443.0,
+      "max": 2106,
+      "n": 40
+     },
+     "per record": {
+      "min": 490,
+      "median": 616.0,
+      "max": 2051,
+      "n": 141
+     }
+    },
+    "paper": {
+     "interval": 31000,
+     "requested_per_frame": 3.52,
+     "closed_at": {
+      "q6": 87,
+      "q7": 10,
+      "q8-q9": 2.5,
+      "q10": 0.5
+     },
+     "degree_2_share": 22.7
+    }
+   }
+  },
+  "stress": {
+   "smoke": {
+    "frames": 24,
+    "cycles": 381213,
+    "outcomes": {
+     "commit": 21,
+     "base logits": 0,
+     "exit": 3
+    },
+    "equals_reference": true,
+    "burst_max": 3,
+    "then_in_bursts": 8,
+    "ages": [
+     16873,
+     19222,
+     21310,
+     22231,
+     15382,
+     20379,
+     125,
+     21438,
+     21922,
+     14243,
+     18770,
+     12615,
+     125,
+     21773,
+     18997,
+     22550,
+     13897,
+     13586,
+     125,
+     20739,
+     11865,
+     16818,
+     22758,
+     12405
+    ],
+    "relation_frames": {
+     "min": 11865,
+     "median": 18997.0,
+     "max": 22758
+    },
+    "exit_frames": [
+     125
+    ],
+    "stages": {
+     "frame packet": {
+      "min": 400,
+      "median": 400.0,
+      "max": 400,
+      "n": 21
+     },
+     "trunk": {
+      "min": 3998,
+      "median": 3998.0,
+      "max": 3998,
+      "n": 21
+     },
+     "payload rows": {
+      "min": 204,
+      "median": 204.0,
+      "max": 204,
+      "n": 21
+     },
+     "evidence": {
+      "min": 458,
+      "median": 458.0,
+      "max": 458,
+      "n": 21
+     },
+     "certification": {
+      "min": 6083,
+      "median": 13221.0,
+      "max": 16982,
+      "n": 21
+     },
+     "after the end record": {
+      "min": 715,
+      "median": 819.0,
+      "max": 839,
+      "n": 21
+     },
+     "per record": {
+      "min": 598,
+      "median": 1598.0,
+      "max": 2642,
+      "n": 160
+     }
+    },
+    "requested_destinations": 160,
+    "granted_destinations": 160,
+    "rows_replayed": 163,
+    "candidate_transactions": 1481,
+    "query_planes": 719,
+    "probe": {
+     "version": 1,
+     "bin_cycles": 4096,
+     "bins": 32,
+     "retired": 24,
+     "in_system": 0,
+     "expired": false,
+     "overflow": false,
+     "max_in_system": 1,
+     "expired_events": 0,
+     "last_age": 12405,
+     "max_age": 22758,
+     "payload_written": 1512,
+     "payload_read": 978,
+     "occ_base": 0,
+     "max_occ_base": 8,
+     "occ_evidence": 0,
+     "max_occ_evidence": 7,
+     "occ_witness": 0,
+     "max_occ_witness": 7,
+     "occ_out": 0,
+     "max_occ_out": 2,
+     "histogram": [
+      3,
+      0,
+      1,
+      6,
+      6,
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "traffic": {
+    "frames": 10,
+    "cycles": 157206,
+    "equals_reference": true,
+    "pauses": {
+     "base": 0.3,
+     "frame": 0.3,
+     "receiver": 0.5
+    },
+    "outcomes": {
+     "commit": 8,
+     "base logits": 0,
+     "exit": 2
+    }
+   },
+   "pipeline": {
+    "frames": 10,
+    "cycles": 189062,
+    "equals_reference": true,
+    "interval": {
+     "min": 16191,
+     "median": 17892.0,
+     "max": 24511
+    },
+    "destinations_per_frame": 8.6,
+    "intervals": [
+     16191,
+     17136,
+     21878,
+     17892,
+     18526,
+     17703,
+     19182,
+     24511,
+     16846
+    ],
+    "destinations": [
+     8,
+     8,
+     7,
+     11,
+     9,
+     8,
+     7,
+     9,
+     11,
+     8
+    ]
+   },
+   "overload": {
+    "frames": 8,
+    "cycles": 133946,
+    "late_frames": [
+     5,
+     6,
+     7
+    ],
+    "skipped_by_producer": 0,
+    "ages": [
+     18059,
+     30581,
+     42348,
+     59416,
+     77475,
+     78868,
+     78870,
+     78873
+    ],
+    "largest_age": 78873,
+    "t_max": 80000,
+    "next_frame_commits": true
+   },
+   "fault": {
+    "frames": 5,
+    "cycles": 92685,
+    "fault line raised": "base logits",
+    "bit of a granted row": "base logits",
+    "bit of a row not granted": "commit",
+    "next frame": "commit"
+   },
+   "deadline": {
+    "deadlines_tried": 372,
+    "step": 11,
+    "service_cycles": 4083,
+    "late": 345,
+    "in_time": 27,
+    "longest_reaction": 557,
+    "latest_commit_after_expired": 124,
+    "guard": 1201
+   },
+   "hostile": {
+    "frames": 400,
+    "cycles": 1726074,
+    "equals_reference": true,
+    "outcomes": {
+     "commit": 368,
+     "base logits": 32
+    },
+    "attacks": {
+     "honest": {
+      "frames": 19,
+      "commit": 19,
+      "base logits": 0
+     },
+     "a bit of a record": {
+      "frames": 19,
+      "commit": 19,
+      "base logits": 0
+     },
+     "another neighbour, digest made to fit": {
+      "frames": 19,
+      "commit": 19,
+      "base logits": 0
+     },
+     "planes claimed that were not shown": {
+      "frames": 19,
+      "commit": 19,
+      "base logits": 0
+     },
+     "tie flag turned": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "rescue without need": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record of another destination": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record twice": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record of another frame": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record of another epoch": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record withheld": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record cut short": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "record with a word too many": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "records in another order": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "end record first": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "a flood of records": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "evidence of another frame first": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "evidence cut short": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "evidence outside its format": {
+      "frames": 18,
+      "commit": 18,
+      "base logits": 0
+     },
+     "a bit of a payload row": {
+      "frames": 18,
+      "commit": 7,
+      "base logits": 11
+     },
+     "payload rows of the frame before": {
+      "frames": 18,
+      "commit": 9,
+      "base logits": 9
+     },
+     "two payload rows exchanged": {
+      "frames": 18,
+      "commit": 6,
+      "base logits": 12
+     }
+    },
+    "verdicts": {
+     "ok": 2548,
+     "refused": 0,
+     "frame": 0,
+     "epoch": 0,
+     "dest": 876,
+     "digest": 13,
+     "request": 12,
+     "rescue_flag": 10,
+     "cardinality": 0,
+     "masks": 0,
+     "closure": 41,
+     "tie_flag": 18,
+     "rescue_predicate": 0
+    },
+    "dropped_packets": 556,
+    "failed_replays": 32
+   }
+  }
+ }
+}

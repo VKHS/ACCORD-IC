@@ -24,7 +24,7 @@ int main(int argc, char** argv) {
     long frames = 0;
     if (!(in >> frames)) { std::fprintf(stderr, "cannot read %s\n", argv[1]); return 2; }
     static u32 pc[PC_COUNT], cc[CC_COUNT], payload[PAYLOAD_WORDS];
-    static lat_t H[N][D];
+    static u64 H[N][LAT_WORDS];
     axis_stream frame, base, evidence, witness, out;
     u32 retired = 0;                           // output packets so far: what the deadline timer shows the producer
     for (long f = 0; f < frames; ++f) {
@@ -32,17 +32,20 @@ int main(int argc, char** argv) {
         i64 zB[NCLS];
         in >> id >> epoch >> scheduler >> slack >> expired_in >> fault >> left;
         for (int c = 0; c < NCLS; ++c) { long long v; in >> v; zB[c] = v; }
-        for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) { long long v; in >> v; H[i][d] = static_cast<i32>(v); }
+        for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) { long long v; in >> v; set_entry(H[i], d, v); }
         if (!in) { std::fprintf(stderr, "frames file ended early\n"); return 2; }
-        bool expired = expired_in != 0;
+        const bool expired = expired_in != 0, alarm = fault != 0;
+        const u32 burst = 1;
+        const int order = static_cast<int>(scheduler);
+        const i64 limit = slack;
         auto gate = [&]() {                                    // the checker IP on this frame's base packet
             write_base(base, id, epoch, zB);
-            accord_checker(base, evidence, witness, out, payload, &expired, fault != 0, 1, cc);
+            accord_checker(base, evidence, witness, out, payload, &expired, &alarm, &burst, cc);
             ++retired;
         };
         if (left != 0) gate();
         write_frame(frame, id, epoch, zB, H);
-        accord_producer(frame, evidence, witness, payload, &retired, static_cast<int>(scheduler), slack, pc);
+        accord_producer(frame, evidence, witness, payload, &retired, &order, &limit, pc);
         if (!frame.empty()) { std::fprintf(stderr, "frame %ld: the producer did not take its packet\n", f); return 2; }
         // print what the producer sent, then hand it on unchanged
         axis_stream e2, w2;

@@ -39,16 +39,34 @@ def _pow2(n: int) -> int:
 def guard(c: Contract) -> int:
     """Guard band of the deadline in cycles.
 
-    The checker IP looks at the deadline timer for the last time before replay. What follows (the granted
-    rows through the read port, messages and Commit, the output packet) still takes time, so the timer
-    reports ``expired`` this many cycles before T_max: a frame that passes the last look then retires by
-    T_max. The value is the bound of the functional cost model of the contract (one row per token, one
-    cycle per word, the output stream stalled as long as the envelope allows); once the checker IP is
-    synthesised it must be at least the latency Vitis HLS reports from the last deadline read to the end of
-    the output packet."""
-    size = st.sizes(c.a, c.ncls)
-    return (c.a.N * (size["payload_row"] + 1 + c.cost_replay) + c.cost_commit
-            + size["out"] * (1 + ENVELOPE.output_arbitration))
+    The checker IP looks at the deadline timer between the pieces of its work, and for the last time in the Commit
+    itself. A deadline that passes just after a look is seen at the next one, and then the output packet is still to
+    be written. Frames that waited behind that frame since the same cycle are late with it, and leave one after the
+    other. So that every frame has left the gate by T_max, the timer reports ``expired`` this many cycles before
+    T_max: the longest piece of work, the output packet with the output stream stalled as long as the envelope
+    allows, and the way out for every other frame that can be in the system.
+
+    The pieces are counted in loop iterations of the source, at two cycles each. That this is enough for the
+    generated checker IP is measured, not assumed: hw/path moves the deadline over every phase of the service, and
+    overruns the path with a burst (ledger/rtl_path.json). For another HLS tool or clock it has to be measured
+    again."""
+    size, steps = st.sizes(c.a, c.ncls), checker_steps(c)
+    out = size["out"] * (1 + ENVELOPE.output_arbitration)
+    return 2 * max(steps[k] for k in ("evidence", "record", "replay", "settle")) + out + (frames_in_system(c) - 1) * 2 * steps["late"]
+
+
+def checker_steps(c: Contract) -> dict:
+    """Loop iterations of the pieces of work the checker IP does between two looks at the deadline timer
+    (hls/src/accord_checker_top.cpp and the functions it calls), at most."""
+    a, size = c.a, st.sizes(c.a, c.ncls)
+    omission = c.ncls * (a.DM + 2)                                          # Eq. (13) with its part per frame
+    return {
+        "evidence": size["evidence"] + a.N * a.DS // 2,                     # a packet taken from its queue, and unpacked
+        "record": size["witness"] + a.NCAND * (a.DS + 2) + omission,        # a record taken; masks, bounds, closure, rescue
+        "replay": a.RMAX * (size["payload_row"] + a.DC // 4 * (3 + a.DM)) + a.DM,     # rows, CRCs, messages, shadow state
+        "settle": 2 * a.N + omission + a.DM + c.ncls * (a.DM + 1),          # Adm_C, pooling, head, range
+        "late": size["base"] + 2 * c.ncls + size["out"] + st.CC_COUNT,      # a frame that is late when its turn comes, whole
+    }
 
 
 def depths(c: Contract) -> dict:

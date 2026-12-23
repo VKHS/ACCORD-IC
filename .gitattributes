@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.png binary
+*.npz binary
+*.csv -text
+# written by scripts; GitHub folds them in diffs and leaves them out of the language statistics
+hw/gen/** linguist-generated=true
+ledger/*.json linguist-generated=true
+docs/figures/*.svg linguist-generated=true
+docs/figures/data/** linguist-generated=true
+gnnacc/docs/figures/*.svg linguist-generated=true
+gnnacc/docs/figures/data/** linguist-generated=true
+notebooks/*.ipynb linguist-documentation=true
+gnnacc/notebooks/*.ipynb linguist-documentation=true

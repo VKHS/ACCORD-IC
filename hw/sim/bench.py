@@ -15,9 +15,10 @@ port B, and the deadline is the ``expired`` pin of the RTL timer.
 
 The time the IPs take is an ASSUMPTION, collected in ``Timing``: one cycle per stream or memory word, and the
 cycle costs of the contract's functional model for the work in between. None of it is an HLS report or a
-measurement, and no cycle count of this bench is a statement about the latency of the hardware. What the
-bench does establish holds for any timing: what the shell does with the handshakes it is given. ``jitter``
-tests that: it adds random delays to every step of the two IPs and random gaps to their streams.
+measurement, and no cycle count of this bench is a statement about the latency of the hardware; hw/path runs the
+two IPs as generated RTL and counts their cycles. What this bench establishes holds for any timing: what the
+shell does with the handshakes it is given. ``jitter`` tests that: it adds random delays to every step of the two
+IPs and random gaps to their streams.
 """
 from __future__ import annotations
 
@@ -50,7 +51,7 @@ class Timing:
     plane: int          # per residual plane the producer fetches (contract cost_plane)
     checker: int        # per witness record the checker checks (cost_checker)
     replay: int         # per replayed row, after its words are read (cost_replay)
-    commit: int         # messages, shadow state and Commit (cost_commit)
+    commit: int         # messages, shadow state, correction and range before the Commit (cost_commit)
 
     @classmethod
     def of(cls, c: Contract) -> "Timing":
@@ -295,7 +296,8 @@ class Checker:
         self.evidence_beats: list[int] = []             # cycle of every word taken from the evidence queue
         self.witness_beats: list[int] = []              # ... and from the witness queue
         self.retired: list[int] = []                    # cycle of the last output word of each frame
-        self.looked: list = []                          # cycle of the last look at the timer (None: no look)
+        self.looked: list = []                          # cycle of the last look at the timer, the one of the Commit
+                                                        # (None: the frame did not get there)
         d = bench.dut
         for s in ("m_evidence_tready", "m_witness_tready", "pb_addr", "pb_en"):
             getattr(d, s).value = 0
@@ -350,32 +352,36 @@ class Checker:
             frame = st.head_fields(a, base[0])[0]
             b.event("base packet", frame, t0)
             self.expired_seen = bool(int(d.expired.value))
-            steps, answer, look, phase, polled = self.ip.steps(base, fault_in=self.fault_in), None, None, b.now(), False
+            steps, answer, look, phase = self.ip.steps(base, fault_in=self.fault_in), None, None, b.now()
+            stage = None                                # serving, replay, settled: how far the frame has come
             while True:
                 try:
                     ask = steps.send(answer)
                 except StopIteration as done:
                     out = done.value
-                    if polled and look is None:         # the frame stopped waiting at its deadline
+                    if stage in ("serving", "replay"):  # the frame stopped at its deadline
                         b.event("wait to the deadline", frame, phase)
                     break
                 kind, answer = ask[0], None
                 if kind == "poll":
-                    polled = True
+                    stage = "serving"
                     answer = await self.poll(ask[1], ask[2])
                 elif kind == "idle":
                     answer = True                       # a cycle has passed; the timer ends the wait
                 elif kind == "checked":
                     await b.wait(b.t.checker + b.delay(20))
                 elif kind == "deadline":
-                    b.event("evidence and records", frame, phase)
-                    look, phase = b.now(), b.now()
                     answer = bool(int(d.expired.value))
+                    if stage == "serving":              # every record is in: the first look of the replay stage
+                        b.event("evidence and records", frame, phase)
+                        stage, phase = "replay", b.now()
+                    elif stage == "settled":            # the look that decides the Commit
+                        look = b.now()
                 elif kind == "row":
                     answer = await self.row(ask[1], ask[2])
-                elif kind == "commit":
+                elif kind == "settle":
                     b.event("replay", frame, phase)
-                    phase = b.now()
+                    stage, phase = "settled", b.now()
                     await b.wait(b.t.commit + b.delay(40))
                     b.event("commit", frame, phase)
             self.looked.append(look)

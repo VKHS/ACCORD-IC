@@ -17,38 +17,54 @@
 
 namespace accord {
 
-static_assert(N <= Q_GCT, "the grants of one frame fit the Graph Commit Table");
+static_assert(N <= Q_GCT && N <= 32, "the grants of one frame fit the Graph Commit Table; one bit per destination");
+
+// What the table keeps of a grant. Frame and epoch are those of the table, the destination is the index.
+struct GctEntry {
+    int r_commit;
+    int nmem;
+    int members[RMAX];
+    bool rescue;
+};
 
 class GCT {
 public:
-    GCT() : frame_(0), epoch_(0) {}
+    GCT() = default;
     GCT(i64 frame, i64 epoch) : frame_(frame), epoch_(epoch) {}
     void reset(i64 frame, i64 epoch) {
         frame_ = frame;
         epoch_ = epoch;
-        for (int i = 0; i < N; ++i) used_[i] = false;
+        used_ = 0;
     }
     // true iff the grant is for this frame and epoch, its destination is unused and its tag verifies
     bool allocate(const Grant& g);
-    bool has(int d) const { return used_[d]; }
-    const Grant& entry(int d) const { return entries_[d]; }
+    bool has(int d) const { return ((used_ >> d) & 1u) != 0; }
+    const GctEntry& entry(int d) const { return entries_[d]; }
     i64 epoch() const { return epoch_; }
     i64 frame() const { return frame_; }
 
 private:
-    i64 frame_, epoch_;
-    bool used_[N] = {false};
-    Grant entries_[N];
+    i64 frame_ = 0, epoch_ = 0;
+    u32 used_ = 0;                       // bit d: destination d has an entry
+    GctEntry entries_[N] = {};
 };
 
 struct Outcome {
     i64 z[NCLS];
     int c_commit;
     int Rhat[N];
+    int Rmax;                            // the largest committed degree of the frame
     i64 dz[NCLS];
     bool adm_ok, replay_ok, range_ok, deadline_ok, checker_ok;
 };
 
+// The gate takes a frame in four steps, so that the checker IP can look at the deadline timer between them and
+// once more for the Commit itself:
+//
+//   open     shadow state is empty and nothing has retired
+//   relate   one destination with a grant: the replay checks of its rows, its message into shadow state
+//   settle   every destination is done: Adm_C, the correction and its range
+//   retire   the one Commit
 class Gate {
 public:
     // Adm_C(R, Rhat): every Rhat_i is 0 or R_i, or 1 after a rescue (R_i = 2) whose omission predicate
@@ -56,17 +72,24 @@ public:
     static bool adm_c(const i64 zB[NCLS], const int R[N], const GCT& gct, int Rhat[N]);
     // 0: of this frame and epoch, owned by j and CRC-valid; otherwise 1 epoch, 2 owner, 3 crc, 4 frame
     static int row_fault(const Evidence& ev, int j, i64 epoch, i64 frame);
-    // Retires the frame once; calling it a second time is a programming error.
-    void commit(const i64 zB[NCLS], const int R[N], const GCT& gct, const Evidence& ev, i64 cycles,
-                bool checker_fault, Outcome& out);
+    void open() { retired_ = false; replay_ok_ = true; shadow_.clear(); }
+    void relate(const GCT& gct, int d, const Evidence& ev);
+    void settle(const i64 zB[NCLS], const int R[N], const GCT& gct, Outcome& out);
+    // Eq. (2). Retires the frame once: a second call has no effect.
+    void retire(const i64 zB[NCLS], bool deadline_ok, bool checker_fault, Outcome& out);
     // Retires z_B for a frame whose deadline has passed, without computing anything more: DeadlineOK is
     // false, c = 0, and the obligations that were not evaluated are reported as met.
     void retire_base(const i64 zB[NCLS], bool checker_fault, Outcome& out);
-
-    void reset() { retired_ = false; }
+    // The steps in one call, with the functional cycle count in place of the timer (DeadlineOK: at most T_max).
+    void commit(const i64 zB[NCLS], const int R[N], const GCT& gct, const Evidence& ev, i64 cycles,
+                bool checker_fault, Outcome& out);
 
 private:
     bool retired_ = false;
+    bool replay_ok_ = true;
+    Shadow shadow_ = {};
+    int Rhat_[N] = {0};
+    int Rmax_ = 0;
 };
 
 }  // namespace accord

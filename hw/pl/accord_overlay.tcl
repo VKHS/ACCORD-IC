@@ -2,7 +2,10 @@
 #
 #   vivado -mode batch -source hw/pl/accord_overlay.tcl -tclargs <ip_repo> <out_dir> [sbe_ip_repo]
 #
-#   <ip_repo>      directory with the two exported HLS IPs (hls/scripts/run_hls.tcl ... export)
+#   <ip_repo>      where the two IPs come from: the directory with the exported Vitis HLS IPs
+#                  (hls/scripts/run_hls.tcl ... export), or a directory with the Verilog of the open HLS flow (hw/gen,
+#                  or what hls/bambu/build.py --out has written), which needs no Vitis HLS. The two come from the same
+#                  sources and have the same pins; the rest of this script does not know which it was given
 #   <out_dir>      project and results: accord.bit, accord.hwh, timing.json, utilization_by_layer.rpt
 #   [sbe_ip_repo]  FINN stitched IP of the Stable Base Engine, added to the IP catalog for a full overlay; this
 #                  script wires the relation-path overlay, in which the PS streams the base logits and the lattice
@@ -22,8 +25,9 @@
 # payload reaches the trusted layer on no other way. The one signal from the trusted layer into the
 # speculative one is the timer's count of retired frames, which the producer needs for its frame window.
 #
-# The shell is the same RTL that hw/sim simulates with cycle-level models of the two IPs and that hw/formal
-# checks: its queues and its timer are proved, and the separation of its layers is read from its netlist.
+# The shell is the same RTL that hw/sim simulates with cycle-level models of the two IPs, that hw/path simulates with
+# the two IPs of the open HLS flow, and that hw/formal checks: its queues and its timer are proved, and the
+# separation of its layers is read from its netlist.
 #
 # Queue depths are the paper's (Fig. 1), in packets, converted to words with the packet sizes of the contract.
 # The design parameters come from the same manifest as the two IPs: contract/gen_contract.py --overlay-params
@@ -41,7 +45,7 @@ set part     xczu3eg-sbva484-1-e
 # cycles (Table 4) and the number of frames the deadline timer can follow: the anchor of the paper
 array set P {words_base 11 words_frame 523 words_evidence 257 words_witness 8 words_out 12 words_payload 512
              depth_base 4 depth_evidence 4 depth_witness 32 depth_out 4
-             t_max 80000 t_guard 220 timer_depth 8 hist_shift 12 clock_mhz 200}
+             t_max 80000 t_guard 2032 timer_depth 8 hist_shift 12 clock_mhz 200}
 if {[info exists ::env(ACCORD_OVERLAY_PARAMS)] && $::env(ACCORD_OVERLAY_PARAMS) ne ""} {
     if {![file exists $::env(ACCORD_OVERLAY_PARAMS)]} { puts "ERROR: $::env(ACCORD_OVERLAY_PARAMS) not found"; exit 1 }
     source $::env(ACCORD_OVERLAY_PARAMS)
@@ -57,12 +61,20 @@ if {$P(timer_depth) < $in_system} { puts "ERROR: timer_depth $P(timer_depth) is 
 
 file mkdir $out_dir
 create_project -force accord_overlay [file join $out_dir project] -part $part
-set repos [list $ip_repo]
+set open_hls [file exists [file join $ip_repo accord_checker_hls.v]]
+set repos {}
+if {!$open_hls} { lappend repos $ip_repo }
 if {$sbe_repo ne ""} { lappend repos $sbe_repo }
 set_property ip_repo_paths $repos [current_project]
 update_ip_catalog
-foreach ip {accord:hls:accord_producer:1.0 accord:hls:accord_checker:1.0} {
-    if {[llength [get_ipdefs $ip]] == 0} { puts "ERROR: $ip not found in $ip_repo (run hls/scripts/run_hls.tcl ... export)"; exit 1 }
+if {$open_hls} {
+    # the generated Verilog with the initial contents of its memories, the wrappers and their register blocks
+    add_files -norecurse [glob -directory $ip_repo *.v *.mem]
+    foreach f {accord_producer_ip.v accord_checker_ip.v accord_ip_regs.v} { add_files -norecurse [file join $here .. rtl $f] }
+} else {
+    foreach ip {accord:hls:accord_producer:1.0 accord:hls:accord_checker:1.0} {
+        if {[llength [get_ipdefs $ip]] == 0} { puts "ERROR: $ip not found in $ip_repo (run hls/scripts/run_hls.tcl ... export)"; exit 1 }
+    }
 }
 foreach f {accord_axis_fifo.v accord_tdp_ram.v accord_deadline_timer.v accord_probe.v accord_pl_shell.v} {
     add_files -norecurse [file join $here .. rtl $f]
@@ -79,8 +91,15 @@ connect_bd_net [get_bd_pins ps/pl_clk0] [get_bd_pins rst/slowest_sync_clk]
 connect_bd_net [get_bd_pins ps/pl_resetn0] [get_bd_pins rst/ext_reset_in]
 
 # ---------------------------------------------------------------- the two HLS IPs
-create_bd_cell -type ip -vlnv accord:hls:accord_producer:1.0 accord_producer
-create_bd_cell -type ip -vlnv accord:hls:accord_checker:1.0 accord_checker
+if {$open_hls} {
+    create_bd_cell -type module -reference accord_producer_ip accord_producer
+    create_bd_cell -type module -reference accord_checker_ip accord_checker
+    set_property -dict [list CONFIG.AW_PAYLOAD [log2 [fifo_words $P(words_payload)]]] [get_bd_cells accord_producer]
+    set_property -dict [list CONFIG.AW_PAYLOAD [log2 [fifo_words $P(words_payload)]]] [get_bd_cells accord_checker]
+} else {
+    create_bd_cell -type ip -vlnv accord:hls:accord_producer:1.0 accord_producer
+    create_bd_cell -type ip -vlnv accord:hls:accord_checker:1.0 accord_checker
+}
 create_bd_cell -type ip -vlnv xilinx.com:ip:xlconstant fault_none
 set_property -dict [list CONFIG.CONST_WIDTH 1 CONFIG.CONST_VAL 0] [get_bd_cells fault_none]
 
@@ -94,8 +113,8 @@ set_property -dict [list CONFIG.c_include_sg 0 CONFIG.c_sg_length_width 26 CONFI
 
 # ---------------------------------------------------------------- the shell: queues, payload buffer, timer, probe
 # Queue depths of Fig. 1 as address widths (a queue of the shell holds 2**AW + 1 words). The timer expires
-# T_GUARD cycles before T_MAX: the time replay, Commit and the output packet may take after the checker's last
-# look at it (accord/shell.py, guard()).
+# T_GUARD cycles before T_MAX: the longest step of the checker IP between two looks at it, and the output packet
+# (accord/shell.py, guard()).
 create_bd_cell -type module -reference accord_pl_shell shell
 set_property -dict [list CONFIG.AW_BASE [log2 $fifo(base)] CONFIG.AW_EVIDENCE [log2 $fifo(evidence)] \
     CONFIG.AW_WITNESS [log2 $fifo(witness)] CONFIG.AW_OUT [log2 $fifo(out)] \

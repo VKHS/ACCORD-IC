@@ -162,9 +162,10 @@ def fig_frame_sequence() -> SVG:
             "The base packet starts the deadline timer and reaches the checker IP. A frame that passes the exit test "
             "retires its base logits at once. Otherwise the producer writes the payload rows into the payload buffer "
             "and sends the evidence packet with the score words and one witness record per requested destination; "
-            "the checker IP checks every record, keeps the grants in its own Graph Commit Table, reads the granted "
-            "payload rows through the read port of the payload buffer and commits once. The output packet returns "
-            "to the PS by DMA.")
+            "the checker IP checks every record, keeps the grant in its own Graph Commit Table, reads the granted "
+            "payload rows through the read port of the payload buffer, replays them and adds the message to shadow "
+            "state; after the end record it commits once. It looks at the deadline timer between any two of these "
+            "steps. The output packet returns to the PS by DMA.")
     heads = [("PS", "DMA, counters", "ps"), ("Base path", "Base FIFO, timer", "base"),
              ("Producer IP", "accord_producer", "spec"), ("Payload buffer", "block memory", "spec"),
              ("Queues", "evidence, witness", "white"), ("Checker IP", "accord_checker", "trust")]
@@ -205,21 +206,24 @@ def fig_frame_sequence() -> SVG:
     s.label(PB + 12, 266 + D, "payload rows P (q8), each with its tags:", anchor="start")
     s.label(PB + 12, 283 + D, "frame ID, epoch, owner, CRC", anchor="start")
     msg(316 + D, PR, QM, "evidence packet: q, k as q10 words", color=ARROW["spec"], lx=PB + 12, anchor="start")
-    frame(334 + D, 394 + D, "loop", "[every destination i with R_i > 0]", x0=16, x1=944)
-    msg(380 + D, PR, QM, "witness record: a claim", color=ARROW["spec"], lx=PB + 12, anchor="start")
-    msg(422 + D, PR, QM, "end record", color=ARROW["spec"], lx=PB + 12, anchor="start")
-    msg(456 + D, QM, CK, "words as they arrive", color=ARROW["spec"])
-    s.box(578, 468 + D, 366, 82, None,
-          [("packets of this frame ID and epoch are taken,", SUB), ("all others are dropped; neither queue is waited on", SUB),
-           ("check: request, bounds, closure, flags", SUB), ("grant → GCT, inside the IP", SUB)],
+    frame(334 + D, 626 + D, "loop", "[every destination i with R_i > 0]", x0=16, x1=944)
+    msg(378 + D, PR, QM, "witness record: a claim", color=ARROW["spec"], lx=PB + 12, anchor="start")
+    msg(402 + D, QM, CK, "words as they arrive", color=ARROW["spec"])
+    s.box(578, 414 + D, 366, 66, None,
+          [("packets of any other frame ID or epoch are dropped", SUB), ("check: request, bounds, closure, flags", SUB),
+           ("grant → GCT, inside the IP", SUB)],
           kind="trust", align="left", size=F_SMALL)
-    frame(566 + D, 640 + D, "loop", "[every granted row, once]", x0=16, x1=944)
-    msg(606 + D, CK, PB, "read port: one row, for a granted entry only", color=ARROW["trust"])
-    msg(630 + D, PB, CK, "the row with its tags", color=ARROW["spec"], ret=True)
-    s.box(578, 650 + D, 366, 48, None,
-          [("replay: frame ID, epoch, owner, CRC of each row", SUB), ("then messages, shadow state, the one Commit", SUB)],
+    msg(506 + D, CK, PB, "read port: the rows of this grant, each once per frame", color=ARROW["trust"])
+    msg(532 + D, PB, CK, "the rows with their tags", color=ARROW["spec"], ret=True)
+    s.box(578, 544 + D, 366, 66, None,
+          [("replay: frame ID, epoch, owner, CRC of each row,", SUB), ("then the message of this destination,", SUB),
+           ("into shadow state", SUB)],
           kind="trust", align="left", size=F_SMALL)
-    msg(730 + D, BP, CK, "deadline_expired: past T_max the frame retires z_B and nothing more is taken", color=ARROW["base"], ret=True,
+    msg(650 + D, PR, QM, "end record", color=ARROW["spec"], lx=PB + 12, anchor="start")
+    s.box(578, 662 + D, 366, 48, None,
+          [("Adm_C, the correction and its range, a last look", SUB), ("at the deadline timer, the one Commit", SUB)],
+          kind="trust", align="left", size=F_SMALL)
+    msg(735 + D, BP, CK, "expired, looked at between any two of these steps: the frame retires z_B at once", color=ARROW["base"], ret=True,
         lx=(BP + CK) / 2 - 60)
     msg(778 + D, CK, PS, "output packet: flags and the visible logits, written once per frame", color=ARROW["trust"])
     s.box(20, 802 + D, 920, 56, None,
@@ -235,7 +239,9 @@ def _cpp_reasons() -> dict:
     txt = (ROOT / "hls" / "include" / "accord_types.h").read_text(encoding="utf-8")
     body = txt[txt.index("enum Reason"):]
     body = body[:body.index("}")]
-    return {m.group(1).lower(): int(m.group(2)) for m in re.finditer(r"R_([A-Z_]+)\s*=\s*(\d+)", body)}
+    codes = {m.group(1).lower(): int(m.group(2)) for m in re.finditer(r"R_([A-Z_]+)\s*=\s*(\d+)", body)}
+    codes["ok"] = codes.pop("accepted")                     # R_OK is a macro of <unistd.h>
+    return codes
 
 
 def fig_checker_obligations() -> SVG:
@@ -909,8 +915,9 @@ def fig_deadline_timer() -> SVG:
     s.box(10, 334, 390, 88, "Producer IP", [("reads retired, the count of output packets: it takes", SUB),
                                             (f"frame a only when frame a − {A.NONREUSE} has retired (its slot is", SUB),
                                             ("free) and computes nothing if frame a itself has", SUB)], kind="spec", size=F_SMALL)
-    s.box(414, 334, 536, 88, "Checker IP", [("samples expired while it waits for the producer and once more before", SUB),
-                                            ("replay: an expired frame retires z_B and nothing more is taken", SUB)], kind="trust", size=F_SMALL)
+    s.box(414, 334, 536, 88, "Checker IP", [("looks at expired between any two pieces of its work, and for the last", SUB),
+                                            ("time in the Commit itself (DeadlineOK): an expired frame retires z_B", SUB),
+                                            ("and takes nothing more", SUB)], kind="trust", size=F_SMALL)
     s.line([(150, 292), (150, 334)], color=ARROW["trust"])
     s.label(162, 308, "retired", color=ARROW["trust"], anchor="start", bg_fill="#F1FAF8")
     s.line([(879, 220), (879, 334)], color=ARROW["trust"])
@@ -918,8 +925,8 @@ def fig_deadline_timer() -> SVG:
     s.box(10, 436, 940, 84, None,
           [("Packets are told apart by counting words, not by TLAST, so a DMA burst is timed frame by frame. The timer drives neither stream.", SUB),
            ("If a frame ever finds no free counter, expired stays high until reset: the gate then retires base logits only.", SUB),
-           (f"The timer expires {guard} cycles before T_max, the time replay, Commit and the output packet may take after the last look,", SUB),
-           (f"so a frame that passes it has retired by T_max. Proved by k-induction and simulated; {_timer_mutants()} mutated timers are each caught.", SUB)],
+           (f"It expires {guard:,} cycles before T_max: the longest piece of work between two looks, the output packet, and the way out for frames", SUB),
+           (f"that waited behind it. So every frame has left by T_max. Proved by k-induction; {_timer_mutants()} mutated timers are each caught.", SUB)],
           kind="note", align="left", size=F_SMALL)
     return s
 
@@ -1024,12 +1031,12 @@ def _mutant_counts() -> tuple:
 
 
 def fig_verification_map() -> SVG:
-    s = SVG(W, 996, "What checks the ACCORD-IC claims in this repository",
+    s = SVG(W, 1400, "What checks the ACCORD-IC claims in this repository",
             "The paper's model-level claims are checked by pytest against the integer reference; the C++ kernels are "
             "compared with the reference bit for bit, attacked, and mutated; host code, records and statistics have "
             "their own tests; the RTL shell between the PS and the two IPs is co-simulated, proved and read as a "
-            "netlist with open tools. Statements about the RTL that Vitis HLS generates for the two IPs and about "
-            "the board need the AMD tools or an Ultra96.")
+            "netlist; both IPs exist as Verilog from an open HLS tool and run with the shell under the PS driver. "
+            "Statements about the RTL of Vitis HLS and about the board need the AMD tools or an Ultra96.")
 
     def group(y, kind, title, rows, status_kind="pass"):
         h = 40 + 46 * len(rows)
@@ -1087,18 +1094,32 @@ def fig_verification_map() -> SVG:
     y = group(y, "base_bg", "The RTL shell between the PS and the two IPs (hw/rtl; open tools)", [
         (f"co-simulation with timed models of the two IPs and the PS: {len(cosim['scenarios'])} scenario runs reproduce their record",
          "test_cosim.py, hw/sim (Icarus Verilog, cocotb)", "pass"),
-        (f"every instance of the shell proved by k-induction at the anchor parameters; all {covers} covers reached",
+        (f"the shell, both control blocks and the decoder proved by k-induction; all {covers} covers reached",
          "test_formal.py, hw/formal (SymbiYosys, Z3)", f"{len(proved)} of {len(proved)}"),
         ("layer separation read from the netlist: every output group depends on its allowed inputs only",
          "hw/formal/run.py --only cones (Yosys)", f"{len(formal['cones'])} of {len(formal['cones'])}"),
         (f"defects in the RTL: {bad['proof']} must fail a proof, {bad['cone']} the cone check, {bad['cosim']} the co-simulation",
          "ACCORD_FULL_MUTATION=1, ACCORD_FULL_COSIM=1", f"{sum(bad.values())} of {sum(bad.values())}"),
     ])
+    T = _path_ledger()
+    hos, dl = T["test"]["hostile"], T["test"]["deadline"]
+    y = group(y, "trust_bg", "The whole path as RTL, with both IPs as generated Verilog (hw/gen, hw/path)", [
+        (f"{T['test']['smoke']['frames'] + T['test']['smoke']['then_in_bursts']} frames under the unmodified PS driver: every word, flag and counter as in the reference",
+         "test_path.py, hw/path (Verilator)", "pass"),
+        (f"a producer that lies in {len(hos['attacks']) - 1} ways, {hos['frames']} frames: RTL and reference agree on every word",
+         "hw/path/run.py --only hostile", "pass"),
+        (f"a deadline in every phase of the service ({dl['deadlines_tried']:,}): the guard band covers what the checker needs",
+         "hw/path/run.py --only deadline overload", "pass"),
+        ("the committed Verilog is what the flow generates from the sources in the repository",
+         "test_open_hls.py, hls/bambu/build.py --check (Bambu)", "pass"),
+        ("a second contract, with other sizes and word lengths, generated and run in the same way",
+         "hw/path/run.py --contract stress", "pass"),
+    ])
     s.rect(10, y, 940, 40 + 46 * 2, kind="note", rx=10, sw=1.6, dash="6 4")
     s.text(22, y + 22, "Needs the AMD tools or the board", size=F_TITLE, bold=True, color=MUTED)
     for k, (what, by) in enumerate([
-            ("post-HLS properties of the two IPs: GCT only from the checker's token, current replay, shadow isolation",
-             "paper: SVA with PDR/BMC on the generated RTL"),
+            ("the paper's post-HLS proofs (SVA with PDR/BMC) and place and route on the output of Vitis HLS and Vivado",
+             "hls/scripts/run_hls.tcl, hw/pl/build_overlay.sh"),
             ("the overlay on the board: equivalence with the model and the energy campaign",
              "hw/pl/build_overlay.sh, hw/ps/bringup.py, hw/measure/run_campaign.py")]):
         yy = y + 34 + k * 46
@@ -1123,10 +1144,10 @@ def fig_repo_map() -> SVG:
          "white"),
         ("accord/stats, measure", "McNemar, TOST, Clopper–Pearson,", "bootstrap; board-record reduction", "white"),
         ("contract/", "gen_contract.py: manifest → C++ header", "for every kernel", "con"),
-        ("hls/", "kernels and the two IP top levels in", "C++17, testbench, Vitis HLS script", "white"),
+        ("hls/", "kernels and two IP top levels, C++17; scripts", "for Vitis HLS and an open HLS tool", "white"),
         ("scripts/", "golden vectors, derived numbers,", "paper figures", "white"),
         ("ledger/", "values of the paper; records of campaigns,", "RTL runs and proofs; board runs (empty)", "white"),
-        ("hw/, slurm/", "block design, RTL shell with co-simulation,", "proofs, estimate; bring-up; training jobs", "white"),
+        ("hw/, slurm/", "RTL, generated Verilog, simulations, proofs,", "estimate; block design, bring-up; jobs", "white"),
         ("tests/, docs/, notebooks/", "pytest suites; method, hardware, simulation,", "verification, figures; the PS notebook", "white"),
     ]
     for k, (name, l1, l2, kind) in enumerate(items):
@@ -1292,10 +1313,10 @@ def fig_cosim_bench() -> SVG:
             "AXI4-Lite master at the pins, driven by the scenario or by the PS driver itself. Right the two IPs as "
             "timed models: every decision comes from the integer reference, every word is a handshake or a memory "
             "access at the pins, and the time between words is an assumption. Below, what a run is compared with, and "
-            "the three boards one PS driver runs on.")
+            "the four boards one PS driver runs on.")
     s.region(10, 10, 268, 372, "ps_bg", "PS (model)")
     s.region(288, 10, 384, 372, "note", "RTL, simulated", note="Icarus Verilog")
-    s.region(682, 10, 268, 372, "spec_bg", "The two IPs (timed models)")
+    s.region(682, 10, 268, 372, "spec_bg", "The IPs (timed models)")
     ps1 = s.box(24, 52, 240, 92, "DMA channels", [("base packets in, frame", SUB), ("packets to the producer, output", SUB),
                                                    ("packets back; TLAST ends one", SUB)], kind="ps", size=F_SMALL)
     ps2 = s.box(24, 158, 240, 70, "AXI4-Lite master", [("reads the probe; the control", SUB), ("registers of the IPs are models", SUB)],
@@ -1332,12 +1353,162 @@ def fig_cosim_bench() -> SVG:
     for k, (title, lines) in enumerate(cmp):
         s.box(24 + k * 229, 438, 215, 120, title, [(ln, SUB) for ln in lines], kind="white", size=F_SMALL)
     # one driver, three boards
-    s.region(10, 586, 940, 146, "ps_bg", "One PS driver (accord/driver.py), three boards")
-    boards = [("virtual board", ["accord.virtual: the software PL", "behind the PYNQ calls; no clock"], "white"),
-              ("simulated board", ["hw/sim SimBoard: the RTL shell with", "the timed models; cycles, probe"], "white"),
-              ("the overlay", ["accord.driver.from_overlay on the", "Ultra96-V2; not run in this repository"], "note")]
+    s.region(10, 586, 940, 146, "ps_bg", "One PS driver (accord/driver.py), four boards")
+    boards = [("virtual board", ["the software PL behind", "the PYNQ calls; no clock", "(accord.virtual)"], "white"),
+              ("this bench", ["the RTL shell with timed", "models of the two IPs", "(hw/sim SimBoard)"], "spec"),
+              ("the whole PL as RTL", ["both IPs as generated", "Verilog; their cycles", "(accord.rtl RtlBoard)"], "white"),
+              ("the overlay", ["a Zynq with the bitstream;", "not run in this repository", "(from_overlay)"], "note")]
     for k, (title, lines, kind) in enumerate(boards):
-        s.box(24 + k * 306, 628, 292, 90, title, [(ln, SUB) for ln in lines], kind=kind, size=F_SMALL, dash="5 4" if kind == "note" else None)
+        s.box(24 + k * 229, 626, 215, 94, title, [(ln, SUB) for ln in lines], kind=kind, size=F_SMALL, dash="5 4" if kind == "note" else None)
+    return s
+
+
+def _path_ledger() -> dict:
+    """The recorded runs of the complete path as RTL (hw/path/run.py --write), by contract."""
+    return json.loads((ROOT / "ledger" / "rtl_path.json").read_text(encoding="utf-8"))["contracts"]
+
+
+# ======================================================================================= the complete path as RTL
+def fig_complete_path() -> SVG:
+    _, _, synth = _rtl_ledgers()
+    T = _path_ledger()["test"]
+    st, blocks = T["smoke"]["stages"], synth["path"]["blocks"]
+    s = SVG(W, 742, "The whole programmable logic as one RTL module (hw/rtl/accord_path.v), as hw/path simulates it",
+            "Left the PS: the driver, two DMA send channels, one receive channel and an AXI4-Lite master. Right, inside one "
+            "module, the producer IP and the checker IP as the open HLS flow generates them, each behind its control "
+            "registers, and between them the shell with the base queues, the deadline timer, the evidence and witness "
+            "queues, the payload buffer and the probe. The boxes of the IPs carry the median cycles of their stages in "
+            "the recorded smoke run and the cells Yosys estimates.")
+    s.region(10, 10, 172, 520, "ps_bg", "PS")
+    s.region(194, 10, 756, 520, "note", "accord_path", note="hw/rtl, hw/gen · one clock, one reset")
+    mono = lambda size=12.0, **kw: dict(dict(size=size, mono=True), **kw)
+    axi = s.box(22, 48, 148, 42, "AXI4-Lite master", [], kind="ps", size=F_SMALL)
+    dma = s.box(22, 104, 148, 96, "DMA", [("base packets", SUB), ("", SUB), ("output packets", SUB)], kind="ps", size=F_SMALL)
+    fdma = s.box(22, 226, 148, 60, "DMA", [("frame packets", SUB)], kind="ps", size=F_SMALL)
+    s.box(22, 312, 148, 204, "accord/driver.py", [("start the IPs once,", SUB), ("send and receive", SUB), ("bursts, size them", SUB), ("from the probe,", SUB),
+                                                   ("read the counters;", SUB), ("unmodified, as on", SUB), ("a board", SUB)], kind="white", size=F_SMALL)
+    dec = s.box(206, 48, 732, 42, None, [("accord_axil_decoder · control port: 0x000 probe, 0x100 producer IP, 0x200 checker IP", SUB)], kind="ps", size=F_SMALL)
+    s.line([axi["r"], dec["l"]], color=ARROW["ps"], tail=True)
+    base = s.box(330, 104, 240, 42, "base_fifo", [], kind="base", size=F_SMALL)
+    outq = s.box(330, 158, 240, 42, "out_fifo", [], kind="base", size=F_SMALL)
+    tim = s.box(452, 214, 232, 42, "deadline_timer", [], kind="trust", size=F_SMALL)
+    evq = s.box(452, 288, 232, 42, "evidence_fifo", [], kind="spec", size=F_SMALL)
+    wiq = s.box(452, 342, 232, 42, "witness_fifo", [], kind="spec", size=F_SMALL)
+    pay = s.box(452, 396, 232, 56, "payload_buffer", [("port A writes, port B reads", dict(size=12.0, color=MUTED))], kind="spec", size=F_SMALL)
+    s.box(452, 474, 232, 42, "probe", [], kind="white", size=F_SMALL)
+
+    def ip(x, y, w, h, kind, name, core, rows, cells):
+        s.region(x, y, w, h, kind + "_bg", name)
+        s.box(x + 12, y + 36, w - 24, 30, None, [("accord_ip_regs", mono())], kind="white", size=F_SMALL)
+        s.box(x + 12, y + 76, w - 24, h - 88, None, [], kind=kind)
+        s.text(x + w / 2, y + 96, core, size=12.5, anchor="middle", mono=True, bold=True)
+        s.text(x + w / 2, y + 113, "generated Verilog; cycles:", size=12, anchor="middle", color=MUTED)
+        for k, (what, n) in enumerate(rows):
+            yy = y + 137 + k * 19.5
+            s.text(x + 22, yy, what, size=12.5, color=INK, within=(x + 12, x + w - 12))
+            s.text(x + w - 22, yy, n, size=12.5, anchor="end", color=INK)
+        c = blocks[cells]
+        ram = c["bram36"] + c["bram18"] / 2
+        s.text(x + w / 2, y + h - 38, f"{c['lut']:,} LUT · {c['ff']:,} FF", size=12, anchor="middle", color=MUTED, mono=True)
+        s.text(x + w / 2, y + h - 21, f"{c['dsp']} DSP · {ram:g} RAMB36", size=12, anchor="middle", color=MUTED, mono=True)
+    med = lambda k: f"{st[k]['median']:,.0f}"
+    per = st["per record"]
+    ip(206, 214, 232, 304, "spec", "producer IP", "accord_producer_hls",
+       [("frame packet", med("frame packet")), ("integer trunk", med("trunk")), ("payload rows", med("payload rows")), ("evidence packet", med("evidence")),
+        ("a destination", f"{per['min']:,}–{per['max']:,}")], "producer")
+    ip(698, 104, 240, 414, "trust", "checker IP", "accord_checker_hls",
+       [("a frame that exits", f"{T['smoke']['exit_frames'][0]:,}"), ("after the end record", med("after the end record")),
+        ("past the deadline", f"≤ {T['deadline']['longest_reaction']:,}")], "checker")
+    # streams
+    s.line([(170, base["cy"]), base["l"]], color=ARROW["base"])
+    s.line([base["r"], (698, base["cy"])], color=ARROW["base"])
+    s.line([(698, outq["cy"]), outq["r"]], color=ARROW["trust"])
+    s.line([outq["l"], (170, outq["cy"])], color=ARROW["trust"])
+    s.line([(170, 256), (206, 256)], color=ARROW["ps"])
+    s.line([(684, tim["cy"]), (698, tim["cy"])], color=ARROW["trust"])
+    s.line([(452, tim["cy"]), (438, tim["cy"])], color=ARROW["trust"], dash="4 3")
+    for b, back in ((evq, ARROW["spec"]), (wiq, ARROW["spec"]), (pay, ARROW["trust"])):
+        s.line([(438, b["cy"]), b["l"]], color=ARROW["spec"])
+        s.line([b["r"], (698, b["cy"])], color=back, sw=1.8 if b is pay else 1.4)
+    s.label(568, 276, "expired →   ← retired", color=ARROW["trust"], size=12)
+    # how it runs, and what came out
+    s.region(10, 544, 462, 188, "ps_bg", "How it runs")
+    s.box(24, 582, 434, 138, None,
+          [("Verilator turns the Verilog into a library; hw/path/model.cpp", SUB), ("plays the DMA channels and the AXI4-Lite master at the pins.", SUB),
+           ("accord/rtl.py puts the calls of a PYNQ board on top of it:", SUB), ("", dict(size=5)),
+           ("drv = RtlBoard().driver(); drv.start()", mono(12.5)), ("results = drv.infer(zB, H)", mono(12.5)), ('drv.probe()["last_age"]   # cycles', mono(12.5))],
+          kind="white", align="left", size=F_SMALL)
+    s.region(484, 544, 466, 188, "trust_bg", "What came out")
+    hos, d, o = T["hostile"], T["deadline"], T["overload"]
+    s.box(498, 582, 438, 138, None,
+          [(f"{T['smoke']['frames'] + T['smoke']['then_in_bursts']} frames through the driver: every output word, flag and", SUB), ("counter is the one of the integer reference", SUB),
+           (f"{hos['frames']} frames from a producer that lies in {len(hos['attacks']) - 1} ways: the RTL and", SUB), ("the reference answer alike, word for word", SUB),
+           (f"{d['deadlines_tried']:,} deadlines in every phase of the service, and a burst", SUB), (f"that is too long: the last frame leaves after {o['largest_age']:,} cycles", SUB),
+           (f"of {o['t_max']:,}", SUB)], kind="white", align="left", size=F_SMALL)
+    return s
+
+
+# ======================================================================================= the open HLS flow
+def fig_open_flow() -> SVG:
+    man = json.loads((ROOT / "hw" / "gen" / "manifest.json").read_text(encoding="utf-8"))
+    n_v = len(man["files"])
+    s = SVG(W, 640, "From one C++ source to RTL, with the vendor's HLS tool or with an open one",
+            "The contract manifest gives a C++ header. The two IP top levels and their kernels are C++17. Two ways lead "
+            "from there to Verilog: Vitis HLS, which was not available here, and Bambu, an open-source HLS tool, "
+            "whose output is corrected and checked by hls/bambu/build.py and committed under hw/gen. Both ways end in IPs "
+            "with the same pins and the same register layout. The generated Verilog is simulated with Verilator, "
+            "mapped to cells with Yosys, and can be built into an overlay with Vivado alone.")
+    s.region(10, 10, 940, 112, "con_bg", "One source")
+    man_b = s.box(24, 48, 210, 60, "contract manifest", [("tables, formats, T_max", SUB)], kind="con", size=F_SMALL)
+    hdr = s.box(264, 48, 250, 60, "accord_contract.h", [("generated: tables, word lengths", SUB)], kind="con", size=F_SMALL)
+    src = s.box(544, 48, 392, 60, "hls/src, hls/include", [("two top levels and their kernels, C++17", SUB)], kind="white", size=F_SMALL)
+    s.line([man_b["r"], hdr["l"]], color=ARROW["con"])
+    s.line([hdr["r"], src["l"]], color=ARROW["con"])
+    # two ways
+    vit = s.box(24, 158, 270, 112, "Vitis HLS", [("hls/scripts/run_hls.tcl", MOD), ("the paper's tool", SUB), ("run under a recording stand-in only", SUB)],
+                kind="note", size=F_SMALL, dash="6 4")
+    s.region(314, 150, 636, 262, "trust_bg", "Bambu, an open-source HLS tool", note="hls/bambu/build.py", title_right=True)
+    bam = s.box(328, 188, 292, 82, "C++ → Verilog", [("5 ns target; interfaces read from", SUB), (f"the directives of hls/bambu/*.cpp", SUB)], kind="white", size=F_SMALL)
+    fix = s.box(644, 188, 292, 82, "corrected", [("one line of the tool per stream that is", SUB), ("read without blocking (it loses a word)", SUB)], kind="white", size=F_SMALL)
+    chk = s.box(328, 288, 292, 110, "checked", [("no access to a bus nobody connects,", SUB), ("the number of corrected places, the", SUB),
+                                                 ("modules and memories each IP brings;", SUB), ("same names in every run", SUB)], kind="white", size=F_SMALL)
+    gen = s.box(644, 288, 292, 110, "hw/gen", [(f"{n_v} files: two IPs, their memories, the", SUB), ("tool's library; a manifest with the", SUB),
+                                                ("digests of the sources and options, so a", SUB), ("test notices when they no longer fit", SUB)], kind="trust", size=F_SMALL)
+    s.line([(690, 108), (690, 134), (474, 134), (474, 188)], color=ARROW["ink"])
+    s.line([(690, 134), (159, 134), (159, 158)], color=ARROW["muted"], dash="5 4")
+    s.line([bam["r"], fix["l"]], color=ARROW["trust"])
+    s.line([fix["b"], (790, 279), (474, 279), chk["t"]], color=ARROW["trust"])
+    s.line([chk["r"], gen["l"]], color=ARROW["trust"])
+    same = s.box(24, 288, 270, 110, "same pins, same registers", [("AXI4-Stream, block-memory ports,", SUB), ("AXI4-Lite in the layout of Vitis HLS", SUB),
+                                                                   ("(hw/rtl/accord_*_ip.v): the block", SUB), ("design and the driver see no change", SUB)],
+                 kind="white", size=F_SMALL)
+    s.line([vit["b"], same["t"]], color=ARROW["muted"], dash="5 4")
+    # what uses it
+    s.region(10, 426, 940, 158, "ps_bg", "What the Verilog goes into")
+    uses = [("simulated", ["hw/path, Verilator: the whole path", "cycle by cycle under the PS driver"], "white"),
+            ("mapped to cells", ["hw/synth --path, Yosys: 40 % of the", "LUTs of the ZU3EG (an estimate)"], "white"),
+            ("checked again", ["regenerated and compared file by file", "(test_open_hls.py, with the tool)"], "white"),
+            ("an overlay", ["build_overlay.sh --open-hls: Vivado", "alone, no Vitis HLS; not run here"], "note")]
+    from math import floor
+    b = _rtl_ledgers()[2]["path"]
+    lut = 100 * (b["blocks"]["producer"]["lut"] + b["blocks"]["checker"]["lut"] + _rtl_ledgers()[2]["total"]["lut"]) / b["device"]["lut"]
+    uses[1][1][0] = f"hw/synth --path, Yosys: {floor(lut + 0.5)} % of the"
+    for k, (title, lines, kind) in enumerate(uses):
+        bx = s.box(24 + k * 229, 464, 215, 106, title, [], kind=kind, size=F_SMALL, dash="6 4" if kind == "note" else None, valign="top", pad=14)
+        words = " ".join(lines).split(" ")
+        row, rows = "", []
+        for wd in words:
+            if text_width(row + " " + wd, 12.5) > 190:
+                rows.append(row)
+                row = wd
+            else:
+                row = (row + " " + wd).strip()
+        rows.append(row)
+        for r, t in enumerate(rows):
+            s.text(bx["cx"], 507 + r * 17, t, size=12.5, anchor="middle", color=MUTED, within=(bx["x"], bx["x"] + 215))
+    s.line([gen["b"], (790, 426)], color=ARROW["trust"])
+    s.box(10, 594, 940, 38, None, [(f"{man['tool']}, contract {man['contract']}. Cycles are a property of this schedule; no place and route has confirmed the clock.", SUB)],
+          kind="note", align="left", size=F_SMALL)
     return s
 
 
@@ -1481,19 +1652,19 @@ def fig_toolflow() -> SVG:
          ["accord/export/to_qonnx.py", "accord/export/finn_build.py", "slurm/export.sbatch"],
          ["QONNX graph export checked", "for integer tables and", "quantizer annotations"]),
         ("HLS IPs", ["producer and checker", "(paper: 2 IPs)"], "spec",
-         ["hls/src/accord_*_top.cpp", "hls/scripts/run_hls.tcl", "hls/Makefile"],
-         ["C simulation: kernels against", "golden vectors; the two IPs", "stream to stream; ap_int widths"]),
+         ["hls/src/accord_*_top.cpp", "hls/scripts/run_hls.tcl", "hls/bambu/build.py"],
+         ["C simulation; both IPs built by", "an open HLS tool and run as", "Verilog, word for word"]),
         ("RTL proofs", [f"{R['reference'][0]}/{R['reference'][1]} (reference),",
                         f"{R['optimized'][0]}/{R['optimized'][1]} (optimized)"], "trust",
          ["accord/theory.py", "tests/test_checker.py", "hw/formal/run.py"],
          ["theorems checked on the model;", "the RTL between the two IPs", "proved, its layers read out"]),
         ("Place & route", [f"{O['reference']}/{O['optimized']} runs,", "WNS +0.62/+0.85 ns"], "base",
          ["hw/pl/accord_overlay.tcl", "hw/pl/build_overlay.sh", "hw/rtl/accord_pl_shell.v"],
-         ["block design read back from the", "script; its RTL co-simulated", "and estimated with open tools"]),
+         ["block design read back from the", "script; the whole path mapped", "to cells with Yosys"]),
         ("Board campaigns", [f"{T['boards']['reference']}/{T['boards']['optimized']} boards,",
                              f"{T['bursts']['reference']}/{T['bursts']['optimized']} bursts"], "ps",
          ["hw/ps/bringup.py", "hw/measure/run_campaign.py", "accord/measure/, accord/stats/"],
-         ["driver and bring-up on a virtual", "board, the driver on the RTL in", "simulation; the reduction"]),
+         ["the same driver on a virtual", "board and on the whole path as", "RTL; bring-up; the reduction"]),
     ]
     y = 46
     for i, (title, sub, kind, entry, how) in enumerate(rows):
@@ -1536,6 +1707,8 @@ FIGURES = {
     "pl_shell": fig_pl_shell,
     "layer_cones": fig_layer_cones,
     "cosim_bench": fig_cosim_bench,
+    "complete_path": fig_complete_path,
+    "open_flow": fig_open_flow,
 }
 
 

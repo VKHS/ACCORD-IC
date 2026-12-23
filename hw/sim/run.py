@@ -44,7 +44,7 @@ CONTRACTS = {"test": hls_test_contract, "stress": hls_stress_contract}
 BUILDS = {"shell": ("test", {}, SCENARIOS, ""), "shell_no_guard": ("test", {"T_GUARD": 0}, ["guard"], "_no_guard"),
           "shell_second": ("stress", {}, ["smoke", "jitter"], "_second")}
 RUNS = [case + suffix for _, _, cases, suffix in BUILDS.values() for case in cases]
-FIGURES = ("smoke", "backpressure", "deadline", "guard", "guard_no_guard", "overload", "overload_no_skip", "paced")
+FIGURES = ("smoke", "backpressure", "deadline", "overload", "overload_no_skip", "paced")
 LEDGER = ROOT / "ledger" / "rtl_cosim.json"
 DATA = ROOT / "docs" / "figures" / "data"
 BULK = ("trace", "events")                              # kept out of the ledger; written as CSV for the figures
@@ -94,7 +94,7 @@ def run_build(name: str, contract: str, override: dict, cases: list[str], build:
 
 def headline(name: str, r: dict) -> str:
     if name == "guard":
-        return (f"T_GUARD {r['t_guard']}: last look at {r['last_look'][1]}, replay+Commit+output {r['tail_cycles']} cycles, "
+        return (f"T_GUARD {r['t_guard']}: last look at {r['last_look'][1]}, then the output packet, {r['tail_cycles']} cycles; "
                 f"retired {r['retired_after_t_max'][1]:+d} cycles relative to T_max, {r['outcomes'][1]}")
     o = r.get("outcomes")
     mix = ", ".join(f"{v} {k}" for k, v in o.items() if v) if isinstance(o, dict) else ", ".join(o)

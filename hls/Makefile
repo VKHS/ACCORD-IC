@@ -71,13 +71,15 @@ campaign-$(1): $(BUILD)/campaign_$(1)
 endef
 $(foreach k,$(KINDS),$(eval $(call KIND_RULES,$(k))))
 
-# One deployed contract, given as a manifest file.
+# One deployed contract, given as a manifest file. What is built for it carries the digest of the file in its name, so
+# that another manifest never meets what was built for this one.
 ifdef MANIFEST
 MAN_ABS := $(abspath $(MANIFEST))
-$(BUILD)/include_manifest/accord_contract.h: $(GEN) $(MAN_ABS)
+MAN_KEY := manifest_$(shell $(PYTHON) -c "import hashlib, sys; print(hashlib.sha256(open(sys.argv[1], 'rb').read()).hexdigest()[:12])" $(MAN_ABS))
+$(BUILD)/include_$(MAN_KEY)/accord_contract.h: $(GEN) $(MAN_ABS)
 	$(PYTHON) $(GEN) --manifest $(MAN_ABS) --out $@
-$(BUILD)/golden_manifest.txt: $(BUILD)/include_manifest/accord_contract.h $(ROOT)/scripts/make_golden.py $(MAN_ABS) $(wildcard $(ROOT)/accord/*.py)
-	$(PYTHON) $(ROOT)/scripts/make_golden.py --contract $(MAN_ABS) --out $@ --seed $(SEED) --scale $(SCALE) --stats $(BUILD)/golden_manifest_stats.json > /dev/null
+$(BUILD)/golden_$(MAN_KEY).txt: $(BUILD)/include_$(MAN_KEY)/accord_contract.h $(ROOT)/scripts/make_golden.py $(wildcard $(ROOT)/accord/*.py)
+	$(PYTHON) $(ROOT)/scripts/make_golden.py --contract $(MAN_ABS) --out $@ --seed $(SEED) --scale $(SCALE) --stats $(BUILD)/golden_$(MAN_KEY)_stats.json > /dev/null
 CHECK ?= none
 CHECK_FLAGS_none  :=
 CHECK_FLAGS_range := -DACCORD_RANGE_CHECK
@@ -85,11 +87,11 @@ CHECK_FLAGS_apint := -DACCORD_AP_INT -Wno-unused-parameter -Wno-deprecated-decla
 ifeq ($(filter $(CHECK),none range apint),)
 $(error CHECK must be range or apint)
 endif
-$(BUILD)/tb_accord_manifest_$(CHECK): $(BUILD)/include_manifest/accord_contract.h $(HDRS) $(SRCS) $(TB)
-	$(CXX) $(CXXFLAGS) $(CHECK_FLAGS_$(CHECK)) -I$(HLS)/include $(SIMINC) -I$(BUILD)/include_manifest $(SRCS) $(TB) -o $@
+$(BUILD)/tb_accord_$(MAN_KEY)_$(CHECK): $(BUILD)/include_$(MAN_KEY)/accord_contract.h $(HDRS) $(SRCS) $(TB)
+	$(CXX) $(CXXFLAGS) $(CHECK_FLAGS_$(CHECK)) -DACCORD_ANY_CONTRACT -I$(HLS)/include $(SIMINC) -I$(BUILD)/include_$(MAN_KEY) $(SRCS) $(TB) -o $@
 .PHONY: csim-manifest
-csim-manifest: $(BUILD)/tb_accord_manifest_$(CHECK) $(BUILD)/golden_manifest.txt
-	$(BUILD)/tb_accord_manifest_$(CHECK) $(BUILD)/golden_manifest.txt
+csim-manifest: $(BUILD)/tb_accord_$(MAN_KEY)_$(CHECK) $(BUILD)/golden_$(MAN_KEY).txt
+	$(BUILD)/tb_accord_$(MAN_KEY)_$(CHECK) $(BUILD)/golden_$(MAN_KEY).txt
 else
 .PHONY: csim-manifest
 csim-manifest:
@@ -105,6 +107,6 @@ campaign-bin: $(foreach k,$(KINDS),$(BUILD)/campaign_$(k))
 golden: $(foreach k,$(KINDS),$(BUILD)/golden_$(k).txt)
 contract: $(foreach k,$(KINDS),$(BUILD)/include_$(k)/accord_contract.h)
 clean:
-	rm -rf $(foreach k,$(KINDS) manifest,$(BUILD)/tb_accord_$(k) $(BUILD)/golden_$(k).txt $(BUILD)/golden_$(k)_stats.json $(BUILD)/include_$(k)) \
+	rm -rf $(foreach k,$(KINDS),$(BUILD)/tb_accord_$(k) $(BUILD)/golden_$(k).txt $(BUILD)/golden_$(k)_stats.json $(BUILD)/include_$(k)) \
 	    $(foreach k,$(KINDS),$(BUILD)/tb_accord_range_$(k) $(BUILD)/tb_accord_apint_$(k) $(BUILD)/campaign_$(k)) \
-	    $(BUILD)/tb_accord_manifest_none $(BUILD)/tb_accord_manifest_range $(BUILD)/tb_accord_manifest_apint
+	    $(wildcard $(BUILD)/tb_accord_manifest_*) $(wildcard $(BUILD)/golden_manifest_*) $(wildcard $(BUILD)/include_manifest_*)

@@ -131,6 +131,8 @@ def test_a_board_whose_deadline_passes_among_the_records_shows_no_difference():
             if ask[0] == "poll":
                 answer = (True, None, None) if checked == 3 else (
                     False, pl.evidence.popleft() if ask[1] and pl.evidence else None, pl.witness.popleft() if ask[2] and pl.witness else None)
+            elif ask[0] == "row":
+                answer = pl.payload.read_row(ask[1], ask[2])
             else:
                 checked += ask[0] == "checked"
                 answer = None

@@ -1,0 +1,23 @@
+# accord_ip_regs: AXI4-Lite responses; every call of the IP was asked for, and none is asked for twice; one register
+# byte and one counter keep what was written last. The covers reach a single call, two calls with one write, and
+# the control register reading restart, idle and done.
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 16
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal accord_ip_regs.v
+prep -top accord_ip_regs
+memory_map
+
+[files]
+../rtl/accord_ip_regs.v

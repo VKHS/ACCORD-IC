@@ -7,6 +7,12 @@ turns that into a plain dict (JSON-serialisable), ``RegMap`` drives an MMIO obje
 ``read(offset)`` and ``write(offset, value)``, such as ``pynq.MMIO``) through it.
 
     python -m accord.regmap xaccord_checker_top_hw.h > regmaps/checker.json
+
+The IPs of the open HLS flow have a fixed layout (hw/rtl/accord_ip_regs.v), the one ``accord.virtual.REGMAP`` holds:
+
+    python -m accord.regmap --open-hls checker > regmaps/checker.json
+
+hw/pl/build_overlay.sh does this for either flow.
 """
 from __future__ import annotations
 
@@ -128,11 +134,16 @@ class RegMap:
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    if len(argv) != 1:
+    if len(argv) == 2 and argv[0] == "--open-hls" and argv[1] in ("producer", "checker"):
+        from .virtual import REGMAP
+        m = REGMAP[argv[1]]
+    elif len(argv) == 1 and not argv[0].startswith("-"):
+        with open(argv[0], encoding="utf-8") as f:
+            m = parse_hw_header(f.read())
+    else:
         print(__doc__, file=sys.stderr)
         return 2
-    text = open(argv[0], encoding="utf-8").read()
-    print(json.dumps(parse_hw_header(text), indent=1, sort_keys=True))
+    print(json.dumps(m, indent=1, sort_keys=True))
     return 0
 
 

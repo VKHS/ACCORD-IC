@@ -22,10 +22,14 @@
 // have ID_BITS bits (12 in the paper) and are not reused within NONREUSE frames (4 in the paper); the
 // header also carries the 16-bit replay epoch.
 #pragma once
+#include "accord_hls.h"
 #include "accord_types.h"
 #include "accord_witness.h"
 
-#if defined(__SYNTHESIS__) || defined(ACCORD_VITIS_HEADERS)
+#if defined(__BAMBU__)
+#include <ap_int.h>
+#include <hls_stream.h>
+#elif defined(__SYNTHESIS__) || defined(ACCORD_VITIS_HEADERS)
 #include <ap_axi_sdata.h>
 #include <hls_stream.h>
 #else
@@ -34,7 +38,12 @@
 
 namespace accord {
 
-#if defined(__SYNTHESIS__) || defined(ACCORD_VITIS_HEADERS)
+#if defined(__BAMBU__)
+typedef ap_uint<33> axis_t;          // TLAST above the 32 data bits; the RTL wrapper splits them
+inline u32 axis_word(const axis_t& x) { return static_cast<u32>(x.to_uint64()); }
+inline bool axis_last(const axis_t& x) { return (x.to_uint64() >> 32) != 0; }
+inline axis_t axis_make(u32 data, bool last) { return axis_t(static_cast<u64>(data) | (static_cast<u64>(last ? 1 : 0) << 32)); }
+#elif defined(__SYNTHESIS__) || defined(ACCORD_VITIS_HEADERS)
 typedef ap_axiu<32, 0, 0, 0> axis_t;
 inline u32 axis_word(const axis_t& x) { return x.data.to_uint(); }
 inline bool axis_last(const axis_t& x) { return x.last != 0; }
@@ -59,7 +68,7 @@ inline axis_t axis_make(u32 data, bool last) {
 typedef hls::stream<axis_t> axis_stream;
 
 static_assert(D % 4 == 0 && DC % 4 == 0 && DS % 2 == 0, "lattice, payload and word packing need these multiples");
-static_assert(H_BITS == 8 && PAY_BITS == 8 && BR <= 16, "lattice entries and payloads travel as bytes, score words in 16-bit fields");
+static_assert(LANES == 4 && H_BITS == 8 && PAY_BITS == 8 && BR <= 16, "lattice entries and payloads travel as bytes, score words in 16-bit fields");
 // queue envelope of Fig. 1: the records of one frame fit the witness queue
 static_assert(N + 1 <= Q_WITNESS, "one witness record per destination and the end record fit the witness queue");
 static_assert(ID_BITS + 16 <= 28 && N <= 256 && NCAND <= 255 && DB <= 5, "header and witness field widths");
@@ -93,7 +102,6 @@ inline int head_kind(u32 w) { return static_cast<int>(w >> 28); }
 // true iff the header names this frame: same frame ID and same epoch
 inline bool head_is(u32 w, i64 id, i64 epoch) { return ((w ^ head_word(id, epoch, 0)) & 0x0FFFFFFFu) == 0; }
 inline i32 sext(u32 v, int bits) { return static_cast<i32>(v << (32 - bits)) >> (32 - bits); }
-inline u32 field16(const word_t& v) { return static_cast<u32>(static_cast<i32>(v)) & 0xFFFFu; }
 
 // ---------------------------------------------------------------------------------------- base
 inline void write_base(axis_stream& s, i64 id, i64 epoch, const i64 zB[NCLS], bool last = true) {
@@ -108,25 +116,29 @@ inline void read_base(axis_stream& s, i64& id, i64& epoch, i64 zB[NCLS]) {
 }
 
 // ---------------------------------------------------------------------------------------- lattice
-inline void write_lattice(axis_stream& s, const lat_t H[N][D]) {
+inline void write_lattice(axis_stream& s, const u64 H[N][LAT_WORDS]) {
     for (int i = 0; i < N; ++i)
-        for (int d = 0; d < D; d += 4) {
-            u32 w = 0;
-            for (int b = 0; b < 4; ++b) w |= (static_cast<u32>(static_cast<i32>(H[i][d + b])) & 0xFFu) << (8 * b);
-            s.write(axis_make(w, i == N - 1 && d == D - 4));
-        }
+        for (int d = 0; d < 2 * LAT_WORDS; ++d) s.write(axis_make(half(H[i][d / 2], d % 2), i == N - 1 && d == 2 * LAT_WORDS - 1));
 }
-inline void read_lattice(axis_stream& s, lat_t H[N][D]) {
-    for (int i = 0; i < N; ++i)
-        for (int d = 0; d < D; d += 4) {
-            const u32 w = axis_word(s.read());
-            for (int b = 0; b < 4; ++b) H[i][d + b] = sext((w >> (8 * b)) & 0xFFu, 8);
-        }
+inline void read_lattice(axis_stream& s, u64 H[N][LAT_WORDS]) {
+    int i = 0, d = 0;
+    u32 first = 0;
+words:
+    for (int n = 0; n < LATTICE_WORDS; ++n) {
+        ACCORD_PIPELINE
+        const u32 w = axis_word(s.read());
+        const bool second = n % 2 == 1;
+        H[i][d] = second ? (static_cast<u64>(w) << 32) | first : static_cast<u64>(w);      // the second store completes the word
+        first = w;
+        const bool row = second && d == LAT_WORDS - 1;
+        d = row ? 0 : (second ? d + 1 : d);
+        i = row ? i + 1 : i;
+    }
 }
 
 // ---------------------------------------------------------------------------------------- frame packet
 // The producer's packet: the base packet without its TLAST, then the lattice.
-inline void write_frame(axis_stream& s, i64 id, i64 epoch, const i64 zB[NCLS], const lat_t H[N][D]) {
+inline void write_frame(axis_stream& s, i64 id, i64 epoch, const i64 zB[NCLS], const u64 H[N][LAT_WORDS]) {
     write_base(s, id, epoch, zB, false);
     write_lattice(s, H);
 }
@@ -139,17 +151,18 @@ inline int payload_at(i64 id, int j) {
 }
 // One row: the DC payload bytes; CRC-16 and owner; row epoch and frame ID (the replay tags).
 inline void pack_payload_row(const Evidence& ev, int j, u32 out[PROW_WORDS]) {
-    for (int n = 0; n < DC / 4; ++n) {
-        u32 w = 0;
-        for (int b = 0; b < 4; ++b) w |= (static_cast<u32>(static_cast<i32>(ev.P[j][4 * n + b])) & 0xFFu) << (8 * b);
-        out[n] = w;
+    for (int n = 0; n < DC / LANES; ++n) {
+        ACCORD_PIPELINE
+        out[n] = ev.P[j][n];
     }
     out[DC / 4] = (static_cast<u32>(ev.row_crc[j]) & 0xFFFFu) | ((static_cast<u32>(ev.row_id[j]) & 0xFFFu) << 16);
     out[DC / 4 + 1] = (static_cast<u32>(ev.row_epoch[j]) & 0xFFFFu) | ((static_cast<u32>(ev.row_frame[j]) & 0xFFFu) << 16);
 }
 inline void unpack_payload_row(const u32 in[PROW_WORDS], Evidence& ev, int j) {
-    for (int n = 0; n < DC / 4; ++n)
-        for (int b = 0; b < 4; ++b) ev.P[j][4 * n + b] = sext((in[n] >> (8 * b)) & 0xFFu, 8);
+    for (int n = 0; n < DC / LANES; ++n) {
+        ACCORD_PIPELINE
+        ev.P[j][n] = in[n];
+    }
     ev.row_crc[j] = static_cast<i32>(in[DC / 4] & 0xFFFFu);
     ev.row_id[j] = static_cast<i32>((in[DC / 4] >> 16) & 0xFFFu);
     ev.row_epoch[j] = static_cast<i32>(in[DC / 4 + 1] & 0xFFFFu);
@@ -161,23 +174,40 @@ inline void write_payload(u32 payload[PAYLOAD_WORDS], const Evidence& ev, i64 id
     for (int j = 0; j < N; ++j) {
         u32 row[PROW_WORDS];
         pack_payload_row(ev, j, row);
-        for (int w = 0; w < PROW_WORDS; ++w) payload[payload_at(id, j) + w] = row[w];
+        const int at = payload_at(id, j);
+    words:
+        for (int w = 0; w < PROW_WORDS; ++w) {
+            ACCORD_PIPELINE
+            payload[at + w] = row[w];
+        }
     }
 }
 // Row j of the frame with this ID out of the payload buffer (the guarded read port).
 inline void read_payload_row(const u32 payload[PAYLOAD_WORDS], i64 id, int j, Evidence& ev) {
     u32 row[PROW_WORDS];
-    for (int w = 0; w < PROW_WORDS; ++w) row[w] = payload[payload_at(id, j) + w];
+    const int at = payload_at(id, j);
+words:
+    for (int w = 0; w < PROW_WORDS; ++w) {
+        ACCORD_PIPELINE
+        row[w] = payload[at + w];
+    }
     unpack_payload_row(row, ev, j);
 }
 
 // ---------------------------------------------------------------------------------------- evidence packet
-inline void pack_evidence(const Evidence& ev, u32 out[EVID_WORDS]) {
-    out[0] = head_word(ev.frame, ev.epoch, 0);
-    int n = 1;
-    for (int i = 0; i < N; ++i) {
-        for (int c = 0; c < DS; c += 2) out[n++] = field16(ev.q[i][c]) | (field16(ev.q[i][c + 1]) << 16);
-        for (int c = 0; c < DS; c += 2) out[n++] = field16(ev.k[i][c]) | (field16(ev.k[i][c + 1]) << 16);
+// Header, then token by token the words of q and the words of k.
+inline void write_evidence(axis_stream& s, i64 id, i64 epoch, const Scores& sc) {
+    s.write(axis_make(head_word(id, epoch, 0), false));
+    int i = 0, part = QUERY, w = 0;
+words:
+    for (int n = 0; n < N * DS; ++n) {
+        ACCORD_PIPELINE
+        const u64 x = sc.w[part][i][w / 2];
+        s.write(axis_make(half(x, w % 2), n == N * DS - 1));
+        const bool last = w == DS / 2 - 1;
+        w = last ? 0 : w + 1;
+        i += (last && part == KEY) ? 1 : 0;
+        part = last ? 1 - part : part;
     }
 }
 // The score words of an evidence packet. Returns false when a field holds a value outside the q10 format:
@@ -186,20 +216,18 @@ inline bool unpack_evidence(const u32 in[EVID_WORDS], Evidence& ev) {
     ev.frame = head_id(in[0]);
     ev.epoch = head_epoch(in[0]);
     bool ok = true;
-    int n = 1;
+tokens:
     for (int i = 0; i < N; ++i) {
-        for (int c = 0; c < DS; ++c) {
-            const i32 v = sext((in[n + c / 2] >> (16 * (c % 2))) & 0xFFFFu, 16);
-            ok = ok && in_format(v, BR);
-            ev.q[i][c] = v;
+    pairs:
+        for (int c = 0; c < DS; c += 2) {                   // a word of q and a word of k per cycle
+            ACCORD_PIPELINE
+            const u32 wq = in[1 + i * DS + c / 2], wk = in[1 + i * DS + DS / 2 + c / 2];
+            const i32 q0 = sext(wq & 0xFFFFu, 16), q1 = sext(wq >> 16, 16);
+            const i32 k0 = sext(wk & 0xFFFFu, 16), k1 = sext(wk >> 16, 16);
+            if (!(in_format(q0, BR) && in_format(q1, BR) && in_format(k0, BR) && in_format(k1, BR))) ok = false;
+            ev.q[i][c] = q0; ev.q[i][c + 1] = q1;
+            ev.k[i][c] = k0; ev.k[i][c + 1] = k1;
         }
-        n += DS / 2;
-        for (int c = 0; c < DS; ++c) {
-            const i32 v = sext((in[n + c / 2] >> (16 * (c % 2))) & 0xFFFFu, 16);
-            ok = ok && in_format(v, BR);
-            ev.k[i][c] = v;
-        }
-        n += DS / 2;
     }
     return ok;
 }

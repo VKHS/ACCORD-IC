@@ -12,17 +12,24 @@ told about it so that its queues stay in step with the board's. Counters that de
 (records checked, packets dropped, the work of the producer) are then compared as bounds.
 
 The frames file holds ``H`` (frames, N, D) and ``zB`` (frames, classes), the ``calib.npz`` format of
-``python -m accord.train.cli export``. The register maps are parsed from the headers Vitis HLS generates
-(``python -m accord.regmap xaccord_producer_hw.h > regmaps/producer.json``, likewise for the checker).
+``python -m accord.train.cli export``; ``--synthetic N`` takes seeded frames instead. The bitstream, the contract and the
+register maps of the two IPs are the files hw/pl/build_overlay.sh collects in ``board/``:
 
-    python hw/ps/bringup.py --bit accord.bit --contract contract.json --regmaps regmaps/ \
+    python hw/ps/bringup.py --bit board/accord.bit --contract board/contract.json --regmaps board/regmaps \
         --frames calib.npz --n 1000 --out bringup.json
 
-Without a board the same script runs on the virtual board (accord.virtual), which answers the driver's calls
-with the software PL. That rehearses the session, the file formats and the report; it compares the model with
-itself and therefore proves nothing about hardware:
+Without a board the same script runs on the Verilog of the whole programmable logic (accord.rtl: the shell and
+both IPs as the open HLS flow generates them, simulated with Verilator). There the comparison means something:
+
+    python hw/ps/bringup.py --rtl --test-contract --synthetic 24
+
+or on the virtual board (accord.virtual), which answers the driver's calls with the software PL. That rehearses
+the session, the file formats and the report in a moment; it compares the model with itself:
 
     python hw/ps/bringup.py --virtual --test-contract --synthetic 200
+
+With a probe to read, the first frames are served one at a time (--alone) and the bursts are then sized from the
+slowest of them (AccordDriver.pace), so that no frame waits for its turn until its deadline has passed.
 
 The report also carries the probe of the shell when the PS can reach it: frames retired, how often the
 deadline expired, the slowest frame in cycles with the histogram of all frames, words through the two ports
@@ -68,10 +75,11 @@ def compare_counters(board: dict, model: dict, late: int = 0) -> list[str]:
 
     ``late`` is the number of frames the board retired at their deadline. The model serves such a frame with the
     deadline expired from the start and has its producer compute it. The board may have checked some of its
-    records before the deadline passed, or may have skipped it (the producer's counter ``skipped``: the frame had
-    left the gate before the producer came to it). With late frames, what depends on when is compared as a
-    bound: the board checked no fewer records and dropped no more packets than the model, and its producer did
-    no more work. Everything else must be equal, and without late frames everything must be."""
+    records, and read rows granted for them, before the deadline passed, or may have skipped it (the producer's
+    counter ``skipped``: the frame had left the gate before the producer came to it). With late frames, what depends
+    on when is compared as a bound: the board checked no fewer records, read no fewer rows and dropped no more
+    packets than the model, and its producer did no more work. Everything else must be equal, and without late
+    frames everything must be."""
     diffs = []
     skipped = board["producer"]["skipped"]
     if skipped > late:
@@ -88,7 +96,8 @@ def compare_counters(board: dict, model: dict, late: int = 0) -> list[str]:
         if k != "skipped":
             compare("producer", k, board["producer"][k], v, "equal" if not skipped or k in ("frames", "exit") else "at most")
     for k, v in model["checker"].items():
-        rule = "equal" if not late else {"dropped": "at most", "grants": "at least", "rescues": "at least", "reasons": "at least"}.get(k, "equal")
+        rule = "equal" if not late else {"dropped": "at most", "grants": "at least", "rescues": "at least",
+                                         "reasons": "at least", "rows": "at least"}.get(k, "equal")
         compare("checker", k, board["checker"][k], v, rule)
     return diffs
 
@@ -122,6 +131,8 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bit", default=None, help="bitstream of the overlay (on the board)")
     ap.add_argument("--virtual", action="store_true", help="no board: run the driver on the virtual board")
+    ap.add_argument("--rtl", action="store_true", help="no board: run the driver on the simulated Verilog of the whole PL (needs verilator, g++)")
+    ap.add_argument("--gen", default=None, help="with --rtl: directory with the generated Verilog of the two IPs (default hw/gen, the test contract)")
     ap.add_argument("--contract", default=None, help="contract manifest")
     ap.add_argument("--test-contract", action="store_true", help="the random contract of the C simulation")
     ap.add_argument("--regmaps", default=None, help="directory with producer.json and checker.json (with --bit)")
@@ -129,12 +140,13 @@ def main(argv=None) -> int:
     ap.add_argument("--synthetic", type=int, default=0, metavar="N", help="N seeded synthetic frames instead of --frames")
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--batch", type=int, default=64)
+    ap.add_argument("--alone", type=int, default=8, metavar="K", help="serve the first K frames one at a time and size the bursts from them; 0: do not")
     ap.add_argument("--scheduler", default="gap", choices=["gap", "level"])
     ap.add_argument("--slack", type=int, default=-1)
     ap.add_argument("--out", default=None)
     a = ap.parse_args(argv)
-    if bool(a.bit) == a.virtual:
-        ap.error("give --bit <file> on the board, or --virtual without one")
+    if [bool(a.bit), a.virtual, a.rtl].count(True) != 1:
+        ap.error("give --bit <file> on the board, or --rtl or --virtual without one")
     if bool(a.contract) == a.test_contract:
         ap.error("give --contract <manifest> or --test-contract")
     if bool(a.frames) == bool(a.synthetic):
@@ -150,6 +162,10 @@ def main(argv=None) -> int:
     if a.virtual:
         from accord.virtual import VirtualBoard
         drv = VirtualBoard(c).driver()
+    elif a.rtl:
+        from accord.rtl import GEN, RtlBoard
+        rtl = RtlBoard(c, gen=Path(a.gen).resolve() if a.gen else GEN)
+        drv = rtl.driver()
     else:
         from pynq import Overlay
 
@@ -166,14 +182,22 @@ def main(argv=None) -> int:
 
     pl = PL(c, a.scheduler, a.slack)
     board, model = [], []
-    for lo in range(0, len(zB), a.batch):
-        got = drv.infer(zB[lo:lo + a.batch], H[lo:lo + a.batch])
-        board += got
-        model += replay(pl, got, zB[lo:lo + a.batch], H[lo:lo + a.batch])
+
+    def serve(lo: int, hi: int) -> None:
+        got = drv.infer(zB[lo:hi], H[lo:hi])
+        board.extend(got)
+        model.extend(replay(pl, got, zB[lo:hi], H[lo:hi]))
+    alone = min(a.alone, len(zB)) if drv.shell is not None else 0
+    for f in range(alone):
+        serve(f, f + 1)
+    limit = drv.pace() if alone else None
+    for lo in range(alone, len(zB), a.batch):
+        serve(lo, min(lo + a.batch, len(zB)))
     late = sum(not r["exit"] and not r["deadline_ok"] for r in board)
     counters = drv.counters()
     diffs = compare(board, model) + compare_counters(counters, model_counters(pl), late)
-    report = dict(board="virtual (accord.virtual: the model compared with itself)" if a.virtual else a.bit,
+    report = dict(board="virtual (accord.virtual: the model compared with itself)" if a.virtual else
+                  f"RTL ({rtl.cycle:,} cycles of generated Verilog, Verilator)" if a.rtl else a.bit, burst_max=limit,
                   frames=len(board), differences=len(diffs), first=diffs[:20], contract=c.digest(),
                   commits=sum(r["commit"] for r in board), exits=sum(r["exit"] for r in board),
                   retired_at_deadline=late, skipped_by_producer=counters["producer"]["skipped"], probe=drv.probe())

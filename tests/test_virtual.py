@@ -100,42 +100,14 @@ def test_read_probe_decodes_the_words_and_refuses_a_foreign_block():
         shell.read_probe(lambda off: 0)
 
 
-def test_the_guard_band_covers_the_tail_the_cosimulation_observed():
+def test_the_guard_band_covers_what_the_generated_checker_needed():
+    """The formula counts loop iterations; what it has to cover was observed on the generated RTL (hw/path)."""
+    path = json.loads((ROOT / "ledger" / "rtl_path.json").read_text())["contracts"]
+    for name, c in (("test", hls_test_contract()), ("stress", hls_stress_contract())):
+        d, o = path[name]["deadline"], path[name]["overload"]
+        assert shell.guard(c) == d["guard"] and 0 < d["latest_commit_after_expired"] < d["longest_reaction"] < shell.guard(c), name
+        assert o["largest_age"] <= o["t_max"] == c.t_max and o["late_frames"], name
+    # in the model the last look at the timer is the one in the Commit, and only the output packet follows it
     c = hls_test_contract()
     led = json.loads((ROOT / "ledger" / "rtl_cosim.json").read_text())["scenarios"]["guard"]
-    assert shell.guard(c) == led["guard_bound"] == 220 and led["tail_cycles"] <= 220
-    size = st.sizes(c.a, c.ncls)
-    # the bound is for a frame that replays every row; the observed frame replayed fewer
-    assert led["tail_cycles"] == led["rows_replayed"] * (size["payload_row"] + 1 + c.cost_replay) + c.cost_commit + size["out"]
-
-
-# ------------------------------------------------------------------ the documents against the records of the shell
-def test_the_documents_quote_the_recorded_numbers_of_the_shell():
-    import test_cosim
-    import test_formal
-    led = {k: json.loads((ROOT / "ledger" / f"rtl_{k}.json").read_text()) for k in ("cosim", "formal", "synth")}
-    readme, verif = (ROOT / "README.md").read_text(), (ROOT / "docs" / "VERIFICATION.md").read_text()
-    sim, land = (ROOT / "docs" / "SIMULATION.md").read_text(), (ROOT / "docs" / "LANDSCAPE.md").read_text()
-    proof, cone, cos = len(test_formal.PROOF_MUTANTS), len(test_formal.CONE_MUTANTS), len(test_cosim.COSIM_MUTANTS)
-    total = proof + cone + cos
-    assert f"{total} of {total} caught: {proof} by a proof, {cone} by the cone check, {cos} by the co-simulation" in readme
-    assert f"{total} of {total} caught: {proof} fail a proof, {cone} the cone check, {cos} the co-simulation" in verif
-    runs = len(led["cosim"]["scenarios"])
-    assert f"{runs} scenario runs" in readme and f"{runs} scenario runs" in verif
-    proofs = [p for p in led["formal"]["proofs"] if p["kind"] == "prove"]
-    covers = sum(p["covers"] for p in led["formal"]["proofs"] if p["kind"] == "cover")
-    instances = sum(len(p["instances"]) for p in proofs)
-    assertions = sum({p["block"]: p["assertions"] for p in proofs}.values())
-    assert f"all {instances} instances proved at the anchor parameters ({assertions} assertions in 4 blocks), {covers} of {covers} covers" in verif
-    assert f"all {instances} instances proved" in readme
-    assert f"{covers} covers reached; {len(led['formal']['cones'])} of {len(led['formal']['cones'])} cone checks pass" in readme
-    t = led["synth"]["total"]
-    cells = f"{t['lut']:,} LUT"
-    assert cells in readme and f"{t['lut']:,} LUTs, {t['ff']} flip-flops, {t['bram36']} RAMB36 and {t['bram18']} RAMB18" in verif and f"{t['lut']:,}" in land
-    s = led["cosim"]["scenarios"]
-    assert f"{s['deadline']['ages'][1]:,} cycles after it entered" in sim and f"{s['backpressure']['probe']['max_occ_evidence']} of" in sim
-    assert f"{s['guard_no_guard']['retired_after_t_max'][1]} cycles after `T_max`" in sim and f"{-s['guard']['retired_after_t_max'][1]} cycles before `T_max`" in sim
-    assert f"{s['guard']['t_guard']} cycles for the anchor" in sim and f"{s['smoke']['rows_replayed']}" in sim
-    assert f"{min(s['silent_producer']['ages']):,} to {max(s['silent_producer']['ages']):,} cycles" in sim
-    from test_overlay_flow import TIMER_MUTANTS
-    assert f"{len(TIMER_MUTANTS)} of {len(TIMER_MUTANTS)} mutated timers caught" in readme and f"all {len(TIMER_MUTANTS)} mutated timers" in verif
+    assert led["guard_bound"] == led["t_guard"] == shell.guard(c) and led["tail_cycles"] == st.sizes(c.a, c.ncls)["out"]

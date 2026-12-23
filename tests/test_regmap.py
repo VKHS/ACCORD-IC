@@ -98,3 +98,14 @@ def test_timeout():
     r = regmap.RegMap(FakeMMIO(done_after=10**9), regmap.parse_hw_header(HEADER))
     with pytest.raises(TimeoutError):
         r.wait_done(timeout_s=0.01)
+
+
+def test_the_command_prints_the_map_of_a_header_or_of_the_open_flow(tmp_path, capsys):
+    from accord.virtual import REGMAP
+    f = tmp_path / "xaccord_checker_top_hw.h"
+    f.write_text(HEADER)
+    assert regmap.main([str(f)]) == 0
+    assert json.loads(capsys.readouterr().out) == json.loads(json.dumps(regmap.parse_hw_header(HEADER)))
+    assert regmap.main(["--open-hls", "producer"]) == 0
+    assert json.loads(capsys.readouterr().out) == json.loads(json.dumps(REGMAP["producer"]))
+    assert regmap.main(["--open-hls", "ps"]) == 2 and regmap.main([]) == 2

@@ -198,12 +198,12 @@ def test_producer_and_checker_ips_share_no_certification_or_grant_code():
     # what both sides include is the generated contract and plain formats, nothing that decides a grant
     shared = (producer & checker) - {"accord_contract.h"}
     assert shared == {"accord_arith.h", "accord_types.h", "accord_witness.h", "accord_stream.h", "accord_top.h",
-                      "accord_policy.h", "accord_rescue.h", "accord_trunk.h", "hls_stream.h"} - {"hls_stream.h"}
+                      "accord_policy.h", "accord_rescue.h", "accord_trunk.h", "accord_hls.h", "accord_tables.h"}
 
 
 @pytest.mark.parametrize("name,files,call", [
-    ("producer", PRODUCER_IP, "u32 r = 0; accord_producer(a, a, a, mem, &r, 0, -1, pc);"),
-    ("checker", CHECKER_IP, "bool e = false; accord_checker(a, a, a, a, mem, &e, false, 1, cc);"),
+    ("producer", PRODUCER_IP, "u32 r = 0; int o = 0; i64 s = -1; accord_producer(a, a, a, mem, &r, &o, &s, pc);"),
+    ("checker", CHECKER_IP, "bool e = false; u32 b = 1; accord_checker(a, a, a, a, mem, &e, &e, &b, cc);"),
 ])
 def test_each_ip_links_from_its_own_sources_alone(csim, tmp_path, name, files, call):
     """Each IP is a complete program by itself: no symbol of the other side is needed to link it."""
@@ -224,16 +224,21 @@ def test_the_checker_ip_reads_the_payload_buffer_in_the_replay_loop_only():
     is read-only by type, and the producer IP only writes."""
     text = (HLS / "src" / "accord_checker_top.cpp").read_text()
     body = text[text.index("void accord_checker("):]
-    code = [ln.strip() for ln in body.splitlines() if not ln.strip().startswith(("//", "#pragma"))]
+    code = [ln.split("//")[0].strip() for ln in body.splitlines() if not ln.strip().startswith(("//", "#pragma"))]
     hits = [ln for ln in code if re.search(r"\bpayload\b", ln)]
     assert len(hits) == 2 and "const u32 payload[PAYLOAD_WORDS]" in hits[0] and hits[1] == "read_payload_row(payload, id, j, ev);"
-    replay = body[body.index("replay:"):body.index("// 5. shadow messages")]
+    replay = body[body.index("if (due >= 0) {"):body.index("gate.relate(gct, due, ev);")]
     assert replay.count("read_payload_row(payload, id, j, ev);") == 1
-    assert "if (!gct.has(d)) continue;" in replay and "const int j = g.members[m];" in replay and "fetched[j]" in replay
+    assert "const GctEntry& g = gct.entry(due);" in replay and "const int j = g.members[m];" in replay and "fetched |=" in replay
+    # a destination is due only once its grant has been taken into the table
+    assert body.count("due = g.dest;") == 1
+    granted = body[body.index("if (reason == R_ACCEPTED && gct.allocate(g)) {"):]
+    assert granted.index("due = g.dest;") < granted.index("}\n")
     producer = (HLS / "src" / "accord_producer_top.cpp").read_text()
     assert "read_payload_row" not in producer and producer.count("write_payload(payload, ev, id);") == 1
     # the rows are written before anything that names the frame is sent
-    assert producer.index("write_payload(payload, ev, id);") < producer.index("m_evidence.write(") < producer.index("producer_certify(id, epoch, zB, ev, scheduler, slack, m_witness, cnt);")
+    assert producer.index("write_payload(payload, ev, id);") < producer.index("write_evidence(m_evidence, id, epoch, sc);") \
+        < producer.index("producer_certify(id, epoch, zB, sc, order, limit, m_witness, cnt);")
 
 
 def test_only_the_checker_translation_unit_can_form_a_grant_tag():
@@ -249,14 +254,16 @@ M = "test", "stress"
 MUTANTS = [
     ("rne tie-to-even flipped", "include/accord_arith.h", "(rem == half && (q & 1) == 1)", "(rem == half && (q & 1) == 0)", M),
     ("rne_div tie flipped", "include/accord_arith.h", "(twice == n && (q & 1) == 1)", "(twice == n && (q & 1) == 0)", M),
-    ("crc shift", "include/accord_arith.h", "(static_cast<u16>(byte) << 8)", "(static_cast<u16>(byte) << 7)", M),
-    ("checker skips tie flag", "src/accord_checker.cpp", "if (tie_needed != w.tie_claim) return reject(R_TIE_FLAG);", "", M),
-    ("checker skips closure", "src/accord_checker.cpp", "if (!closure(L, U, tie, w.members, w.nmem, tie_needed)) return reject(R_CLOSURE);", "closure(L, U, tie, w.members, w.nmem, tie_needed);", M),
-    ("checker skips rescue predicate", "src/accord_checker.cpp", "if (rescue && !budget_.admit(i)) return reject(R_RESCUE_PREDICATE);", "", M),
-    ("checker skips digest", "src/accord_checker.cpp", "if (w.digest != witness_digest(w)) return reject(R_DIGEST);", "", M),
-    ("checker allows a second verdict per destination", "src/accord_checker.cpp", "|| decided_[w.dest]", "", M),
+    ("crc feedback term lost", "include/accord_arith.h", "(crc << 8) ^ (x << 12) ^ (x << 5) ^ x", "(crc << 8) ^ (x << 12) ^ (x << 5)", M),
+    ("checker skips tie flag", "src/accord_checker.cpp", "if (tie_needed != w.tie_claim) return R_TIE_FLAG;", "", M),
+    ("checker skips closure", "src/accord_checker.cpp", "if (!closure(L, U, i, w.members, w.nmem, tie_needed)) return R_CLOSURE;", "closure(L, U, i, w.members, w.nmem, tie_needed);", M),
+    ("checker skips rescue predicate", "src/accord_checker.cpp", "if (rescue && !budget_.admit(i)) return R_RESCUE_PREDICATE;", "", M),
+    ("checker skips digest", "src/accord_checker.cpp", "if (w.digest != witness_digest(w)) return R_DIGEST;", "", M),
+    ("checker allows a second verdict per destination", "src/accord_checker.cpp", "|| ((decided_ >> w.dest) & 1u) != 0", "", M),
+    ("checker bounds products of negative keys by the wrong ends", "src/accord_checker.cpp", "(kn ? qh : ql) * (qn ? kh : kl), W_SCORE_ACC", "ql * (qn ? kh : kl), W_SCORE_ACC", M),
+    ("checker looks at one member of two", "src/accord_checker.cpp", "&& (above_b || tie_b))) closed = false;", ")) closed = false;", M),
     ("checker ignores the evidence epoch", "src/accord_checker.cpp", "|| ev.epoch != epoch_ || ev.frame != frame_", "", M),
-    ("checker accepts the wrong tie order", "src/accord_checker.cpp", "&& tie[j] < tie[k]) { tie_needed", "&& tie[j] != tie[k]) { tie_needed", M),
+    ("checker accepts the wrong tie order", "src/accord_checker.cpp", " < tk;", " != tk;", M),
     ("gate deadline off by one", "src/accord_gate.cpp", "cycles <= T_MAX", "cycles < T_MAX", M),
     ("gate skips the payload CRC", "src/accord_gate.cpp", "if (ev.row_crc[j] != static_cast<i32>(payload_crc(ev.P[j]))) return 3;", "", M),
     ("gate skips payload ownership", "src/accord_gate.cpp", "if (ev.row_id[j] != j) return 2;", "", M),
@@ -266,10 +273,16 @@ MUTANTS = [
     ("gate skips RangeOK", "src/accord_gate.cpp", "out.adm_ok && out.replay_ok && out.range_ok &&", "out.adm_ok && out.replay_ok &&", M),
     ("gate skips Adm_C", "src/accord_gate.cpp", "const bool ok = out.adm_ok && out.replay_ok", "const bool ok = out.replay_ok", M),
     ("gate ignores a checker fault", "src/accord_gate.cpp", "&& out.deadline_ok && out.checker_ok", "&& out.deadline_ok", M),
-    ("gap scheduler breaks ties to the last slot", "include/accord_certify.h", "g[c] > g[best])) best = c;", "g[c] >= g[best])) best = c;", M),
+    ("gap scheduler breaks ties to the last slot", "include/accord_certify.h", "c_best = g > g_best ? c : c_best;", "c_best = (g > 0) & (g >= g_best) ? c : c_best;", M),
+    ("a new query plane leaves the other bounds as they are", "include/accord_certify.h", "WQ += 1; whole_pool = true; }", "WQ += 1; }", M),
+    ("certifier bounds products of negative keys by the wrong ends", "include/accord_certify.h", "(kn ? qh : ql) * (qn ? kh : kl)", "ql * (qn ? kh : kl)", M),
+    ("equal candidates rank by slot instead of the tie order", "include/accord_certify.h", "+ ((LOW - tie) << RANK_BITS) + (LOW - s), W));", "+ (LOW - s), W));", ("stress",)),
     ("q6 proposal ignored", "include/accord_certify.h", "if (W == 0) {", "if (false) {", M),
     ("omission bound loses one unit", "include/accord_rescue.h", "<< S_OUT) + 2", "<< S_OUT) + 1", M),
-    ("shadow saturation dropped", "include/accord_graph.h", "out[r] = static_cast<i32>(sat(s[r], SHADOW_BITS));", "out[r] = static_cast<i32>(s[r]);", ("stress",)),
+    ("shadow saturation dropped", "include/accord_graph.h", "+ sat(s, SHADOW_BITS), W_POOL_SUM);", "+ s, W_POOL_SUM);", ("stress",)),
+    ("shadow state keeps the frame before", "include/accord_graph.h", "(first ? static_cast<i64>(0) : before)", "before", M),
+    ("a payload byte lands in the lane next to its own", "include/accord_trunk.h", "PAY_BITS), s % LANES);", "PAY_BITS), (s + 1) % LANES);", M),
+    ("the payload pass uses half of the lattice word", "include/accord_trunk.h", " + lane_products(half(h, 1), half(w, 1)),", ",", M),
     ("ReLU removed", "include/accord_graph.h", "act[r] = pooled > 0 ? pooled : 0;", "act[r] = pooled;", M),
     ("trunk rounds by truncation", "include/accord_trunk.h", "sat(rne_shift(aq, SQ), BR)", "sat(aq >> SQ, BR)", M),
     ("exit test is strict", "include/accord_policy.h", "return m >= THETA_EXIT;", "return m > THETA_EXIT;", M),
@@ -278,7 +291,7 @@ MUTANTS = [
     ("replay cycles dropped", "src/accord_frame.cpp", "cycles += static_cast<i64>(COST_REPLAY) * v.grant.nmem;", "", M),
     # the two IP top levels (stream to stream)
     ("checker IP takes records of another frame", "src/accord_checker_top.cpp",
-     "if (wn != WIT_WORDS || !head_is(wbuf[0], id, epoch)) {", "if (wn != WIT_WORDS) {", M),
+     "const bool mine = wn == WIT_WORDS && head_is(wbuf[0], id, epoch);", "const bool mine = wn == WIT_WORDS;", M),
     ("checker IP takes evidence of another frame", "src/accord_checker_top.cpp",
      "have = en == EVID_WORDS && head_is(ebuf[0], id, epoch) && unpack_evidence(ebuf, ev);",
      "have = en == EVID_WORDS && unpack_evidence(ebuf, ev);", M),
@@ -286,28 +299,26 @@ MUTANTS = [
      "& 0x0FFFFFFFu) == 0; }", "& static_cast<u32>(ID_MASK)) == 0; }", M),
     ("checker IP ignores the non-reuse window", "src/accord_checker_top.cpp",
      "if (recent[n] == static_cast<int>(id)) id_ok = false;", "", M),
-    ("checker IP keeps working past the deadline", "src/accord_checker_top.cpp",
-     "if (*deadline_expired) { stalled = true; break; }", "", M),
-    ("checker IP ignores the fault input", "src/accord_checker_top.cpp",
-     "checker.begin_frame(id, epoch, zB, fault_in || !id_ok);", "checker.begin_frame(id, epoch, zB, !id_ok);", M),
+    ("checker IP never looks at the deadline timer", "src/accord_checker_top.cpp", "*deadline_expired", "false", M),
+    ("checker IP ignores the fault input", "src/accord_checker_top.cpp", "*fault_in", "false", M),
     ("checker IP accepts evidence outside the q10 format", "src/accord_checker_top.cpp",
      "&& unpack_evidence(ebuf, ev);", "&& (unpack_evidence(ebuf, ev), true);", M),
-    ("checker IP checks a record before its evidence", "src/accord_checker_top.cpp", "} else if (have) {", "} else if (true) {", M),
+    ("checker IP checks a record before its evidence", "src/accord_checker_top.cpp", "if (!wfull || (mine && !have)) {", "if (!wfull) {", M),
     ("checker IP takes a flood without limit", "src/accord_checker_top.cpp",
      "(ended || taken >= MAX_RECORDS))) {", "(ended || taken >= MAX_RECORDS + 100))) {", M),
-    ("checker IP closes every output packet", "src/accord_checker_top.cpp", "const bool close = out_count >= burst;",
+    ("checker IP closes every output packet", "src/accord_checker_top.cpp", "const bool close = out_count >= burst_now;",
      "const bool close = true;", M),
-    ("producer IP sends packets for an exiting frame", "src/accord_producer_top.cpp", "if (exit_test(zB)) {", "if (false) {", M),
+    ("producer IP sends packets for an exiting frame", "src/accord_producer_top.cpp", "if (!exits && !skipped) {", "if (!skipped) {", M),
     # the payload buffer and the frame window
     ("replay reads a row of the wrong source", "include/accord_stream.h",
-     "row[w] = payload[payload_at(id, j) + w];", "row[w] = payload[payload_at(id, (j + 1) % N) + w];", M),
+     "    u32 row[PROW_WORDS];\n    const int at = payload_at(id, j);", "    u32 row[PROW_WORDS];\n    const int at = payload_at(id, (j + 1) % N);", M),
     ("replay reads the slot of another frame", "include/accord_stream.h",
-     "row[w] = payload[payload_at(id, j) + w];", "row[w] = payload[payload_at(id + 1, j) + w];", M),
+     "    u32 row[PROW_WORDS];\n    const int at = payload_at(id, j);", "    u32 row[PROW_WORDS];\n    const int at = payload_at(id + 1, j);", M),
     ("replay reads a granted row once per grant", "src/accord_checker_top.cpp",
-     "if (j < 0 || j >= N || fetched[j]) continue;", "if (j < 0 || j >= N) continue;", M),
+     "if (j < 0 || j >= N || ((fetched >> j) & 1u) != 0) continue;", "if (j < 0 || j >= N) continue;", M),
     ("replay reads every row of the slot", "src/accord_checker_top.cpp",
-     "            bool fetched[N];\n",
-     "            bool fetched[N];\n            for (int j = 0; j < N; ++j) { read_payload_row(payload, id, j, ev); cnt[CC_ROWS] += 1; }\n", M),
+     "                if (due >= 0) {\n",
+     "                if (due >= 0) {\n                    for (int j = 0; j < N; ++j) { read_payload_row(payload, id, j, ev); cnt[CC_ROWS] += 1; }\n", M),
     ("producer IP ignores the frame window", "src/accord_producer_top.cpp",
      "if (static_cast<i32>(admitted - *retired) >= NONREUSE) return;", "", M),
     ("producer IP writes the rows into the next slot", "src/accord_producer_top.cpp",
@@ -315,24 +326,27 @@ MUTANTS = [
     ("the frame window is one frame too wide", "src/accord_producer_top.cpp",
      "(admitted - *retired) >= NONREUSE) return;", "(admitted - *retired) > NONREUSE) return;", M),
     # frames that left the gate before the producer came to them
-    ("producer IP works for a frame that has left", "src/accord_producer_top.cpp", "} else if (left) {", "} else if (false) {", M),
+    ("producer IP works for a frame that has left", "src/accord_producer_top.cpp", "if (!exits && !skipped) {", "if (!exits) {", M),
     ("producer IP skips a frame that is still in the gate", "src/accord_producer_top.cpp",
      "(*retired - admitted) > 0;", "(*retired - admitted) >= 0;", M),
     ("a skipped frame is not counted as taken", "src/accord_producer_top.cpp", "    admitted += 1;\n", "    admitted += left ? 0 : 1;\n", M),
-    ("an exit is counted as skipped", "src/accord_producer_top.cpp", "if (exit_test(zB)) {", "if (!left && exit_test(zB)) {", M),
+    ("an exit is counted as skipped", "src/accord_producer_top.cpp", "const bool skipped = !exits && left;", "const bool skipped = left;", M),
     ("evidence words lose their sign on the wire", "include/accord_stream.h",
-     "const i32 v = sext((in[n + c / 2] >> (16 * (c % 2))) & 0xFFFFu, 16);\n            ok = ok && in_format(v, BR);\n            ev.q[i][c] = v;",
-     "const i32 v = static_cast<i32>((in[n + c / 2] >> (16 * (c % 2))) & 0xFFFFu);\n            ok = ok && in_format(v, BR);\n            ev.q[i][c] = v;", M),
+     "const i32 q0 = sext(wq & 0xFFFFu, 16)", "const i32 q0 = static_cast<i32>(wq & 0xFFFFu)", M),
 ]
 # Equivalent in practice, so not listed: the level scheduler's "minimum depth" filter. Over 25 711 level
 # steps (random and tie-heavy destinations) the ambiguous candidates were never at different depths.
+# These change every occurrence. C simulation shows a pin with one level per frame, so a single look less is no
+# difference here (hw/path moves the pins while the generated RTL runs); and the tie order is compared for both members
+# of a claim, of which the second alone decides when the first ranks above it.
+EVERYWHERE = {"checker IP never looks at the deadline timer", "checker IP ignores the fault input", "checker accepts the wrong tie order"}
 SAMPLE = {"rne tie-to-even flipped", "checker skips tie flag", "checker accepts the wrong tie order",
           "checker ignores the evidence epoch", "gate deadline off by one", "gate skips the payload CRC",
           "GCT accepts any tag", "omission bound loses one unit", "shadow saturation dropped",
           "exit test is strict", "rival ties go to the last class", "q6 proposal ignored",
           "gate skips the payload frame ID", "checker IP takes records of another frame",
           "packets of the same frame ID in another epoch pass", "checker IP ignores the non-reuse window",
-          "checker IP keeps working past the deadline", "checker IP accepts evidence outside the q10 format",
+          "checker IP never looks at the deadline timer", "checker IP accepts evidence outside the q10 format",
           "replay reads a row of the wrong source", "replay reads the slot of another frame",
           "replay reads every row of the slot", "producer IP ignores the frame window",
           "producer IP skips a frame that is still in the gate"}
@@ -350,7 +364,7 @@ def test_mutant_is_caught(csim, tmp_path, name, rel, old, new, kinds):
     f = work / rel
     src = f.read_text()
     assert src.count(old) >= 1, f"mutation site not found: {old!r}"
-    f.write_text(src.replace(old, new, 1))
+    f.write_text(src.replace(old, new, -1 if name in EVERYWHERE else 1))
     for kind in kinds:
         exe = tmp_path / f"tb_{kind}"
         r = compile_tb(work, csim / f"include_{kind}", exe, opt="-O1")
@@ -411,3 +425,27 @@ def test_a_manifest_gives_the_same_vectors_and_the_make_target_runs(tmp_path):
         assert re.search(r"golden checks: \d+, mismatches: 0", r.stdout) and r.stdout.rstrip().endswith("PASS")
         r = sh(["make", "--no-print-directory", "-C", HLS, "csim-manifest"])
         assert r.returncode == 2 and "usage" in r.stderr
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="needs make")
+def test_a_design_point_of_ones_own_simulates(tmp_path):
+    """Neither the kernels nor the suites are tied to the built-in contracts: another number of tokens, other word
+    lengths and a small exit threshold. What such a contract cannot show is named and does not fail; two manifests
+    built one after the other do not meet; a pool that does not fit the paper's witness queue does not compile."""
+    sys.path.insert(0, str(ROOT))
+    from accord.config import Anchor
+    from accord.contract import Contract
+    small = Contract.random(5, a=Anchor(N=6, D=32, DC=8, DS=4, DM=8, BR=10, BP=6), ncls=4, sigma=0, theta_exit=5000, s_msg=6, s_out=8, classes=(1, 1, 1))
+    near = Contract.random(5, ncls=10, sigma=4, theta_exit=40, s_msg=8, s_out=8, classes=(3, 2, 2))
+
+    def simulate(name, c):
+        (tmp_path / f"{name}.json").write_text(c.to_json())
+        return sh(["make", "--no-print-directory", "-C", HLS, "csim-manifest", f"MANIFEST={tmp_path / name}.json", f"BUILD={tmp_path / 'build'}", "SCALE=0.2"])
+    for name, c in (("small", small), ("near", near), ("small", small)):
+        r = simulate(name, c)
+        assert r.returncode == 0 and r.stdout.rstrip().endswith("PASS"), name + r.stdout[-2000:] + r.stderr[-2000:]
+        assert f"contract {c.digest()}" in r.stdout and re.search(r"golden checks: \d+, mismatches: 0", r.stdout), name
+    assert "not reached with this contract" in simulate("small", small).stdout
+    wide = Contract.random(5, a=Anchor(N=32), ncls=10, theta_exit=1_000_000)
+    r = simulate("wide", wide)
+    assert r.returncode != 0 and "fit the witness queue" in r.stderr

@@ -228,11 +228,11 @@ def test_pace_takes_the_frame_interval_from_the_probe():
     from accord import shell
     c = hls_test_contract()
     limit = c.t_max - shell.guard(c)
-    assert shell.frames_in_system(c) == 7 and limit == 79_780
+    assert shell.frames_in_system(c) == 7 and limit == 77_968
     # seven frames in the system at most: below a seventh of the deadline any burst is served in time
     assert shell.frames_in_time(c, limit // 7) is None and shell.frames_in_time(c, limit // 7 + 1) == 6
     assert shell.frames_in_time(c, 31_000) == 2 and shell.frames_in_time(c, 60_000) == shell.frames_in_time(c, 10 * limit) == 1
-    for interval in (12_000, 20_000, 31_000, 39_890, 39_891, 79_780):
+    for interval in (12_000, 20_000, 31_000, 38_984, 38_985, 77_968):
         n = shell.frames_in_time(c, interval)
         assert n * interval <= limit < (n + 1) * interval
     with pytest.raises(ValueError):
@@ -240,7 +240,7 @@ def test_pace_takes_the_frame_interval_from_the_probe():
 
     class Probe:
         def read(self, addr):
-            return {0x00: shell.PROBE_ID, 0x18: 31_229}.get(addr, 0)
+            return {0x00: shell.PROBE_ID, 0x18: 161, 0x1C: 31_229}.get(addr, 0)       # the last frame was an exit
     drv = AccordDriver(c, send_base=None, send_frame=None, recv_out=None, allocate=None, shell=Probe())
     assert drv.burst_max is None and drv.pace() == 2 == drv.burst_max
     assert drv.pace(3_100) is None and drv.burst_max is None

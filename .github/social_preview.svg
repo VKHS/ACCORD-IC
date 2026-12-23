@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="t d">
+<title id="t">ACCORD-IC</title>
+<desc id="d">Preview image for links to the repository</desc>
+<defs><marker id="ac2571a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#c2571a"/></marker><marker id="a0b6b5d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0b6b5d"/></marker><marker id="a5b606b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b606b"/></marker></defs>
+
+<rect x="0.0" y="0.0" width="1280.0" height="640.0" rx="0" fill="#ffffff" stroke="none" stroke-width="1.4"/>
+<rect x="0.0" y="0.0" width="18.0" height="640.0" rx="0" fill="#0b6b5d" stroke="none" stroke-width="1.4"/>
+<text x="84.0" y="150.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="84" font-weight="750" text-anchor="start" fill="#16181d">ACCORD-IC</text>
+<text x="86.0" y="214.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="34" font-weight="500" text-anchor="start" fill="#16181d">Low-bit graph inference on an FPGA:</text>
+<text x="86.0" y="260.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="34" font-weight="600" text-anchor="start" fill="#0b6b5d">a fast path proposes, a small checker decides</text>
+<path d="M86.0,331.0 L606.0,331.0" fill="none" stroke="#eceef2" stroke-width="1.4"/>
+<rect x="454.3" y="320.0" width="151.7" height="22.0" rx="4" fill="#0b6b5d" stroke="none" stroke-width="1.4"/>
+<path d="M86.0,365.0 L606.0,365.0" fill="none" stroke="#eceef2" stroke-width="1.4"/>
+<rect x="446.8" y="354.0" width="121.3" height="22.0" rx="4" fill="#0b6b5d" stroke="none" stroke-width="1.4"/>
+<path d="M86.0,399.0 L606.0,399.0" fill="none" stroke="#eceef2" stroke-width="1.4"/>
+<rect x="255.2" y="388.0" width="188.0" height="22.0" rx="4" fill="#b9bec9" stroke="none" stroke-width="1.4"/>
+<path d="M86.0,433.0 L606.0,433.0" fill="none" stroke="#eceef2" stroke-width="1.4"/>
+<rect x="218.4" y="422.0" width="165.7" height="22.0" rx="4" fill="#b9bec9" stroke="none" stroke-width="1.4"/>
+<path d="M86.0,467.0 L606.0,467.0" fill="none" stroke="#eceef2" stroke-width="1.4"/>
+<rect x="86.0" y="456.0" width="150.7" height="22.0" rx="4" fill="#b9bec9" stroke="none" stroke-width="1.4"/>
+<text x="700.0" y="356.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#16181d">87 %</text>
+<text x="700.0" y="382.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">of the neighbour selections</text>
+<text x="700.0" y="402.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">certified from 6 of 10 bits</text>
+<text x="980.0" y="356.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#16181d">−51 %</text>
+<text x="980.0" y="382.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">energy–delay product against 10-bit</text>
+<text x="980.0" y="402.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">service at equal accuracy</text>
+<text x="700.0" y="472.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#16181d">0</text>
+<text x="700.0" y="498.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">wrong neighbours among 114 million</text>
+<text x="700.0" y="518.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">the checker let through</text>
+<text x="980.0" y="472.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#16181d">19.3k</text>
+<text x="980.0" y="498.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">clock cycles per frame at the</text>
+<text x="980.0" y="518.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">paper&#x27;s load, on generated RTL</text>
+<path d="M86.0,556.0 L1194.0,556.0" fill="none" stroke="#d9dce3" stroke-width="1.6"/>
+<text x="86.0" y="596.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="500" text-anchor="start" fill="#16181d">Python reference · C++ for HLS · RTL of the whole path on your laptop · proofs</text>
+<text x="1194.0" y="596.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="400" text-anchor="end" fill="#5b606b">ASP-DAC 2027 · MIT</text>
+</svg>

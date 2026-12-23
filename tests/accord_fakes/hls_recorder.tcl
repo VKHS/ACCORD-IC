@@ -28,5 +28,16 @@ proc export_design {args} {
     set ip [file join $::proj sol impl ip]
     file mkdir $ip
     set fh [open [file join $ip component.xml] w]; puts $fh "constructed by the stand-in for $::proj"; close $fh
+    # the driver header of the exported IP, with one scalar and one array register
+    set n [string map {proj_ xaccord_} $::proj]
+    set src [file join $ip drivers ${n}_v1_0 src]
+    file mkdir $src
+    set fh [open [file join $src ${n}_hw.h] w]
+    set u [string toupper $n]
+    foreach {k v} {CONTROL_ADDR_AP_CTRL 0x00 CONTROL_ADDR_BURST_DATA 0x10 CONTROL_BITS_BURST_DATA 32
+                   CONTROL_ADDR_COUNTERS_BASE 0x80 CONTROL_ADDR_COUNTERS_HIGH 0xff CONTROL_WIDTH_COUNTERS 32 CONTROL_DEPTH_COUNTERS 32} {
+        puts $fh "#define ${u}_$k $v"
+    }
+    close $fh
 }
 proc close_project {} { rec close $::proj }

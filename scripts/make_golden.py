@@ -20,9 +20,9 @@ this script (to the Python run) and by the testbench (to the C++ run).
 (``python contract/gen_contract.py --manifest ...``) can be simulated against vectors for that contract.
 The suite was tuned on the two built-in contracts: its tie frames set the keys of the tokens in
 ``accord.demo.TIE_GROUP`` equal, which produces exact score ties only when the contract's bias of those
-tokens coincides too (the built-in contracts are built that way). For a trained contract those frames
-are near-tie cases, and the other frame classes need not all occur; ``--stats`` writes the coverage that
-a given contract actually gets.
+tokens coincides too (the built-in contracts are built that way). For another contract those frames
+are near-tie cases, and the other frame classes need not all occur: the search for a frame of a class ends after
+a number of tries, and ``--stats`` writes the coverage a contract gets and the classes it does not reach.
 """
 from __future__ import annotations
 
@@ -170,6 +170,7 @@ class Gen:
         self.c, self.rng, self.a = c, np.random.default_rng(seed), c.a
         self.n_frames = 0
         self.recent: list[int] = []
+        self.unit = min(1.0, c.theta_exit / 500_000)       # base logits are drawn on the scale of the exit threshold
 
     def ids(self):
         """A frame ID of ID_BITS bits that none of the last 16 frames used (the hardware forbids reuse within
@@ -190,7 +191,7 @@ class Gen:
         return make_evidence(self.c, q, k, P, frame, epoch)
 
     def logits(self, scale: float):
-        return _clip(self.rng.normal(0, scale, self.c.ncls), -(1 << 30), 1 << 30)
+        return _clip(self.rng.normal(0, scale * self.unit, self.c.ncls), -(1 << 30), 1 << 30)
 
     def random_case(self, tag="random", **kw) -> Case:
         rng = self.rng
@@ -246,8 +247,15 @@ def requested(case: Case, c):
     return [i for i, r in enumerate(policy.requests(c, case.zB)) if r > 0]
 
 
-def build_cases(c, seed: int, scale: float) -> list[Case]:
+TRIES = 600             # frames drawn in search of one with a given property, before the search is given up
+
+
+def build_cases(c, seed: int, scale: float, unreached: set | None = None) -> list[Case]:
+    """The cases of the suite. Some classes need a frame with a property a contract may not allow (an exact score tie, a
+    commit, three requests): after TRIES frames without it the class is left short, and its name goes into
+    ``unreached``. Both built-in contracts reach every class."""
     g, rng, a = Gen(c, seed), np.random.default_rng(seed + 1), c.a
+    unreached = set() if unreached is None else unreached
     n = lambda k: max(1, int(round(k * scale)))  # noqa: E731
     cases: list[Case] = []
 
@@ -312,11 +320,14 @@ def build_cases(c, seed: int, scale: float) -> list[Case]:
         ]
     for rep in range(n(2)):
         for k in range(20):
-            while True:
+            for _ in range(TRIES):
                 case = g.random_case("witness_tamper", slack=-1)
                 live = requested(case, c)
                 if live:
                     break
+            else:
+                unreached.add("witness_tamper")
+                break
             dest = int(rng.choice(live))
             name, reseal, ops = tampers(case, dest)[k]
             case.tag = f"witness_tamper:{name}"
@@ -324,11 +335,14 @@ def build_cases(c, seed: int, scale: float) -> list[Case]:
             cases.append(case)
     # 6. a hostile sidecar on several destinations at once
     for _ in range(n(6)):
-        while True:
+        for _ in range(TRIES):
             case = g.random_case("witness_tamper:multi", slack=-1)
             live = requested(case, c)
             if len(live) >= 3:
                 break
+        else:
+            unreached.add("witness_tamper:multi")
+            break
         for dest in rng.choice(live, size=3, replace=False).tolist():
             name, reseal, ops = tampers(case, int(dest))[int(rng.integers(0, 20))]
             case.wit.append((int(dest), reseal, ops))
@@ -336,8 +350,9 @@ def build_cases(c, seed: int, scale: float) -> list[Case]:
 
     # 6b. a sidecar that claims a rescue the omission predicate does not admit: tiny margins, finite
     # slack, a requested Top-2 that stays open while Top-1 closes at the disclosed planes
-    found = 0
-    while found < n(4):
+    found = tries = 0
+    while found < n(4) and tries < TRIES:
+        tries += 1
         case = g.random_case("witness_tamper:rescue_predicate", slack=int(rng.choice([3, 8, 30])))
         case.zB = g.logits(3000)
         if not nonexit(case, c):
@@ -358,9 +373,13 @@ def build_cases(c, seed: int, scale: float) -> list[Case]:
                 found += 1
                 break
 
+    if found < n(4):
+        unreached.add("witness_tamper:rescue_predicate")
+
     # 6c. a sidecar that names a tie-group member the fixed tie order ranks behind a non-member
-    found = 0
-    while found < n(4):
+    found = tries = 0
+    while found < n(4) and tries < TRIES:
+        tries += 1
         case = g.tie_case(near=False)
         probe = run_reference(c, case)
         for d, w in sorted(probe["sidecar"].items()):
@@ -378,9 +397,12 @@ def build_cases(c, seed: int, scale: float) -> list[Case]:
                 found += 1
                 break
 
+    if found < n(4):
+        unreached.add("witness_tamper:tie_order")
+
     # 6d. the omission predicate at its boundary: margin = Omega^all + Omega^need + delta
     done, tries = 0, 0
-    while done < n(3) and tries < 600:
+    while done < n(3) and tries < TRIES:
         tries += 1
         a_cls, b_cls = (int(x) for x in rng.choice(c.ncls, size=2, replace=False))
         base = g.random_case("rescue_boundary", slack=int(rng.choice([3, 8, 30])))
@@ -403,15 +425,20 @@ def build_cases(c, seed: int, scale: float) -> list[Case]:
             cases.append(replace(base, frame=frame, epoch=epoch, ev=ev, zB=zfor(all_b + need + delta),
                                  tag=f"rescue_boundary:{delta}"))
         done += 1
+    if done < n(3):
+        unreached.add("rescue_boundary")
 
     # 7. payload rows corrupted after the checker ran
     for k in range(n(32)):
-        while True:
+        for _ in range(TRIES):
             case = g.random_case("evidence_corrupt", slack=-1)
             probe = run_reference(c, case)
             committed = probe["result"].committed
             if committed:
                 break
+        else:
+            unreached.add("evidence_corrupt")
+            break
         srcs = sorted({int(j) for m in committed.values() for j in m})
         j = int(rng.choice(srcs))
         kind = k % 8
@@ -452,10 +479,13 @@ def build_cases(c, seed: int, scale: float) -> list[Case]:
 
     # 9. deadline: exactly at T_MAX passes, one cycle over fails
     for k in range(n(8)):
-        while True:
+        for _ in range(TRIES):
             case = g.random_case("deadline", slack=-1)
             if nonexit(case, c) and requested(case, c):
                 break
+        else:
+            unreached.add("deadline")
+            break
         base = run_reference(c, case)["cycles"]
         case.extra_cycles = int(c.t_max - base) + (k % 2)
         case.tag = "deadline:over" if k % 2 else "deadline:at"
@@ -463,6 +493,24 @@ def build_cases(c, seed: int, scale: float) -> list[Case]:
     # 10. checker fault
     for _ in range(n(8)):
         cases.append(g.random_case("checker_fault", checker_fault=True, slack=-1))
+
+    # 11. claims that name a little less disclosed than they rest on: the lowest plane of the query or of some
+    # candidates is taken out of the masks. Whether closure still holds hangs on the exact ends of every interval,
+    # those of negative words included.
+    for _ in range(n(24)):
+        for _ in range(TRIES):
+            case = g.random_case("disclosure_less", slack=-1)
+            if len(requested(case, c)) >= 3:
+                break
+        else:
+            unreached.add("disclosure_less")
+            break
+        for d, w in sorted(run_reference(c, case)["sidecar"].items()):
+            ops = [(W_QMASK, w.qmask & (w.qmask - 1))] if w.qmask and rng.random() < 0.4 else []
+            ops += [(W_CMASK, j, m & (m - 1)) for j, m in enumerate(w.cmask) if m and rng.random() < 0.5]
+            if ops:
+                case.wit.append((d, 1, ops))
+        cases.append(case)
     return cases
 
 
@@ -570,9 +618,12 @@ def main(argv=None) -> int:
                          + ", or the path of a contract manifest (JSON)")
     args = ap.parse_args(argv)
     c = load_contract(args.contract)
-    cases = build_cases(c, args.seed, args.scale)
-    stats = write(args.out, c, cases)
+    unreached: set = set()
+    cases = build_cases(c, args.seed, args.scale, unreached)
+    stats = dict(write(args.out, c, cases), unreached=sorted(unreached))
     print(json.dumps(stats, indent=1, sort_keys=True))
+    if unreached:
+        print(f"this contract does not reach: {', '.join(sorted(unreached))}", file=sys.stderr)
     if args.stats:
         args.stats.parent.mkdir(parents=True, exist_ok=True)
         args.stats.write_text(json.dumps(stats, indent=1, sort_keys=True) + "\n")

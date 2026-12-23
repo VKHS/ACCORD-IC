@@ -102,4 +102,15 @@ def hls_stress_contract(seed: int = 4049) -> Contract:
     return _tie_bias(c)
 
 
-CONTRACTS = {"test": hls_test_contract, "stress": hls_stress_contract}
+def hls_load_contract(seed: int = 2027) -> Contract:
+    """The paper's architecture under the paper's load: random tables again, but a request rule that asks for 17 % of
+    the destinations of an admitted frame at degree 1 and for 5 % at degree 2 (Fig. 3: about 3.5 of 16 per frame),
+    and position biases that keep the scores apart, so that most destinations close with their q6 prefixes. The load
+    of the paper, not its model: it serves to count cycles where the paper reports its interval."""
+    c = Contract.random(seed, sigma=4, theta_exit=1_000_000, s_msg=8, s_out=8, out_range=1 << 15, request_shares=(0.78, 0.17, 0.05))
+    c.sq = c.sk = 2
+    c.bias = np.random.default_rng(seed + 1).integers(-1_200_000, 1_200_001, (c.a.N, c.a.N))
+    return c
+
+
+CONTRACTS = {"test": hls_test_contract, "stress": hls_stress_contract, "load": hls_load_contract}

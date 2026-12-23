@@ -23,7 +23,7 @@
 
 namespace accord {
 
-void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Evidence& ev, int scheduler, i64 slack,
+void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Scores& sc, int scheduler, i64 slack,
                       axis_stream& m_witness, u32 counters[PC_COUNT]) {
     int R[N];
     requests(zB, R);
@@ -32,20 +32,8 @@ void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Evidence& ev,
 destinations:
     for (int i = 0; i < N; ++i) {
         if (R[i] == 0) continue;
-        word_t K[NCAND][DS];
-        i64 bias[NCAND];
-        i32 tie[NCAND];
-        int slot = 0;
-    pool:
-        for (int j = 0; j < N; ++j) {
-            if (j == i) continue;
-            for (int c = 0; c < DS; ++c) K[slot][c] = ev.k[j][c];
-            bias[slot] = BIAS[i][j];
-            tie[slot] = TIE_RANK[j];
-            ++slot;
-        }
         const bool rescue_ok = (R[i] == 2) && budget.would_admit(i);
-        const ArcsResult res = ca_arcs(ev.q[i], K, bias, tie, R[i], slack, scheduler, rescue_ok);
+        const ArcsResult res = ca_arcs(sc, i, R[i], slack, scheduler, rescue_ok);
         if (res.rescue) budget.admit(i);
         const Witness w = to_witness(id, epoch, i, R[i], res);
         u32 words[WIT_WORDS];
@@ -62,7 +50,9 @@ destinations:
 }
 
 void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream& m_witness, u32 payload[PAYLOAD_WORDS],
-                     volatile const u32* retired, int scheduler, i64 slack, u32 counters[PC_COUNT]) {
+                     volatile const u32* retired, volatile const int* scheduler, volatile const i64* slack,
+                     u32 counters[PC_COUNT]) {
+#if !defined(__BAMBU__)
 #pragma HLS INTERFACE axis port = s_frame
 #pragma HLS INTERFACE axis port = m_evidence
 #pragma HLS INTERFACE axis port = m_witness
@@ -72,12 +62,15 @@ void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream&
 #pragma HLS INTERFACE s_axilite port = slack
 #pragma HLS INTERFACE s_axilite port = counters
 #pragma HLS INTERFACE s_axilite port = return
+#endif
     static u32 cnt[PC_COUNT];
-    static lat_t H[N][D];
+    static u64 H[N][LAT_WORDS];
     static Evidence ev;
-    static u32 words[EVID_WORDS];
+    static Scores sc;
     static u32 admitted = 0;                  // frames taken so far; reset together with the timer's count
+#if !defined(__BAMBU__)
 #pragma HLS reset variable = admitted
+#endif
 
     // the frame window: NONREUSE frames are in flight, so the slot of the next frame is still in use
     if (static_cast<i32>(admitted - *retired) >= NONREUSE) return;
@@ -85,23 +78,27 @@ void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream&
     i64 id, epoch, zB[NCLS];
     read_base(s_frame, id, epoch, zB);
     read_lattice(s_frame, H);
+    const int order = *scheduler;             // the PS's settings, as they are when the frame's packet is here
+    const i64 limit = *slack;
     const bool left = static_cast<i32>(*retired - admitted) > 0;      // this frame has retired already
+    const bool exits = exit_test(zB);         // a frame that exits through the base engine costs no relation work
+    const bool skipped = !exits && left;      // nobody waits for its result any more
     admitted += 1;
     cnt[PC_FRAMES] += 1;
-    if (exit_test(zB)) {
-        cnt[PC_EXIT] += 1;                    // a frame that exits through the base engine costs no relation work
-    } else if (left) {
-        cnt[PC_SKIPPED] += 1;                 // nobody waits for its result any more
-    } else {
+    cnt[PC_EXIT] += exits ? 1u : 0u;
+    cnt[PC_SKIPPED] += skipped ? 1u : 0u;
+    if (!exits && !skipped) {
         trunk(H, id, epoch, ev);
         write_payload(payload, ev, id);       // the rows with their replay tags, before anything names the frame
-        pack_evidence(ev, words);
-    evidence:
-        for (int n = 0; n < EVID_WORDS; ++n) m_evidence.write(axis_make(words[n], n == EVID_WORDS - 1));
-        producer_certify(id, epoch, zB, ev, scheduler, slack, m_witness, cnt);
+        gather_scores(ev, sc);
+        write_evidence(m_evidence, id, epoch, sc);
+        producer_certify(id, epoch, zB, sc, order, limit, m_witness, cnt);
     }
 counters_out:
-    for (int n = 0; n < PC_COUNT; ++n) counters[n] = cnt[n];
+    for (int n = PC_COUNT - 1; n >= 0; --n) {
+        ACCORD_PIPELINE
+        counters[n] = cnt[n];                 // the count of frames, element 0, last
+    }
 }
 
 }  // namespace accord

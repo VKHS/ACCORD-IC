@@ -39,6 +39,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
 import cosim_figures                                                     # noqa: E402
+import path_figures                                                      # noqa: E402
 import figstyle as fs                                                    # noqa: E402
 from accord import theory                                                # noqa: E402
 from accord.config import ANCHOR                                         # noqa: E402
@@ -1493,7 +1494,7 @@ def _recorded(fn):
     return draw
 
 
-DOCS_FIGURES.update({name: _recorded(fn) for name, fn in cosim_figures.FIGURES.items()})
+DOCS_FIGURES.update({name: _recorded(fn) for name, fn in {**path_figures.FIGURES, **cosim_figures.FIGURES}.items()})
 
 
 def main() -> int:

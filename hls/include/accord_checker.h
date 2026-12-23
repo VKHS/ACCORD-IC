@@ -18,18 +18,22 @@ namespace accord {
 class Checker {
 public:
     void begin_frame(i64 frame, i64 epoch, const i64 zB[NCLS], bool fault);
+    // The verdict on one record: its reason, and the grant if the reason is R_ACCEPTED (g is not touched otherwise).
+    int judge(const Evidence& ev, const Witness& w, Grant& g);
+    // the same with the verdict as one record, for the testbenches
     Verdict check(const Evidence& ev, const Witness& w);
     bool fault() const { return fault_; }
+    // the requested degrees R of the frame, as this checker derived them from the base logits; Adm_C compares with them
+    const int* requested() const { return R_; }
 
 private:
-    Verdict reject(int reason) const;
-    Verdict check_once(const Evidence& ev, const Witness& w);
+    int judge_once(const Evidence& ev, const Witness& w, Grant& g);
 
     i64 frame_ = 0, epoch_ = 0;
     int R_[N] = {0};
-    RescueBudget budget_;
+    RescueBudget budget_ = {};
     bool fault_ = false;
-    bool decided_[N] = {false};
+    u32 decided_ = 0;                     // bit d: a verdict on destination d has been given
 };
 
 }  // namespace accord

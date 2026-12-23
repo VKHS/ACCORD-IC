@@ -1,0 +1,16 @@
+name: A board, a tool or a design point
+description: A run on hardware, place and route, another HLS tool, other sizes, or a question about one of them
+labels: [hardware]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What you want to run, or ran
+      description: Board or part, tool and version, contract
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What came out
+      description: Reports, the output of hw/ps/bringup.py, or where it stops

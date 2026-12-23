@@ -52,12 +52,19 @@ class AccordDriver:
         self.producer, self.checker = producer, checker
         self.shell = shell                              # MMIO of the shell's probe, if the PS can reach it
         self.burst_max = burst_max                      # frames per burst at most; None: a call to infer is one burst
+        self.sent = 0                                   # frames sent since the counters were read at the start
+        self.counted: dict = {id(ip): 0 for ip in (producer, checker) if ip is not None}     # what they read then
+        self.settle_reads = 20000                       # reads after which a counter is taken as it is
         self.next_id = 0
         self.epoch = int(epoch) & 0xFFFF
 
     # ------------------------------------------------------------------ control
     def start(self, scheduler: str = "gap", slack: int = -1) -> None:
         """Write the scheduler and the slack and let both IPs restart themselves after every frame."""
+        self.sent = 0
+        for ip in (self.producer, self.checker):
+            if ip is not None:
+                self.counted[id(ip)] = ip.read_array("counters", 1)[0]
         if self.producer is not None:
             self.producer.write("scheduler", SCHEDULERS[scheduler])
             self.producer.write("slack", slack)
@@ -66,16 +73,27 @@ class AccordDriver:
             self.checker.write("burst", 1)
             self.checker.autostart()
 
+    def _settled(self, ip: RegMap, count: int) -> list[int]:
+        """The counters of an IP once they include every frame this driver has sent since ``start``.
+
+        An IP writes them when it is done with a frame, which is a little after the output packet has reached the
+        PS, and the producer can be frames behind; it writes the count of frames, element 0, last. An IP that has
+        stopped never gets there: after ``settle_reads`` reads the counters are returned as they are."""
+        for _ in range(self.settle_reads):
+            if (ip.read_array("counters", 1)[0] - self.counted[id(ip)]) & 0xFFFFFFFF >= self.sent:
+                break
+        return ip.read_array("counters", count)
+
     def counters(self) -> dict:
         """The counters of both IPs by name: the demand ledger and stopping depths of the producer, the
         outcomes and verdict reasons of the checker."""
         out = {}
         if self.producer is not None:
-            raw = self.producer.read_array("counters", st.PC_COUNT)
+            raw = self._settled(self.producer, st.PC_COUNT)
             out["producer"] = {k: raw[i] for k, i in st.PC.items() if k != "stop0"}
             out["producer"]["stop_depth"] = raw[st.PC["stop0"]:st.PC["stop0"] + self.a.DB + 1]
         if self.checker is not None:
-            raw = self.checker.read_array("counters", st.CC_COUNT)
+            raw = self._settled(self.checker, st.CC_COUNT)
             out["checker"] = {k: raw[i] for k, i in st.CC.items() if k != "reason0"}
             out["checker"]["reasons"] = dict(zip(st.REASONS, raw[st.CC["reason0"]:]))
         return out
@@ -85,12 +103,13 @@ class AccordDriver:
         limit (``burst_max``, None for no limit).
 
         ``interval`` is the time the PL needs per frame, in cycles. Without it the driver reads it from the probe:
-        the time the last frame spent in the system is the frame interval when that frame was served alone, so
-        serve one frame that does not exit and call ``pace()``."""
+        the longest time a frame has spent in the system since the statistics were cleared. For frames that were
+        served alone that is the time the PL needed, and it depends on the frame, so serve a few representative
+        frames one at a time (``burst_max`` = 1) and then call ``pace()``."""
         if interval is None:
             if self.shell is None:
                 raise RuntimeError("no frame interval given, and no probe to read it from")
-            interval = sh.read_probe(self.shell.read)["last_age"]
+            interval = sh.read_probe(self.shell.read)["max_age"]
         self.burst_max = sh.frames_in_time(self.c, interval)
         return self.burst_max
 
@@ -139,6 +158,7 @@ class AccordDriver:
             frames[f * nf:(f + 1) * nf] = st.pack_frame(self.a, fid, epoch, zB[f], H[f])
         if self.checker is not None:
             self.checker.write("burst", F)             # TLAST on the F-th output packet ends the receive transfer
+        self.sent += F
         self.recv_out.transfer(out)
         self.send_base.transfer(base)
         self.send_frame.transfer(frames)

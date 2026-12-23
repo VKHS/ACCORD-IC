@@ -201,10 +201,13 @@ def test_checker_ip_drops_other_frames_and_fails_closed():
     assert out["commit"] and free
     assert sorted(served.mem.reads) == [(frame, x) for x in sorted(granted)]     # the read port served the granted rows only
     assert chk.counters[st.CC["rows"]] == len(granted)
-    # nothing is read for a frame that retires at its deadline, whose producer stalls, or that the fault input stops
-    for kw, mutate in ((dict(deadline_expired=True), None), ({}, lambda ev, wit: wit.pop())):
-        out, chk, _, _ = served(mutate, **kw)
-        assert served.mem.reads == [] and chk.counters[st.CC["rows"]] == 0 and not out["commit"]
+    # a frame whose deadline has passed before it is taken up reads nothing; one whose producer never ends it has read the
+    # rows it was granted so far, no others, and shows none of them
+    out, chk, _, _ = served(deadline_expired=True)
+    assert served.mem.reads == [] and chk.counters[st.CC["rows"]] == 0 and not out["commit"]
+    out, chk, _, _ = served(lambda ev, wit: wit.pop())
+    assert {x for _, x in served.mem.reads} <= granted and len(served.mem.reads) == chk.counters[st.CC["rows"]] <= len(granted)
+    assert not out["commit"] and (out["z"] == zB).all()
     # a frame ID reused inside the window fails closed; after the window it is free again
     pl = PL(c)
     assert st.unpack_out(a, pl.frame(base, packet))["id_ok"]

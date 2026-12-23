@@ -1,0 +1,21 @@
+# accord_axil_decoder: one answer for every request, at most one at a time, from the block that was addressed and with
+# its data; nothing reaches a block that was not addressed.
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 12
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal accord_axil_decoder.v
+prep -top accord_axil_decoder
+
+[files]
+../rtl/accord_axil_decoder.v

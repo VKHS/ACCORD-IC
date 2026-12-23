@@ -15,7 +15,8 @@ import re
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DOCS = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md")), *sorted((ROOT / "gnnacc").rglob("*.md"))]
+DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "hw" / "README.md", ROOT / "examples" / "README.md",
+        *sorted((ROOT / "docs").glob("*.md")), *sorted((ROOT / "gnnacc").rglob("*.md"))]
 LINK = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)|<img [^>]*src=\"([^\"]+)\"|<a href=\"([^\"]+)\"|\]\(([^)\s#]+)(?:#[^)]*)?\)")
 
 
@@ -62,6 +63,20 @@ def test_block_diagrams_redraw_byte_for_byte(tmp_path):
     for name in mod.FIGURES:
         new, old = (tmp_path / f"{name}.svg").read_bytes(), (ROOT / "docs" / "figures" / f"{name}.svg").read_bytes()
         assert new == old, f"docs/figures/{name}.svg differs from what make_diagrams.py draws"
+
+
+def test_the_front_picture_and_the_link_preview_redraw_byte_for_byte(tmp_path):
+    mod = _load(ROOT / "docs" / "figures" / "make_hero.py", "make_hero")
+    assert mod.main(["--out", str(tmp_path)]) == 0
+    for name, (_, place) in mod.FIGURES.items():
+        assert (tmp_path / f"{name}.svg").read_bytes() == (place / f"{name}.svg").read_bytes(), name
+    # GitHub takes a PNG or JPG for the preview of a link: 1280 x 640, below 1 MB
+    png = (ROOT / ".github" / "social_preview.png").read_bytes()
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and int.from_bytes(png[16:20], "big") == 1280 and int.from_bytes(png[20:24], "big") == 640
+    assert len(png) < 1_000_000
+    # the animation works inside an <img>: no script, nothing loaded from elsewhere, and it stands still for who asked for that
+    hero = (ROOT / "docs" / "figures" / "hero.svg").read_text(encoding="utf-8")
+    assert "<script" not in hero and not re.search(r'(?:href|src)="http', hero) and "prefers-reduced-motion" in hero
 
 
 def test_gnnacc_diagrams_redraw_byte_for_byte_and_its_plots_render(tmp_path):

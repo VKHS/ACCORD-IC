@@ -32,11 +32,11 @@ KERNELS = ("src/accord_checker.cpp", "src/accord_gate.cpp", "src/accord_frame.cp
 SAFETY_MUTANTS = [
     ("score rounding ties flipped", "include/accord_arith.h", "(rem == half && (q & 1) == 1)", "(rem == half && (q & 1) == 0)", "honest", 6000),
     ("checker skips closure", "src/accord_checker.cpp",
-     "if (!closure(L, U, tie, w.members, w.nmem, tie_needed)) return reject(R_CLOSURE);", "closure(L, U, tie, w.members, w.nmem, tie_needed);",
+     "if (!closure(L, U, i, w.members, w.nmem, tie_needed)) return R_CLOSURE;", "closure(L, U, i, w.members, w.nmem, tie_needed);",
      "attack", 4000),
-    ("checker skips the omission predicate", "src/accord_checker.cpp", "if (rescue && !budget_.admit(i)) return reject(R_RESCUE_PREDICATE);", "",
+    ("checker skips the omission predicate", "src/accord_checker.cpp", "if (rescue && !budget_.admit(i)) return R_RESCUE_PREDICATE;", "",
      "attack", 6000),
-    ("checker accepts the wrong tie order", "src/accord_checker.cpp", "&& tie[j] < tie[k]) { tie_needed", "&& tie[j] != tie[k]) { tie_needed",
+    ("checker accepts the wrong tie order", "src/accord_checker.cpp", " < tk;", " != tk;",
      "attack", 40000),
     ("gate skips the payload CRC", "src/accord_gate.cpp", "if (ev.row_crc[j] != static_cast<i32>(payload_crc(ev.P[j]))) return 3;", "", "attack", 4000),
     ("gate skips payload ownership", "src/accord_gate.cpp", "if (ev.row_id[j] != j) return 2;", "", "attack", 4000),
@@ -156,7 +156,7 @@ def test_campaign_detects_a_kernel_without_one_safety_obligation(build, tmp_path
     f = work / rel
     src = f.read_text()
     assert src.count(old) >= 1, f"mutation site not found: {old!r}"
-    f.write_text(src.replace(old, new, 1))
+    f.write_text(src.replace(old, new))
     exe = tmp_path / "campaign"
     r = sh(["g++", "-std=c++17", "-O1", "-Wno-unknown-pragmas", f"-I{work / 'include'}", f"-I{build / 'include_test'}",
             *[work / k for k in KERNELS], "-o", exe])

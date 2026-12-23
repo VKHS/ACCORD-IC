@@ -42,8 +42,8 @@ enum CheckerCounter : int {
 };
 static_assert(DB + 1 <= 9, "stop-depth counters");
 
-// Certification stage of the producer for one frame whose evidence is given (the trunk output).
-void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Evidence& ev, int scheduler, i64 slack,
+// Certification stage of the producer for one frame whose score words are given (the trunk output).
+void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Scores& sc, int scheduler, i64 slack,
                       axis_stream& m_witness, u32 counters[PC_COUNT]);
 
 // payload is the write port of the payload buffer. retired is the number of frames that have left the gate
@@ -53,16 +53,25 @@ void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Evidence& ev,
 // retired its base logits at the deadline while the producer was behind) is skipped: its packet is consumed
 // and nothing is computed for it. Both rules number the frames by counting, so they rest on the PS sending one
 // frame packet per base packet, in the same order (accord/driver.py).
+//
+// The registers the PS writes (scheduler and slack here, burst below) are read through a volatile pointer when the
+// packet of a frame has arrived, and so apply from the next frame on. A plain argument would leave it to the
+// schedule of the HLS tool when it is read, and an IP that restarts itself waits inside a call for its next frame:
+// it could serve that frame with what the register held before. counters is written when the frame is done, element
+// 0 (the count of frames) last: a PS that reads the frame it is waiting for in element 0 reads a complete set
+// (accord/driver.py: counters).
 void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream& m_witness, u32 payload[PAYLOAD_WORDS],
-                     volatile const u32* retired, int scheduler, i64 slack, u32 counters[PC_COUNT]);
+                     volatile const u32* retired, volatile const int* scheduler, volatile const i64* slack,
+                     u32 counters[PC_COUNT]);
 
 // payload is the read port of the payload buffer. deadline_expired comes from the deadline timer
 // (hw/rtl/accord_deadline_timer.v): the oldest frame in the system, which is the one being served, has been
-// there for more than T_max cycles. fault_in is the escalation input of an external fault monitor. burst is
-// the number of output packets after which TLAST is set (0 or 1: every packet), so that one DMA transfer can
-// receive a burst of frames.
+// there for more than T_max cycles. fault_in is the escalation input of an external fault monitor; it is looked at
+// together with the timer, and a frame during whose service it was seen high does not commit. burst is the number of
+// output packets after which TLAST is set (0 or 1: every packet), so that one DMA transfer can receive a burst of
+// frames.
 void accord_checker(axis_stream& s_base, axis_stream& s_evidence, axis_stream& s_witness, axis_stream& m_out,
-                    const u32 payload[PAYLOAD_WORDS], volatile const bool* deadline_expired, bool fault_in, u32 burst,
-                    u32 counters[CC_COUNT]);
+                    const u32 payload[PAYLOAD_WORDS], volatile const bool* deadline_expired, volatile const bool* fault_in,
+                    volatile const u32* burst, u32 counters[CC_COUNT]);
 
 }  // namespace accord

@@ -59,7 +59,13 @@ def test_every_proof_and_every_cone_check_passes_and_equals_the_ledger(tmp_path)
     instances = [i for p in proofs.values() if p["kind"] == "prove" for i in p["instances"]]
     src = (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
     in_shell = re.findall(r"^\s+accord_\w+ #\((?:[^;]*?)\)\s*(\w+) \($", src, re.M)
-    assert sorted(instances) == sorted(in_shell) and len(instances) == 7
+    around = ["producer.regs", "checker_ip.regs", "control"]           # the hand-written logic of accord_path.v around the IPs
+    assert sorted(instances) == sorted(in_shell + around) and len(in_shell) == 7
+    top = (ROOT / "hw" / "rtl" / "accord_path.v").read_text()
+    assert set(re.findall(r"^\s+accord_\w+ (?:#\([^;]*?\)\s*)?(\w+) \(", top, re.M)) == {"control", "shell", "producer", "checker_ip"}
+    for ip in ("producer", "checker"):
+        text = (ROOT / "hw" / "rtl" / f"accord_{ip}_ip.v").read_text()
+        assert set(re.findall(r"^\s+accord_\w+ (\w+) \($", text, re.M)) == {"hls", "regs"}
     cones = got["cones"]
     assert set(cones) == set(formal.CONES) and all(c["status"] == "pass" for c in cones.values())
     producer_side = set(formal.EVID_IN + formal.WIT_IN + formal.PA_IN) - {"m_evidence_tready", "m_witness_tready"}
@@ -120,9 +126,18 @@ PROOF_MUTANTS = [
     ("probe", "the read response is withdrawn before it is taken", "end else if (s_axi_rready) s_axi_rvalid <= 1'b0;", "end else s_axi_rvalid <= 1'b0;"),
     ("probe", "the slowest frame is forgotten", "if (elapsed > max_age) max_age <= elapsed;", ""),
     ("probe", "a queue's highest occupancy is not kept", "if (now_evidence > max_evidence) max_evidence <= now_evidence;", ""),
+    ("ip_regs", "a start is taken by the idle output of the IP, which start itself lowers", "start_q & (~busy | done);", "start_q & idle;"),
+    ("ip_regs", "an IP that restarts itself runs once", "else if (done & restart)       start_q <= 1'b1;", ""),
+    ("ip_regs", "done is forgotten before anybody reads it", "else if (rd_ctrl)              done_q  <= 1'b0;", "else                           done_q  <= 1'b0;"),
+    ("ip_regs", "a counter is written to the element next to it", "counters[count_addr] <= count_data;", "counters[count_addr ^ 5'd1] <= count_data;"),
+    ("ip_regs", "a byte strobe is ignored", "if (s_axi_wstrb[b]) word", "word"),
+    ("axil_decoder", "a request passes while another block still answers", "wire read_open  = ~(|m_rvalid | none_r) & s_arvalid;", "wire read_open  = s_arvalid;"),
+    ("axil_decoder", "the empty quarter never answers", "none_r <= (read_open & rsel[3]) | (none_r & ~s_rready);", "none_r <= 1'b0;"),
+    ("axil_decoder", "the checker's block answers for the producer's", "({32{m_rvalid[1]}} & m_rdata[63:32])", "({32{m_rvalid[1]}} & m_rdata[95:64])"),
 ] + [("deadline_timer", name, old, new) for name, old, new in TIMER_MUTANTS]
 PROOF_SAMPLE = {"a full queue takes a word", "the read port reads at the write port's address", "a retirement counts twice",
-                "starts at the second word of a packet", "a stalled output word counts as retired"}
+                "starts at the second word of a packet", "a stalled output word counts as retired",
+                "a start is taken by the idle output of the IP, which start itself lowers", "the empty quarter never answers"}
 
 
 @pytest.mark.parametrize("block,name,old,new", [m for m in PROOF_MUTANTS if FULL or m[1] in PROOF_SAMPLE], ids=lambda v: v if " " in str(v) else None)

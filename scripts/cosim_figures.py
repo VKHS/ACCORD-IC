@@ -161,7 +161,7 @@ def deadline(out: pathlib.Path, name: str = "cosim_deadline", ext: str = ".png")
     fs.style(ax, grid="y")
     ax.plot(tr["cycle"], tr["age"], color=fs.BLUE, lw=fs.pt(2), zorder=3)
     ax.axhline(limit, color=fs.INK2, lw=fs.pt(1.2), ls=(0, (5, 3)), zorder=2)
-    ax.text(hi * 0.01, limit + 9000, f"the timer expires at {limit:,} cycles: T_max = 80,000 less the guard band of 220", fontsize=7.5, color=fs.INK2, va="center")
+    ax.text(hi * 0.01, limit + 9000, f"the timer expires at {limit:,} cycles: T_max = 80,000 less the guard band of {80000 - limit:,}", fontsize=7.5, color=fs.INK2, va="center")
     ax.set_xlim(0, hi)
     ax.set_ylim(0, 100000)
     ax.set_yticks([0, 20000, 40000, 60000, 80000])
@@ -212,49 +212,6 @@ def deadline(out: pathlib.Path, name: str = "cosim_deadline", ext: str = ".png")
     fig.text((left + wid / 2) / w, 0.55 / h, "cycle of the 200 MHz clock (numbers over the bars: frame)", fontsize=7.5, color=fs.INK2, ha="center", va="center")
     fs.save(fig, out / f"{name}{ext}")
     return ["cosim_deadline_events.csv", "cosim_deadline_trace.csv"]
-
-
-# -------------------------------------------------------------------------------------------------- guard
-def guard(out: pathlib.Path, name: str = "cosim_guard", ext: str = ".png") -> list[str]:
-    S = _ledger()
-    H = 3.95
-    fig = plt.figure(figsize=(W7, H))
-    _head(fig, H, "The guard band: a frame that passes its last look at the timer retires by T_max",
-          "the same frame, delayed until its last look is the latest that still passes; what follows the look takes 141 cycles here")
-    left, wid = 1.62, W7 - 1.62 - 0.3
-    ax = fs.axes_in(fig, left, 0.98, wid, 2.25)
-    fs.style(ax, grid="x")
-    rows = [("guard_no_guard", "no guard band\n(T_GUARD = 0)"), ("guard", "with the guard band\n(T_GUARD = 220)")]
-    for y, (key, lab) in enumerate(rows):
-        led, ev = S[key], _events(key)
-        t_max, zero = led["t_max"], led["header_cycle"] + 1
-        look = led["last_look"][1] - t_max
-        phases = {what: (a - zero - t_max, b - zero - t_max) for what, f, a, b in ev if what in ("replay", "commit", "output packet")}
-        ax.plot([-330, look], [y, y], color=fs.BLUE, lw=fs.pt(2), zorder=3)                       # still taking records
-        for (what, (a, b)), shade in zip(phases.items(), (fs.BLUE, "#184f95", "#6da7ec")):
-            ax.barh(y, b - a, left=a, height=0.36, color=shade, edgecolor=fs.SURFACE, linewidth=fs.pt(1), zorder=4)
-        lo, hi = min(a for a, _ in phases.values()), max(b for _, b in phases.values())
-        ax.text(lo + 5, y - 0.31, f"replay of {led['rows_replayed']} rows, Commit, output packet", fontsize=7.5, color=fs.INK2, ha="left", va="center")
-        ax.scatter([look], [y], s=fs.pt(9) ** 2, marker="v", c=fs.INK, edgecolors=fs.SURFACE, linewidths=fs.pt(1.5), zorder=6)
-        ax.text(look - 6, y + 0.3, "last look: not expired", fontsize=7.5, color=fs.INK2, ha="right", va="center")
-        late = led["retired_after_t_max"][1]
-        ax.text(205, y + 0.44, (f"retires {late} cycles after T_max\nand commits" if late > 0 else f"retires {-late} cycles before T_max\nand commits"),
-                fontsize=7.5, color=fs.INK, ha="right", va="center", linespacing=1.25, fontweight=fs.W_STRONG if late > 0 else "normal")
-        if led["t_guard"]:
-            ax.plot([-led["t_guard"]] * 2, [y - 0.62, y + 0.48], color=fs.INK2, lw=fs.pt(1.2), ls=(0, (5, 3)), zorder=2)
-            ax.text(-led["t_guard"] - 6, y - 0.55, "the timer expires here", fontsize=7.5, color=fs.INK2, ha="right", va="center")
-    ax.axvline(0, color=fs.INK, lw=fs.pt(1.5), zorder=2)
-    ax.text(4, -0.62, "T_max", fontsize=7.5, color=fs.INK, ha="left", va="center", fontweight=fs.W_STRONG)
-    ax.set_xlim(-330, 210)
-    ax.set_ylim(1.6, -0.75)
-    ax.set_yticks([0, 1])
-    ax.set_yticklabels([lab for _, lab in rows], fontsize=7.5, color=fs.INK2, linespacing=1.25)
-    ax.set_xticks(range(-300, 201, 100))
-    ax.set_xticklabels([f"{t:+d}" if t else "0" for t in range(-300, 201, 100)], fontsize=7.5)
-    w, h = fig.get_size_inches()
-    fig.text((left + wid / 2) / w, 0.66 / h, "cycles the frame has been in the system, relative to T_max = 80,000", fontsize=7.5, color=fs.INK2, ha="center", va="center")
-    fs.save(fig, out / f"{name}{ext}")
-    return ["cosim_guard_events.csv", "cosim_guard_no_guard_events.csv"]
 
 
 # ----------------------------------------------------------------------------------------------- overload
@@ -322,5 +279,4 @@ def overload(out: pathlib.Path, name: str = "cosim_overload", ext: str = ".png")
     return [f"cosim_{key}_events.csv" for key, _, _ in panels]
 
 
-FIGURES = {"cosim_frames": frames, "cosim_backpressure": backpressure, "cosim_deadline": deadline, "cosim_guard": guard,
-           "cosim_overload": overload}
+FIGURES = {"cosim_frames": frames, "cosim_backpressure": backpressure, "cosim_deadline": deadline, "cosim_overload": overload}

@@ -138,22 +138,24 @@ class CheckerIP:
         with the answers. It returns the output packet. Driving it without a clock gives ``frame`` below;
         driving it cycle by cycle against the RTL shell gives the timed model of hw/sim.
 
+            ("deadline",)                          -> expired; a look at the deadline timer: when the base packet is
+                 here, before every replay, and as the last thing before the Commit (DeadlineOK of Eq. 2)
             ("poll", want_evidence, want_record)   -> (expired, evidence packet or None, record or None)
                  one look at the deadline timer and the two streams; a packet is handed over when complete
             ("idle",)                              -> True if time has passed and more may come, False if not
                  nothing arrived in the last poll
             ("checked", verdict)                   -> ignored; a witness record has been checked
-            ("deadline",)                          -> expired; the last look at the timer, before replay
             ("row", frame, j)                      -> (payload row, CRC, owner, row epoch, row frame ID)
                  row j of this frame through the read port of the payload buffer
-            ("commit",)                            -> ignored; messages, shadow state and Commit follow
+            ("message", d)                         -> ignored; the rows of destination d have been read, its replay
+                 checks and its message into shadow state follow
+            ("settle",)                            -> ignored; Adm_C, the correction and its range follow
         """
         c, a, cnt = self.c, self.c.a, self.counters
         size = st.sizes(a, c.ncls)
         frame, epoch, zB = st.unpack_base(a, base)
         id_ok = frame not in self.recent
         self.recent = (self.recent + [frame])[-a.NONREUSE:]
-        R = policy.requests(c, zB)
         exits = policy.exit_test(c, zB)
         cnt[st.CC["frames"]] += 1
         cnt[st.CC["id_reuse"]] += int(not id_ok)
@@ -163,14 +165,29 @@ class CheckerIP:
             cnt[st.CC["exit"]] += 1
             flags |= st.OF_EXIT
         else:
-            self.checker.begin_frame(frame, epoch, zB, fault=fault_in or not id_ok)
-            gct = GCT(self.checker.verify_token, frame, epoch)
-            N = a.N
-            ev = Evidence(np.zeros((N, a.DS), dtype=np.int64), np.zeros((N, a.DS), dtype=np.int64),
-                          np.zeros((N, a.DC), dtype=np.int64), frame, epoch, np.full(N, -1, dtype=np.int64),
-                          np.full(N, -1, dtype=np.int64), np.full(N, -1, dtype=np.int64), np.full(N, -1, dtype=np.int64))
-            have, ended, stalled, taken = False, False, False, 0
-            while not (have and (ended or taken >= size["max_records"])):
+            fault, N = fault_in or not id_ok, a.N
+            stalled = bool((yield ("deadline",)))       # it may have waited behind others until its deadline passed
+            if not stalled:
+                R = policy.requests(c, zB)
+                self.checker.begin_frame(frame, epoch, zB, fault=fault)
+                gct = GCT(self.checker.verify_token, frame, epoch)
+                ev = Evidence(np.zeros((N, a.DS), dtype=np.int64), np.zeros((N, a.DS), dtype=np.int64),
+                              np.zeros((N, a.DC), dtype=np.int64), frame, epoch, np.full(N, -1, dtype=np.int64),
+                              np.full(N, -1, dtype=np.int64), np.full(N, -1, dtype=np.int64), np.full(N, -1, dtype=np.int64))
+                have, ended, taken, due, fetched = False, False, 0, None, set()
+            while not stalled and (due is not None or not (have and (ended or taken >= size["max_records"]))):
+                if due is not None:                     # replay: the rows of the entry, and no others, each once
+                    if (yield ("deadline",)):
+                        stalled = True
+                        break
+                    for j in gct.entries[due].members:
+                        if 0 <= j < N and j not in fetched:
+                            ev.P[j], ev.row_crc[j], ev.row_id[j], ev.row_epoch[j], ev.row_frame[j] = yield ("row", frame, j)
+                            fetched.add(j)
+                            cnt[st.CC["rows"]] += 1
+                    yield ("message", due)
+                    due = None
+                    continue
                 expired, p, record = yield ("poll", not have, self.pending is None)
                 if expired:                             # past T_max nothing more is taken
                     stalled = True
@@ -204,26 +221,18 @@ class CheckerIP:
                             if v.grant is not None and gct.allocate(v.grant):
                                 cnt[st.CC["grants"]] += 1
                                 cnt[st.CC["rescues"]] += int(v.grant.rescue)
+                                due = v.grant.dest
                             yield ("checked", v)
                     # else: a record of this frame waits for its evidence
                 if not progress and not (yield ("idle",)):
                     stalled = True
                     break
-            if not stalled:
-                stalled = bool((yield ("deadline",)))
             if stalled:
-                o = Gate(c).retire_base(zB, checker_fault=self.checker.fault)
+                o = Gate(c).retire_base(zB, checker_fault=fault)
             else:
-                # replay: the payload rows of granted entries, and no others, through the read port
-                fetched = set()
-                for g in gct.entries.values():
-                    for j in g.members:
-                        if 0 <= j < N and j not in fetched:
-                            ev.P[j], ev.row_crc[j], ev.row_id[j], ev.row_epoch[j], ev.row_frame[j] = yield ("row", frame, j)
-                            fetched.add(j)
-                            cnt[st.CC["rows"]] += 1
-                yield ("commit",)
-                o = Gate(c).commit(zB, R, gct, ev, cycles=0, checker_fault=self.checker.fault)
+                yield ("settle",)
+                late = bool((yield ("deadline",)))      # DeadlineOK itself: only the decision and the output come after
+                o = Gate(c).commit(zB, R, gct, ev, cycles=c.t_max + 1 if late else 0, checker_fault=fault)
             z = o.z
             flags = ((st.OF_COMMIT if o.c_commit else 0) | (st.OF_ADM if o.adm_ok else 0) | (st.OF_REPLAY if o.replay_ok else 0)
                      | (st.OF_RANGE if o.range_ok else 0) | (st.OF_DEADLINE if o.deadline_ok else 0)

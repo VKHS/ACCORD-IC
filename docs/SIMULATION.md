@@ -1,9 +1,13 @@
 # Co-simulation of the relation path
 
-`hw/sim` runs the RTL of the shell (`hw/rtl/accord_pl_shell.v`: the four stream queues, the payload buffer, the
-deadline timer and the probe) under Icarus Verilog, with cycle-level models of the producer IP, the checker IP and
-the PS around it. It is the place in this repository where the design has a clock. This document says what is
-simulated and what is assumed, lists the recorded runs, and states what they showed.
+The design is simulated with a clock in two ways. `hw/path` runs the whole path as RTL, with both IPs as Verilog from
+an open HLS tool; [OPEN_HLS.md](OPEN_HLS.md) describes it, and cycle counts are to be taken from there. `hw/sim`, the
+subject of this document, runs the RTL of the shell (`hw/rtl/accord_pl_shell.v`: the four stream queues, the payload
+buffer, the deadline timer and the probe) under Icarus Verilog, with cycle-level models of the producer IP, the checker
+IP and the PS around it.
+
+Models have a use the generated IPs do not have: their timing can be anything. Here a producer can be slow, silent or
+random, and a rule of the design can be switched off to see what it is for. This document says what is simulated and what is assumed, lists the recorded runs, and states what they showed.
 
 ```bash
 pip install -e ".[hw]"              # cocotb, Yosys with SymbiYosys (YoWASP), Z3; Icarus Verilog comes from the system
@@ -23,12 +27,11 @@ python3 hw/sim/run.py --waves        # keep waveforms for GTKWave (build/cosim/<
 | PS: two DMA send channels, one receive channel, AXI4-Lite master | **model** at the pins, driven by a scenario or by `accord/driver.py` itself | `hw/sim/bench.py` |
 
 The two IP models take their decisions from `accord.pl`: `ProducerIP`, and `CheckerIP.steps`, a generator that
-yields what the checker IP asks of its surroundings (a look at the timer and the two streams, a payload row, the
-last look before replay) and continues with the answer. Driven without a clock this generator is the PL model the
+yields what the checker IP asks of its surroundings (a look at the timer, at the two streams, a payload row) and
+continues with the answer. Driven without a clock this generator is the PL model the
 tests compare word for word with the C++ top levels (`tests/test_stream.py`); driven cycle by cycle against the
 RTL it is the timed checker. The decisions of the co-simulation are therefore the decisions of the C++ sources,
-by way of the reference; the generated RTL of the two IPs is not simulated here, because it does not exist
-without Vitis HLS.
+by way of the reference.
 
 ## The timing is an assumption
 
@@ -44,8 +47,8 @@ without Vitis HLS.
 | messages, shadow state and Commit | 8 cycles | `cost_commit` |
 
 None of this is an HLS report or a measurement, and no cycle count below says how fast the hardware is. With
-these values a frame takes about 3.1k cycles; the paper reports an initiation interval of 31.0k cycles for its
-design, which includes the Stable Base Engine. The runs are not there for these numbers. They show what the shell
+these values a frame takes about 3.1k cycles; the generated IPs take 19k to 43k, depending on what is requested, and the
+paper reports an initiation interval of 31.0k cycles for its design, which includes the Stable Base Engine. The runs are not there for these numbers. They show what the shell
 does with the handshakes it is given, and what the protocol does when something is late, missing or wrong, and
 neither may depend on the timing. The scenario `jitter` tests that: with random delays at every step of both
 IPs, random gaps in every stream and a PS that stalls at random, 48 frames give the results they give without a
@@ -65,15 +68,15 @@ shell built for the second design point (another contract with other packet and 
 | `jitter` | 48 frames in bursts of random length, random timing everywhere | 44 commit, 4 exit; output packets, counters, rows and memory equal the untimed reference |
 | `smoke`, `jitter` on the second design point | the same scenarios with the other contract and its shell | 21 of 24 and 40 of 48 commit, the others exit; both equal their reference |
 | `backpressure` | 12 frames; the PS takes no output word for 40,000 cycles, then every second one | the output queue fills (65 words), the producer stops at its frame window (4 frames), the evidence queue reaches 771 of 2,049 words; all 12 frames commit and equal the reference |
-| `deadline` | 4 frames, one per transfer; the trunk of frame 1 takes 90,000 cycles too long | frame 1 retires its base logits 79,793 cycles after it entered, with DeadlineOK false; its 13 late packets are dropped by frame ID; frames 2 and 3 commit |
-| `silent_producer` | the producer takes nothing | 3 frames retire their base logits at 79,793 to 79,817 cycles; the base stream never waits |
+| `deadline` | 4 frames, one per transfer; the trunk of frame 1 takes 90,000 cycles too long | frame 1 retires its base logits 77,981 cycles after it entered, with DeadlineOK false; its 13 late packets are dropped by frame ID; frames 2 and 3 commit |
+| `silent_producer` | the producer takes nothing | 3 frames retire their base logits at 77,981 to 78,005 cycles; the base stream never waits |
 | `payload_fault` | one bit flips in the memory: in a granted row of frame 1, in a row nobody was granted of frame 2 | frame 1: ReplayOK false, base logits; frame 2 commits unchanged, its flipped row is never read |
 | `forged_witness` | the first record of a frame names another neighbour, with a digest that fits | the checker refuses it (`closure`); the frame commits without that destination, as the reference does |
-| `guard` | a frame delayed until its last look at the timer is the latest that passes | with the guard band it retires 79 cycles before `T_max`; in a build without it, 141 cycles after `T_max`, and commits all the same |
+| `guard` | a frame delayed until its last look at the timer is the latest that passes | with the guard band it retires 2,020 cycles before `T_max`; in a build without it, 12 cycles after `T_max`, and commits all the same |
 | `driver` | `accord/driver.py`, unmodified, serves two bursts of 6 on the simulated board | 11 commit, 1 exits; results and every counter equal the virtual board; the probe is read through the driver |
 | `overload` | 8 frames at once and 2 more at cycle 130,000, with models that need 31.0k cycles per frame | frames 0 and 1 commit; frames 2 to 7 retire their base logits at their deadlines; the producer skips the four that have left before it comes to them, and frames 8 and 9 commit |
 | `overload_no_skip` | the same with a producer without that rule (a what-if of the model) | frames 0 and 1 commit, the other eight retire their base logits |
-| `paced` | the same load through the PS driver, which serves one frame alone, reads its time from the probe and sizes its bursts | bursts of 2; all 11 frames commit, the slowest after 62,218 cycles |
+| `paced` | the same load through the PS driver, which serves one frame alone, reads its time from the probe and sizes its bursts | bursts of 2; all 11 frames commit, the slowest after 62,190 cycles |
 
 In every run the bench also checks what must hold whatever happens: port B never reads a word port A writes in
 the same cycle; no queue holds more than it can; the producer is never more than four frames ahead of
@@ -104,16 +107,13 @@ frame is served, and that frame commits. With the producer silent, every frame r
 base stream never waits: the base path does not depend on the producer, which the cone check of
 [VERIFICATION.md](VERIFICATION.md) shows for every possible behaviour, not only for this run.
 
-![the guard band](figures/cosim_guard.svg)
-
-**The deadline needs a guard band.** The checker IP looks at the timer while it waits for the producer and once
-more before replay. Replay, Commit and the output packet come after that look. In a build of the shell in which
-the timer expires at `T_max` exactly, a frame whose last look falls on cycle 80,000 passes it, replays 11 rows,
-commits and retires 141 cycles after `T_max`. The shell therefore lets the timer expire `T_GUARD` cycles early
-(`accord.shell.guard`: 220 cycles for the anchor, the bound of the functional cost model for a frame that
-replays all 16 rows with the output stream stalled as long as the envelope allows). The same frame then retires
-79 cycles before `T_max`. The value has to be confirmed against the latency Vitis HLS reports from the last
-read of `deadline_expired` to the end of the output packet; `T_GUARD` is a parameter of the block design.
+**The deadline needs a guard band.** The checker looks at the timer between any two pieces of its work and for the last
+time in the Commit itself. A deadline that passes just after a look is noticed at the next one, and then the output
+packet has still to be written. In a build of the shell in which the timer expires at `T_max` exactly, a frame that
+passes its last look on cycle 80,000 retires 12 cycles after `T_max`, the time of the output packet. The shell therefore
+lets the timer expire `T_GUARD` cycles early. How early is not a question for a model: it depends on the longest piece
+of work of the real checker IP, and on the frames that wait behind a late one. `accord.shell.guard` bounds it from the
+loops of the source (2,032 cycles for the anchor), and [OPEN_HLS.md](OPEN_HLS.md) measures it on the generated RTL.
 
 ![overload](figures/cosim_overload.svg)
 
@@ -150,7 +150,8 @@ put next to them directly.
 
 ## Limits
 
-* The generated RTL of the two IPs is not part of the simulation; their interface timing is assumed.
+* The timing of the two IPs is assumed here. For cycles, and for the behaviour of the generated IPs themselves, see
+  [OPEN_HLS.md](OPEN_HLS.md).
 * The DMA and the AXI interconnect of the block design are not simulated; the PS model drives the pins of the
   shell.
 * One clock, no resets during a run, no clock-domain crossing: the shell has none.

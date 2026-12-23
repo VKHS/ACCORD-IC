@@ -1,0 +1,43 @@
+stage,first_cycle,last_cycle
+base packet,0,10
+frame packet,0,1045
+trunk,1046,15623
+payload rows,15624,15961
+evidence,16251,16763
+certification,16764,33194
+record,18588,18595
+record,20410,20417
+record,20900,20907
+record,23158,23165
+record,24315,24322
+record,26132,26139
+record,27972,27979
+record,29048,29055
+record,30865,30872
+record,33118,33125
+record,33180,33194
+output packet,34462,34503
+evidence taken,16260,16772
+record checked,18599,18613
+record checked,20415,20429
+record checked,21285,21299
+record checked,23162,23176
+record checked,24318,24332
+record checked,26134,26148
+record checked,27974,27988
+record checked,29059,29073
+record checked,30868,30882
+record checked,33124,33138
+record checked,33954,33968
+row read,18996,19003
+row read,19019,19026
+row read,20812,20819
+row read,20835,20842
+row read,23559,23566
+row read,23582,23589
+row read,24715,24722
+row read,24738,24745
+row read,26534,26541
+row read,29446,29453
+row read,31265,31272
+row read,31288,31295

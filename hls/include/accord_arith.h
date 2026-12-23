@@ -3,6 +3,8 @@
 #pragma once
 #include <cstdint>
 
+#include "accord_hls.h"
+
 // Word lengths. The paper fixes the role formats (q10 score words, q8 payloads, q6 proposal codes, q5 gates,
 // q4 shifts, a q24 shadow state); the accumulators between them get the widths the contract generator derives
 // from those formats and the frozen tables (the W_* constants; accord/widths.py).
@@ -15,7 +17,18 @@
 //   ACCORD_RANGE_CHECK   32-bit storage; every narrowed signal is checked to fit W bits and the simulation
 //                        stops if one does not
 //   otherwise            32-bit storage and the value unchanged
-#if defined(__SYNTHESIS__) || defined(ACCORD_AP_INT)
+#if defined(__BAMBU__)
+// the narrowest native type for storage; a narrowed signal is sign-extended from its width, which the tool's
+// bit-value analysis turns into a datapath of that width
+template <int W> struct accord_native { typedef std::int32_t type; };
+#define ACCORD_NATIVE(W, T) template <> struct accord_native<W> { typedef T type; };
+ACCORD_NATIVE(1, std::int8_t) ACCORD_NATIVE(2, std::int8_t) ACCORD_NATIVE(3, std::int8_t) ACCORD_NATIVE(4, std::int8_t)
+ACCORD_NATIVE(5, std::int8_t) ACCORD_NATIVE(6, std::int8_t) ACCORD_NATIVE(7, std::int8_t) ACCORD_NATIVE(8, std::int8_t)
+ACCORD_NATIVE(9, std::int16_t) ACCORD_NATIVE(10, std::int16_t) ACCORD_NATIVE(11, std::int16_t) ACCORD_NATIVE(12, std::int16_t)
+ACCORD_NATIVE(13, std::int16_t) ACCORD_NATIVE(14, std::int16_t) ACCORD_NATIVE(15, std::int16_t) ACCORD_NATIVE(16, std::int16_t)
+#define ACCORD_INT(W) accord_native<W>::type
+#define ACCORD_W(x, W) (static_cast<std::int64_t>(static_cast<std::uint64_t>(x) << (64 - (W))) >> (64 - (W)))
+#elif defined(__SYNTHESIS__) || defined(ACCORD_AP_INT)
 #include <ap_int.h>
 #define ACCORD_INT(W) ap_int<W>
 #define ACCORD_W(x, W) (static_cast<std::int64_t>(ap_int<W>(x)))
@@ -83,12 +96,13 @@ inline i64 sat(i64 x, int bits) {
     return x < lo ? lo : (x > hi ? hi : x);
 }
 
-// CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection, no final xor); check value 0x29B1.
+// CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection, no final xor); check value 0x29B1. The eight
+// shift steps of a byte in closed form: x is what the byte feeds back, and x^12 + x^5 + 1 says where it goes. A
+// handful of exclusive ors, so several bytes fit into a cycle.
 inline u16 crc16_update(u16 crc, u8 byte) {
-    crc = static_cast<u16>(crc ^ (static_cast<u16>(byte) << 8));
-    for (int i = 0; i < 8; ++i)
-        crc = static_cast<u16>((crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1));
-    return crc;
+    u8 x = static_cast<u8>((crc >> 8) ^ byte);
+    x = static_cast<u8>(x ^ (x >> 4));
+    return static_cast<u16>((crc << 8) ^ (x << 12) ^ (x << 5) ^ x);
 }
 
 }  // namespace accord

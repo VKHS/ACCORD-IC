@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Open tasks
+    url: https://github.com/VKHS/ACCORD-IC/blob/main/CONTRIBUTING.md#open-tasks
+    about: Tasks of every size, with where to start and how to see that they are done

@@ -17,8 +17,8 @@ assumed timing of the two IP models (bench.Timing) and are no statement about th
     payload_fault   a bit of a granted payload row flips in the memory: ReplayOK fails, base logits retire;
                     a flipped bit in a row that is not granted changes nothing
     forged_witness  a witness record is altered on the wire: the checker refuses it
-    guard           a frame whose last look at the timer is as late as it can be: where it retires relative
-                    to T_max, with and without the guard band
+    guard           a frame whose last look at the timer, the one of its Commit, is as late as it can be: where it
+                    retires relative to T_max, with and without the guard band
     driver          the PS driver of accord/driver.py, unmodified, on the simulated board
     overload        frames arrive faster than the models serve them: late frames retire their base logits, and
                     the producer skips the frames that have left the gate before it came to them
@@ -347,7 +347,7 @@ async def guard(dut):
     looks = [(None if lk is None else lk - h - 1) for lk, h in zip(bench.checker.looked, bench.ps.headers)]
     assert r[0]["commit"] and looks[1] == limit and r[1]["commit"] and r[1]["deadline_ok"]
     assert not r[2]["commit"] and not r[2]["deadline_ok"] and list(r[2]["z"]) == list(zB[2])
-    tail = ages[1] - looks[1]                           # replay, Commit and the output packet after the last look
+    tail = ages[1] - looks[1]                           # the output packet after the last look
     if t_guard >= tail:
         assert ages[1] <= t_max                         # with the guard band a frame that commits has retired by T_max
     else:
@@ -357,8 +357,6 @@ async def guard(dut):
     res.update(t_max=t_max, t_guard=t_guard, last_look=looks, tail_cycles=tail, guard_bound=shell.guard(C),
                retired_after_t_max=[a - t_max for a in ages], outcomes=[outcome(w) for w in got],
                rows_replayed=len([1 for f, _ in bench.checker.rows if f == 1]))
-    res["events"] = [e for e in bench.events if e[1] == 1 and e[0] != "trunk start"]
-    res["header_cycle"] = bench.ps.headers[1]
     save("guard", res)
 
 

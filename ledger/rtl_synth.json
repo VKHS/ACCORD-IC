@@ -54,7 +54,7 @@
   },
   "deadline_timer": {
    "layer": "trusted",
-   "lut": 323,
+   "lut": 321,
    "ff": 230,
    "carry": 60,
    "bram36": 0,
@@ -86,7 +86,7 @@
   "other": {}
  },
  "total": {
-  "lut": 796,
+  "lut": 794,
   "ff": 665,
   "carry": 149,
   "bram36": 3,
@@ -95,6 +95,44 @@
   "other": {
    "MUXF7": 4,
    "MUXF8": 1
+  }
+ },
+ "path": {
+  "generated_for": "587144986c88b527",
+  "blocks": {
+   "producer": {
+    "layer": "speculative",
+    "lut": 12656,
+    "ff": 9435,
+    "carry": 992,
+    "bram36": 13,
+    "bram18": 0,
+    "lutram": 50,
+    "dsp": 38,
+    "other": {
+     "MUXF7": 121
+    }
+   },
+   "checker": {
+    "layer": "trusted",
+    "lut": 14864,
+    "ff": 10140,
+    "carry": 1282,
+    "bram36": 22,
+    "bram18": 0,
+    "lutram": 67,
+    "dsp": 33,
+    "other": {
+     "MUXF7": 55
+    }
+   }
+  },
+  "device": {
+   "part": "xczu3eg (Ultra96-V2)",
+   "lut": 70560,
+   "ff": 141120,
+   "bram36": 216,
+   "dsp": 360
   }
  }
 }
