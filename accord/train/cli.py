@@ -29,7 +29,8 @@ def main(argv=None) -> int:
 
     def common(p):
         p.add_argument("--data", required=True, help="directory holding (or receiving) the CIFAR files")
-        p.add_argument("--dataset", default="cifar100", choices=["cifar10", "cifar100"])
+        p.add_argument("--dataset", default="cifar100", choices=["cifar10", "cifar100", "synthetic"],
+                       help="synthetic: seeded pattern images for rehearsing the flow without CIFAR (no meaningful accuracy)")
         p.add_argument("--heldout", type=int, default=12000, help="size of the held-out split")
         p.add_argument("--split-file", default=None, help="recorded split (written on first use)")
         p.add_argument("--split-seed", type=int, default=0)

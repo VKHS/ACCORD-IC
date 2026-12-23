@@ -48,6 +48,12 @@ The plotted numbers of each figure are written to [figures/data/](figures/data/)
 | 19 | [zero_event_bounds.svg](figures/zero_event_bounds.svg) | zero-event Clopper–Pearson bounds and Table 6's endpoints | code (`accord.stats.bounds`); n per endpoint is paper |
 | 20 | [breadth.svg](figures/breadth.svg) | breadth over four tasks, after the paper's Fig. 5: composite plane, ClusterViG ratios, 48 co-designed builds, q6 closure and plane-service demand | paper (Fig. 5; scatter points read from its vector graphics by `scripts/read_paper_fig5.py`) |
 
+| 44 | [model_campaign.svg](figures/model_campaign.svg) | event-free units and zero-event bounds of the seeded C++ campaigns | code (`ledger/model_campaign.json`, written by `scripts/run_campaign.py --full`) |
+| 45 | [attack_matrix.svg](figures/attack_matrix.svg) | which checker obligation or gate stage stops each injected fault | code (`ledger/model_campaign.json`) |
+| 46 | [scheduler_ablation.svg](figures/scheduler_ablation.svg) | gap-gain against level scheduling on four operand regimes | code (`ledger/model_campaign.json`) |
+| 47 | [design_space.svg](figures/design_space.svg) | proposal width and pool size on synthetic operands | code (`ledger/model_studies.json`, written by `scripts/run_studies.py`) |
+| 48 | [bounds_realized.svg](figures/bounds_realized.svg) | certifiable depth and omission bound against what the model realizes | code (`ledger/model_studies.json`) |
+
 `python scripts/make_figures.py` (without `--docs`) writes the paper's Figs. 2, 4 and 5 as PNG with their CSV files
 to `outputs/figures/`.
 

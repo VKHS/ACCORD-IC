@@ -5,6 +5,9 @@
 #   make mutation   the complete mutation suite (all 28 kernel mutants; slower than `make test`)
 #   make numbers    recompute the paper's derived numbers from ledger/paper_reported.json
 #   make tables     rewrite docs/TABLES.md (the paper's tables with the derived columns recomputed)
+#   make campaign   rerun the smoke campaigns of the C++ kernels and compare them with ledger/model_campaign.json
+#   make campaign-full  the recorded campaigns (minutes); rewrites ledger/model_campaign.json
+#   make studies    rerun the model studies; rewrites ledger/model_studies.json
 #   make figures    regenerate the paper's figures as PNG with CSV under outputs/ (needs `pip install -e ".[plots]"`)
 #   make docs-figures  redraw the committed figures of docs/figures (block diagrams and data figures)
 #   make clean      remove build products and generated outputs (not runs/)
@@ -19,7 +22,7 @@
 PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 
-.PHONY: test csim mutation numbers tables figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: test csim mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -35,6 +38,15 @@ numbers:
 
 tables:
 	$(PYTHON) scripts/make_tables.py
+
+campaign:
+	$(PYTHON) scripts/run_campaign.py --check
+
+campaign-full:
+	$(PYTHON) scripts/run_campaign.py --full
+
+studies:
+	$(PYTHON) scripts/run_studies.py
 
 figures:
 	$(PYTHON) scripts/make_figures.py

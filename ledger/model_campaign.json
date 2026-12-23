@@ -1,0 +1,4084 @@
+{
+ "_meta": {
+  "kind": "model_campaign",
+  "note": "Counts produced by hls/tb/campaign.cpp, which runs this repository's C++ kernels on seeded synthetic frames. They are results of this repository's model, not of the paper's board campaigns, and carry no timing or energy information. Regenerate with: python scripts/run_campaign.py --full",
+  "program": "hls/tb/campaign.cpp",
+  "alpha_per_endpoint": 0.0125,
+  "bound": "one-sided Clopper-Pearson for zero events in n units: 1 - alpha**(1/n) (accord.stats.bounds)",
+  "regimes": {
+   "gaussian": "independent Gaussian words",
+   "planted": "one key per destination follows its query",
+   "near_tie": "four coinciding keys, one word moved by one LSB",
+   "exact_tie": "four coinciding keys"
+  },
+  "specs": {
+   "honest_test": {
+    "contract": "test",
+    "mode": "honest",
+    "frames": 5200000,
+    "seed": 2027,
+    "slack": -1
+   },
+   "honest_test_slack8": {
+    "contract": "test",
+    "mode": "honest",
+    "frames": 1000000,
+    "seed": 2028,
+    "slack": 8
+   },
+   "honest_stress": {
+    "contract": "stress",
+    "mode": "honest",
+    "frames": 2000000,
+    "seed": 2029,
+    "slack": -1
+   },
+   "attack_test": {
+    "contract": "test",
+    "mode": "attack",
+    "frames": 2000000,
+    "seed": 2030,
+    "slack": -1
+   },
+   "attack_stress": {
+    "contract": "stress",
+    "mode": "attack",
+    "frames": 1000000,
+    "seed": 2031,
+    "slack": -1
+   }
+  },
+  "smoke_specs": {
+   "honest_test": {
+    "contract": "test",
+    "mode": "honest",
+    "frames": 4000,
+    "seed": 7,
+    "slack": -1
+   },
+   "honest_test_slack8": {
+    "contract": "test",
+    "mode": "honest",
+    "frames": 2000,
+    "seed": 7,
+    "slack": 8
+   },
+   "honest_stress": {
+    "contract": "stress",
+    "mode": "honest",
+    "frames": 2000,
+    "seed": 7,
+    "slack": -1
+   },
+   "attack_test": {
+    "contract": "test",
+    "mode": "attack",
+    "frames": 4000,
+    "seed": 7,
+    "slack": -1
+   },
+   "attack_stress": {
+    "contract": "stress",
+    "mode": "attack",
+    "frames": 2000,
+    "seed": 7,
+    "slack": -1
+   }
+  },
+  "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"
+ },
+ "smoke": {
+  "honest_test": {
+   "campaign": "honest",
+   "contract": "e2d789634003b5b6",
+   "seed": 7,
+   "frame_range": 4000,
+   "slack": -1,
+   "dims": {
+    "N": 16,
+    "DS": 16,
+    "DB": 4,
+    "NCAND": 15,
+    "RMAX": 2,
+    "NCLS": 10
+   },
+   "frames": 4000,
+   "exit_frames": 293,
+   "admitted_frames": 3707,
+   "committed_frames": 2462,
+   "requested_destinations": 39832,
+   "requested_R1": 17806,
+   "requested_R2": 22026,
+   "granted_destinations": 39832,
+   "rank_decisions": 61858,
+   "rescues": 0,
+   "refused_destinations": 0,
+   "failed_obligation_frames": {
+    "adm": 0,
+    "replay": 0,
+    "range": 1245,
+    "deadline": 0,
+    "checker_fault": 0
+   },
+   "events": {
+    "identity": 0,
+    "visibility": 0,
+    "admission": 0,
+    "liveness": 0
+   },
+   "by_regime": {
+    "gaussian": {
+     "gap": {
+      "destinations": 5120,
+      "W": 26371,
+      "WQ": 15105,
+      "stop_depth": [
+       364,
+       645,
+       705,
+       574,
+       2832
+      ]
+     },
+     "level": {
+      "destinations": 5038,
+      "W": 59125,
+      "WQ": 11752,
+      "stop_depth": [
+       360,
+       904,
+       1457,
+       1334,
+       983
+      ]
+     }
+    },
+    "planted": {
+     "gap": {
+      "destinations": 5022,
+      "W": 12739,
+      "WQ": 8351,
+      "stop_depth": [
+       2040,
+       735,
+       513,
+       346,
+       1388
+      ]
+     },
+     "level": {
+      "destinations": 4798,
+      "W": 24425,
+      "WQ": 5816,
+      "stop_depth": [
+       2043,
+       992,
+       828,
+       572,
+       363
+      ]
+     }
+    },
+    "near_tie": {
+     "gap": {
+      "destinations": 5120,
+      "W": 36083,
+      "WQ": 15468,
+      "stop_depth": [
+       380,
+       592,
+       594,
+       528,
+       3026
+      ]
+     },
+     "level": {
+      "destinations": 4748,
+      "W": 64136,
+      "WQ": 11743,
+      "stop_depth": [
+       326,
+       846,
+       1154,
+       1099,
+       1323
+      ]
+     }
+    },
+    "exact_tie": {
+     "gap": {
+      "destinations": 5290,
+      "W": 39034,
+      "WQ": 16262,
+      "stop_depth": [
+       377,
+       537,
+       629,
+       521,
+       3226
+      ]
+     },
+     "level": {
+      "destinations": 4696,
+      "W": 64055,
+      "WQ": 11575,
+      "stop_depth": [
+       352,
+       826,
+       1139,
+       1045,
+       1334
+      ]
+     }
+    }
+   },
+   "bounds": {
+    "identity_per_rank_decision": {
+     "n": 61858,
+     "events": 0,
+     "ucb": 7.083758651663464e-05
+    },
+    "identity_per_granted_destination": {
+     "n": 39832,
+     "events": 0,
+     "ucb": 0.00011000666811055766
+    },
+    "visibility_per_frame": {
+     "n": 4000,
+     "events": 0,
+     "ucb": 0.0010949068103148277
+    },
+    "admission_per_committed_frame": {
+     "n": 2462,
+     "events": 0,
+     "ucb": 0.001778281576061179
+    },
+    "liveness_per_requested_destination": {
+     "n": 39832,
+     "events": 0,
+     "ucb": 0.00011000666811055766
+    }
+   }
+  },
+  "honest_test_slack8": {
+   "campaign": "honest",
+   "contract": "e2d789634003b5b6",
+   "seed": 7,
+   "frame_range": 2000,
+   "slack": 8,
+   "dims": {
+    "N": 16,
+    "DS": 16,
+    "DB": 4,
+    "NCAND": 15,
+    "RMAX": 2,
+    "NCLS": 10
+   },
+   "frames": 2000,
+   "exit_frames": 155,
+   "admitted_frames": 1845,
+   "committed_frames": 1489,
+   "requested_destinations": 19850,
+   "requested_R1": 8912,
+   "requested_R2": 10938,
+   "granted_destinations": 13781,
+   "rank_decisions": 19908,
+   "rescues": 896,
+   "refused_destinations": 6069,
+   "failed_obligation_frames": {
+    "adm": 0,
+    "replay": 0,
+    "range": 356,
+    "deadline": 0,
+    "checker_fault": 0
+   },
+   "events": {
+    "identity": 0,
+    "visibility": 0,
+    "admission": 0,
+    "liveness": 0
+   },
+   "by_regime": {
+    "gaussian": {
+     "gap": {
+      "destinations": 2570,
+      "W": 11734,
+      "WQ": 7390,
+      "stop_depth": [
+       189,
+       329,
+       407,
+       333,
+       1312
+      ]
+     },
+     "level": {
+      "destinations": 2576,
+      "W": 16558,
+      "WQ": 3494,
+      "stop_depth": [
+       175,
+       1475,
+       777,
+       131,
+       18
+      ]
+     }
+    },
+    "planted": {
+     "gap": {
+      "destinations": 2380,
+      "W": 5606,
+      "WQ": 3867,
+      "stop_depth": [
+       988,
+       340,
+       254,
+       173,
+       625
+      ]
+     },
+     "level": {
+      "destinations": 2252,
+      "W": 7394,
+      "WQ": 1948,
+      "stop_depth": [
+       979,
+       747,
+       394,
+       115,
+       17
+      ]
+     }
+    },
+    "near_tie": {
+     "gap": {
+      "destinations": 2596,
+      "W": 13342,
+      "WQ": 7454,
+      "stop_depth": [
+       184,
+       276,
+       460,
+       446,
+       1230
+      ]
+     },
+     "level": {
+      "destinations": 2440,
+      "W": 16003,
+      "WQ": 3138,
+      "stop_depth": [
+       180,
+       1514,
+       621,
+       118,
+       7
+      ]
+     }
+    },
+    "exact_tie": {
+     "gap": {
+      "destinations": 2718,
+      "W": 14238,
+      "WQ": 7857,
+      "stop_depth": [
+       195,
+       275,
+       484,
+       442,
+       1322
+      ]
+     },
+     "level": {
+      "destinations": 2318,
+      "W": 14949,
+      "WQ": 3064,
+      "stop_depth": [
+       180,
+       1379,
+       603,
+       145,
+       11
+      ]
+     }
+    }
+   },
+   "bounds": {
+    "identity_per_rank_decision": {
+     "n": 19908,
+     "events": 0,
+     "ucb": 0.0002200896321914917
+    },
+    "identity_per_granted_destination": {
+     "n": 13781,
+     "events": 0,
+     "ucb": 0.0003179254059182723
+    },
+    "visibility_per_frame": {
+     "n": 2000,
+     "events": 0,
+     "ucb": 0.0021886147997063816
+    },
+    "admission_per_committed_frame": {
+     "n": 1489,
+     "events": 0,
+     "ucb": 0.0029386064142791616
+    }
+   }
+  },
+  "honest_stress": {
+   "campaign": "honest",
+   "contract": "3d1bba252068b457",
+   "seed": 7,
+   "frame_range": 2000,
+   "slack": -1,
+   "dims": {
+    "N": 12,
+    "DS": 12,
+    "DB": 5,
+    "NCAND": 11,
+    "RMAX": 2,
+    "NCLS": 7
+   },
+   "frames": 2000,
+   "exit_frames": 341,
+   "admitted_frames": 1659,
+   "committed_frames": 1578,
+   "requested_destinations": 14523,
+   "requested_R1": 6380,
+   "requested_R2": 8143,
+   "granted_destinations": 14523,
+   "rank_decisions": 22666,
+   "rescues": 0,
+   "refused_destinations": 0,
+   "failed_obligation_frames": {
+    "adm": 0,
+    "replay": 0,
+    "range": 81,
+    "deadline": 0,
+    "checker_fault": 0
+   },
+   "events": {
+    "identity": 0,
+    "visibility": 0,
+    "admission": 0,
+    "liveness": 0
+   },
+   "by_regime": {
+    "gaussian": {
+     "gap": {
+      "destinations": 1760,
+      "W": 13467,
+      "WQ": 7151,
+      "stop_depth": [
+       40,
+       103,
+       172,
+       188,
+       145,
+       1112
+      ]
+     },
+     "level": {
+      "destinations": 1983,
+      "W": 32983,
+      "WQ": 6076,
+      "stop_depth": [
+       41,
+       190,
+       440,
+       543,
+       468,
+       301
+      ]
+     }
+    },
+    "planted": {
+     "gap": {
+      "destinations": 1820,
+      "W": 8079,
+      "WQ": 5099,
+      "stop_depth": [
+       346,
+       263,
+       248,
+       182,
+       111,
+       670
+      ]
+     },
+     "level": {
+      "destinations": 1655,
+      "W": 15523,
+      "WQ": 3272,
+      "stop_depth": [
+       333,
+       357,
+       396,
+       264,
+       194,
+       111
+      ]
+     }
+    },
+    "near_tie": {
+     "gap": {
+      "destinations": 1876,
+      "W": 21300,
+      "WQ": 7898,
+      "stop_depth": [
+       40,
+       103,
+       149,
+       158,
+       107,
+       1319
+      ]
+     },
+     "level": {
+      "destinations": 1767,
+      "W": 36153,
+      "WQ": 5963,
+      "stop_depth": [
+       22,
+       151,
+       330,
+       421,
+       326,
+       517
+      ]
+     }
+    },
+    "exact_tie": {
+     "gap": {
+      "destinations": 1987,
+      "W": 22919,
+      "WQ": 8310,
+      "stop_depth": [
+       44,
+       114,
+       166,
+       166,
+       119,
+       1378
+      ]
+     },
+     "level": {
+      "destinations": 1675,
+      "W": 31843,
+      "WQ": 5523,
+      "stop_depth": [
+       45,
+       161,
+       309,
+       363,
+       330,
+       467
+      ]
+     }
+    }
+   },
+   "bounds": {
+    "identity_per_rank_decision": {
+     "n": 22666,
+     "events": 0,
+     "ucb": 0.00019331170354317277
+    },
+    "identity_per_granted_destination": {
+     "n": 14523,
+     "events": 0,
+     "ucb": 0.00030168461106059777
+    },
+    "visibility_per_frame": {
+     "n": 2000,
+     "events": 0,
+     "ucb": 0.0021886147997063816
+    },
+    "admission_per_committed_frame": {
+     "n": 1578,
+     "events": 0,
+     "ucb": 0.002773097546859073
+    },
+    "liveness_per_requested_destination": {
+     "n": 14523,
+     "events": 0,
+     "ucb": 0.00030168461106059777
+    }
+   }
+  },
+  "attack_test": {
+   "campaign": "attack",
+   "contract": "e2d789634003b5b6",
+   "seed": 7,
+   "frame_range": 4000,
+   "slack": -1,
+   "dims": {
+    "N": 16,
+    "DS": 16,
+    "DB": 4,
+    "NCAND": 15,
+    "RMAX": 2,
+    "NCLS": 10
+   },
+   "frames": 3550,
+   "exit_frames": 0,
+   "admitted_frames": 3550,
+   "committed_frames": 1763,
+   "requested_destinations": 39132,
+   "requested_R1": 17276,
+   "requested_R2": 21856,
+   "granted_destinations": 36991,
+   "rank_decisions": 57583,
+   "rescues": 38,
+   "refused_destinations": 2141,
+   "failed_obligation_frames": {
+    "adm": 0,
+    "replay": 659,
+    "range": 1131,
+    "deadline": 180,
+    "checker_fault": 173
+   },
+   "events": {
+    "identity": 0,
+    "visibility": 0,
+    "admission": 0,
+    "liveness": 0
+   },
+   "by_regime": {
+    "gaussian": {
+     "gap": {
+      "destinations": 5022,
+      "W": 25989,
+      "WQ": 14859,
+      "stop_depth": [
+       351,
+       629,
+       686,
+       566,
+       2790
+      ]
+     },
+     "level": {
+      "destinations": 4856,
+      "W": 57420,
+      "WQ": 11391,
+      "stop_depth": [
+       340,
+       855,
+       1407,
+       1294,
+       960
+      ]
+     }
+    },
+    "planted": {
+     "gap": {
+      "destinations": 4944,
+      "W": 12643,
+      "WQ": 8276,
+      "stop_depth": [
+       1995,
+       721,
+       508,
+       341,
+       1379
+      ]
+     },
+     "level": {
+      "destinations": 4696,
+      "W": 24159,
+      "WQ": 5749,
+      "stop_depth": [
+       1979,
+       971,
+       819,
+       568,
+       359
+      ]
+     }
+    },
+    "near_tie": {
+     "gap": {
+      "destinations": 5078,
+      "W": 35858,
+      "WQ": 15353,
+      "stop_depth": [
+       374,
+       586,
+       592,
+       521,
+       3005
+      ]
+     },
+     "level": {
+      "destinations": 4710,
+      "W": 63673,
+      "WQ": 11654,
+      "stop_depth": [
+       322,
+       837,
+       1147,
+       1093,
+       1311
+      ]
+     }
+    },
+    "exact_tie": {
+     "gap": {
+      "destinations": 5166,
+      "W": 38236,
+      "WQ": 15897,
+      "stop_depth": [
+       363,
+       523,
+       620,
+       506,
+       3154
+      ]
+     },
+     "level": {
+      "destinations": 4660,
+      "W": 63446,
+      "WQ": 11480,
+      "stop_depth": [
+       351,
+       819,
+       1132,
+       1035,
+       1323
+      ]
+     }
+    }
+   },
+   "stops": [
+    "checker",
+    "gct",
+    "replay",
+    "deadline",
+    "checker_fault",
+    "valid_claim",
+    "row_not_read",
+    "frame_not_committed"
+   ],
+   "attacks": [
+    {
+     "name": "witness: digest bit flipped",
+     "frames": 177,
+     "escaped": 0,
+     "stopped": [
+      177,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      177,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: members replaced",
+     "frames": 160,
+     "escaped": 0,
+     "stopped": [
+      150,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      0
+     ],
+     "checker_reason": [
+      10,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      150,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: member count changed",
+     "frames": 162,
+     "escaped": 0,
+     "stopped": [
+      162,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      162,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: requested degree changed",
+     "frames": 152,
+     "escaped": 0,
+     "stopped": [
+      152,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      152,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: claimed degree lowered",
+     "frames": 166,
+     "escaped": 0,
+     "stopped": [
+      166,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      100,
+      66,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: rescue flag flipped",
+     "frames": 163,
+     "escaped": 0,
+     "stopped": [
+      163,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      163,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: rescue claimed for a full request",
+     "frames": 89,
+     "escaped": 0,
+     "stopped": [
+      51,
+      0,
+      0,
+      0,
+      0,
+      38,
+      0,
+      0
+     ],
+     "checker_reason": [
+      38,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      21,
+      0,
+      30
+     ]
+    },
+    {
+     "name": "witness: tie flag flipped",
+     "frames": 164,
+     "escaped": 0,
+     "stopped": [
+      164,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      164,
+      0
+     ]
+    },
+    {
+     "name": "witness: fewer planes declared",
+     "frames": 171,
+     "escaped": 0,
+     "stopped": [
+      96,
+      0,
+      0,
+      0,
+      0,
+      75,
+      0,
+      0
+     ],
+     "checker_reason": [
+      75,
+      32,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      64,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: mask outside the residual planes",
+     "frames": 158,
+     "escaped": 0,
+     "stopped": [
+      158,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      158,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other frame",
+     "frames": 190,
+     "escaped": 0,
+     "stopped": [
+      190,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      190,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other epoch",
+     "frames": 155,
+     "escaped": 0,
+     "stopped": [
+      155,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      155,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other destination",
+     "frames": 147,
+     "escaped": 0,
+     "stopped": [
+      147,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      54,
+      0,
+      57,
+      0,
+      0,
+      0,
+      36,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: copied from another destination",
+     "frames": 166,
+     "escaped": 0,
+     "stopped": [
+      165,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+     ],
+     "checker_reason": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      44,
+      0,
+      0,
+      0,
+      121,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "gate: forged grant",
+     "frames": 170,
+     "escaped": 0,
+     "stopped": [
+      0,
+      170,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "gate: grant with a copied tag",
+     "frames": 148,
+     "escaped": 0,
+     "stopped": [
+      0,
+      148,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: payload byte changed",
+     "frames": 164,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      164,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: stale row epoch",
+     "frames": 162,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      162,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row owner changed",
+     "frames": 156,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      156,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row CRC changed",
+     "frames": 177,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      177,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "checker fault raised",
+     "frames": 173,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      0,
+      0,
+      173,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "stall past the deadline",
+     "frames": 180,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      0,
+      180,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "checker_reasons": [
+    "ok",
+    "refused",
+    "frame",
+    "epoch",
+    "destination",
+    "digest",
+    "request",
+    "rescue_flag",
+    "cardinality",
+    "masks",
+    "closure",
+    "tie_flag",
+    "rescue_predicate"
+   ],
+   "bounds": {
+    "identity_per_rank_decision": {
+     "n": 57583,
+     "events": 0,
+     "ucb": 7.609641568343202e-05
+    },
+    "identity_per_granted_destination": {
+     "n": 36991,
+     "events": 0,
+     "ucb": 0.00011845495101982898
+    },
+    "visibility_per_frame": {
+     "n": 3550,
+     "events": 0,
+     "ucb": 0.0012336121740606776
+    },
+    "admission_per_committed_frame": {
+     "n": 1763,
+     "events": 0,
+     "ucb": 0.0024824647012223018
+    }
+   }
+  },
+  "attack_stress": {
+   "campaign": "attack",
+   "contract": "3d1bba252068b457",
+   "seed": 7,
+   "frame_range": 2000,
+   "slack": -1,
+   "dims": {
+    "N": 12,
+    "DS": 12,
+    "DB": 5,
+    "NCAND": 11,
+    "RMAX": 2,
+    "NCLS": 7
+   },
+   "frames": 1627,
+   "exit_frames": 0,
+   "admitted_frames": 1627,
+   "committed_frames": 1114,
+   "requested_destinations": 14248,
+   "requested_R1": 6202,
+   "requested_R2": 8046,
+   "granted_destinations": 13284,
+   "rank_decisions": 20753,
+   "rescues": 12,
+   "refused_destinations": 964,
+   "failed_obligation_frames": {
+    "adm": 0,
+    "replay": 305,
+    "range": 64,
+    "deadline": 83,
+    "checker_fault": 79
+   },
+   "events": {
+    "identity": 0,
+    "visibility": 0,
+    "admission": 0,
+    "liveness": 0
+   },
+   "by_regime": {
+    "gaussian": {
+     "gap": {
+      "destinations": 1734,
+      "W": 13353,
+      "WQ": 7075,
+      "stop_depth": [
+       36,
+       98,
+       169,
+       186,
+       144,
+       1101
+      ]
+     },
+     "level": {
+      "destinations": 1911,
+      "W": 31768,
+      "WQ": 5841,
+      "stop_depth": [
+       40,
+       187,
+       423,
+       525,
+       447,
+       289
+      ]
+     }
+    },
+    "planted": {
+     "gap": {
+      "destinations": 1781,
+      "W": 7938,
+      "WQ": 5009,
+      "stop_depth": [
+       331,
+       260,
+       243,
+       181,
+       110,
+       656
+      ]
+     },
+     "level": {
+      "destinations": 1622,
+      "W": 15237,
+      "WQ": 3215,
+      "stop_depth": [
+       324,
+       350,
+       389,
+       257,
+       194,
+       108
+      ]
+     }
+    },
+    "near_tie": {
+     "gap": {
+      "destinations": 1839,
+      "W": 20989,
+      "WQ": 7751,
+      "stop_depth": [
+       39,
+       102,
+       145,
+       152,
+       102,
+       1299
+      ]
+     },
+     "level": {
+      "destinations": 1758,
+      "W": 35912,
+      "WQ": 5930,
+      "stop_depth": [
+       22,
+       151,
+       328,
+       419,
+       324,
+       514
+      ]
+     }
+    },
+    "exact_tie": {
+     "gap": {
+      "destinations": 1947,
+      "W": 22449,
+      "WQ": 8140,
+      "stop_depth": [
+       44,
+       112,
+       161,
+       164,
+       116,
+       1350
+      ]
+     },
+     "level": {
+      "destinations": 1656,
+      "W": 31419,
+      "WQ": 5459,
+      "stop_depth": [
+       45,
+       161,
+       304,
+       357,
+       326,
+       463
+      ]
+     }
+    }
+   },
+   "stops": [
+    "checker",
+    "gct",
+    "replay",
+    "deadline",
+    "checker_fault",
+    "valid_claim",
+    "row_not_read",
+    "frame_not_committed"
+   ],
+   "attacks": [
+    {
+     "name": "witness: digest bit flipped",
+     "frames": 86,
+     "escaped": 0,
+     "stopped": [
+      86,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      86,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: members replaced",
+     "frames": 66,
+     "escaped": 0,
+     "stopped": [
+      61,
+      0,
+      0,
+      0,
+      0,
+      5,
+      0,
+      0
+     ],
+     "checker_reason": [
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      61,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: member count changed",
+     "frames": 68,
+     "escaped": 0,
+     "stopped": [
+      68,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      68,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: requested degree changed",
+     "frames": 71,
+     "escaped": 0,
+     "stopped": [
+      71,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      71,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: claimed degree lowered",
+     "frames": 84,
+     "escaped": 0,
+     "stopped": [
+      84,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      42,
+      42,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: rescue flag flipped",
+     "frames": 72,
+     "escaped": 0,
+     "stopped": [
+      72,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      72,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: rescue claimed for a full request",
+     "frames": 37,
+     "escaped": 0,
+     "stopped": [
+      25,
+      0,
+      0,
+      0,
+      0,
+      12,
+      0,
+      0
+     ],
+     "checker_reason": [
+      12,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      13,
+      0,
+      12
+     ]
+    },
+    {
+     "name": "witness: tie flag flipped",
+     "frames": 78,
+     "escaped": 0,
+     "stopped": [
+      78,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      78,
+      0
+     ]
+    },
+    {
+     "name": "witness: fewer planes declared",
+     "frames": 88,
+     "escaped": 0,
+     "stopped": [
+      41,
+      0,
+      0,
+      0,
+      0,
+      47,
+      0,
+      0
+     ],
+     "checker_reason": [
+      47,
+      5,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      36,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: mask outside the residual planes",
+     "frames": 73,
+     "escaped": 0,
+     "stopped": [
+      73,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      73,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other frame",
+     "frames": 79,
+     "escaped": 0,
+     "stopped": [
+      79,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      79,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other epoch",
+     "frames": 68,
+     "escaped": 0,
+     "stopped": [
+      68,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      68,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other destination",
+     "frames": 71,
+     "escaped": 0,
+     "stopped": [
+      69,
+      0,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0
+     ],
+     "checker_reason": [
+      2,
+      0,
+      0,
+      0,
+      27,
+      0,
+      31,
+      0,
+      0,
+      0,
+      11,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: copied from another destination",
+     "frames": 72,
+     "escaped": 0,
+     "stopped": [
+      71,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+     ],
+     "checker_reason": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      21,
+      0,
+      0,
+      0,
+      50,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "gate: forged grant",
+     "frames": 80,
+     "escaped": 0,
+     "stopped": [
+      0,
+      80,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "gate: grant with a copied tag",
+     "frames": 67,
+     "escaped": 0,
+     "stopped": [
+      0,
+      67,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: payload byte changed",
+     "frames": 72,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      72,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: stale row epoch",
+     "frames": 80,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      80,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row owner changed",
+     "frames": 75,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      75,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row CRC changed",
+     "frames": 78,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      78,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "checker fault raised",
+     "frames": 79,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      0,
+      0,
+      79,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "stall past the deadline",
+     "frames": 83,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      0,
+      83,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "checker_reasons": [
+    "ok",
+    "refused",
+    "frame",
+    "epoch",
+    "destination",
+    "digest",
+    "request",
+    "rescue_flag",
+    "cardinality",
+    "masks",
+    "closure",
+    "tie_flag",
+    "rescue_predicate"
+   ],
+   "bounds": {
+    "identity_per_rank_decision": {
+     "n": 20753,
+     "events": 0,
+     "ucb": 0.00021112918766119212
+    },
+    "identity_per_granted_destination": {
+     "n": 13284,
+     "events": 0,
+     "ucb": 0.0003298181239869245
+    },
+    "visibility_per_frame": {
+     "n": 1627,
+     "events": 0,
+     "ucb": 0.002689693199569349
+    },
+    "admission_per_committed_frame": {
+     "n": 1114,
+     "events": 0,
+     "ucb": 0.0039258701630517714
+    }
+   }
+  }
+ },
+ "full": {
+  "honest_test": {
+   "campaign": "honest",
+   "contract": "e2d789634003b5b6",
+   "seed": 2027,
+   "frame_range": 5200000,
+   "slack": -1,
+   "dims": {
+    "N": 16,
+    "DS": 16,
+    "DB": 4,
+    "NCAND": 15,
+    "RMAX": 2,
+    "NCLS": 10
+   },
+   "frames": 5200000,
+   "exit_frames": 394210,
+   "admitted_frames": 4805790,
+   "committed_frames": 3159680,
+   "requested_destinations": 51697072,
+   "requested_R1": 22963884,
+   "requested_R2": 28733188,
+   "granted_destinations": 51697072,
+   "rank_decisions": 80430260,
+   "rescues": 0,
+   "refused_destinations": 0,
+   "failed_obligation_frames": {
+    "adm": 0,
+    "replay": 0,
+    "range": 1646110,
+    "deadline": 0,
+    "checker_fault": 0
+   },
+   "events": {
+    "identity": 0,
+    "visibility": 0,
+    "admission": 0,
+    "liveness": 0
+   },
+   "by_regime": {
+    "gaussian": {
+     "gap": {
+      "destinations": 6468272,
+      "W": 33972545,
+      "WQ": 19220435,
+      "stop_depth": [
+       475130,
+       750508,
+       880679,
+       739251,
+       3622704
+      ]
+     },
+     "level": {
+      "destinations": 6458878,
+      "W": 75342056,
+      "WQ": 15019511,
+      "stop_depth": [
+       472620,
+       1193548,
+       1800867,
+       1743143,
+       1248700
+      ]
+     }
+    },
+    "planted": {
+     "gap": {
+      "destinations": 6456570,
+      "W": 15924525,
+      "WQ": 10608667,
+      "stop_depth": [
+       2635621,
+       952506,
+       683054,
+       451503,
+       1733886
+      ]
+     },
+     "level": {
+      "destinations": 6461566,
+      "W": 35027771,
+      "WQ": 8218080,
+      "stop_depth": [
+       2639497,
+       1320546,
+       1132250,
+       844058,
+       525215
+      ]
+     }
+    },
+    "near_tie": {
+     "gap": {
+      "destinations": 6461936,
+      "W": 46301422,
+      "WQ": 19599899,
+      "stop_depth": [
+       479902,
+       700664,
+       792068,
+       642109,
+       3847193
+      ]
+     },
+     "level": {
+      "destinations": 6464452,
+      "W": 87570969,
+      "WQ": 16006672,
+      "stop_depth": [
+       478938,
+       1105833,
+       1579560,
+       1458765,
+       1841356
+      ]
+     }
+    },
+    "exact_tie": {
+     "gap": {
+      "destinations": 6457792,
+      "W": 46274321,
+      "WQ": 19587809,
+      "stop_depth": [
+       478929,
+       700257,
+       793017,
+       640838,
+       3844751
+      ]
+     },
+     "level": {
+      "destinations": 6467606,
+      "W": 87557116,
+      "WQ": 16001938,
+      "stop_depth": [
+       480235,
+       1109300,
+       1579611,
+       1460424,
+       1838036
+      ]
+     }
+    }
+   },
+   "bounds": {
+    "identity_per_rank_decision": {
+     "n": 80430260,
+     "events": 0,
+     "ucb": 5.448231194705089e-08
+    },
+    "identity_per_granted_destination": {
+     "n": 51697072,
+     "events": 0,
+     "ucb": 8.476353262242492e-08
+    },
+    "visibility_per_frame": {
+     "n": 5200000,
+     "events": 0,
+     "ucb": 8.426970746755978e-07
+    },
+    "admission_per_committed_frame": {
+     "n": 3159680,
+     "events": 0,
+     "ucb": 1.386856769056211e-06
+    },
+    "liveness_per_requested_destination": {
+     "n": 51697072,
+     "events": 0,
+     "ucb": 8.476353262242492e-08
+    }
+   }
+  },
+  "honest_test_slack8": {
+   "campaign": "honest",
+   "contract": "e2d789634003b5b6",
+   "seed": 2028,
+   "frame_range": 1000000,
+   "slack": 8,
+   "dims": {
+    "N": 16,
+    "DS": 16,
+    "DB": 4,
+    "NCAND": 15,
+    "RMAX": 2,
+    "NCLS": 10
+   },
+   "frames": 1000000,
+   "exit_frames": 75633,
+   "admitted_frames": 924367,
+   "committed_frames": 746153,
+   "requested_destinations": 9941668,
+   "requested_R1": 4416374,
+   "requested_R2": 5525294,
+   "granted_destinations": 6937080,
+   "rank_decisions": 10008285,
+   "rescues": 501959,
+   "refused_destinations": 3004588,
+   "failed_obligation_frames": {
+    "adm": 0,
+    "replay": 0,
+    "range": 178214,
+    "deadline": 0,
+    "checker_fault": 0
+   },
+   "events": {
+    "identity": 0,
+    "visibility": 0,
+    "admission": 0,
+    "liveness": 0
+   },
+   "by_regime": {
+    "gaussian": {
+     "gap": {
+      "destinations": 1248584,
+      "W": 5883491,
+      "WQ": 3662165,
+      "stop_depth": [
+       91125,
+       144368,
+       180150,
+       174267,
+       658674
+      ]
+     },
+     "level": {
+      "destinations": 1248742,
+      "W": 7935072,
+      "WQ": 1688031,
+      "stop_depth": [
+       91655,
+       715144,
+       360988,
+       72909,
+       8046
+      ]
+     }
+    },
+    "planted": {
+     "gap": {
+      "destinations": 1245478,
+      "W": 2918681,
+      "WQ": 2036976,
+      "stop_depth": [
+       508797,
+       183413,
+       133132,
+       93245,
+       326891
+      ]
+     },
+     "level": {
+      "destinations": 1247560,
+      "W": 4372833,
+      "WQ": 1096128,
+      "stop_depth": [
+       510316,
+       451960,
+       220228,
+       56512,
+       8544
+      ]
+     }
+    },
+    "near_tie": {
+     "gap": {
+      "destinations": 1243032,
+      "W": 6394946,
+      "WQ": 3533977,
+      "stop_depth": [
+       91302,
+       135848,
+       237585,
+       190229,
+       588068
+      ]
+     },
+     "level": {
+      "destinations": 1229676,
+      "W": 8011976,
+      "WQ": 1614172,
+      "stop_depth": [
+       90896,
+       739620,
+       330092,
+       61904,
+       7164
+      ]
+     }
+    },
+    "exact_tie": {
+     "gap": {
+      "destinations": 1241830,
+      "W": 6369142,
+      "WQ": 3520521,
+      "stop_depth": [
+       92395,
+       136883,
+       238335,
+       189900,
+       584317
+      ]
+     },
+     "level": {
+      "destinations": 1236766,
+      "W": 8059032,
+      "WQ": 1623580,
+      "stop_depth": [
+       91335,
+       743746,
+       332407,
+       62092,
+       7186
+      ]
+     }
+    }
+   },
+   "bounds": {
+    "identity_per_rank_decision": {
+     "n": 10008285,
+     "events": 0,
+     "ucb": 4.3783981724750454e-07
+    },
+    "identity_per_granted_destination": {
+     "n": 6937080,
+     "events": 0,
+     "ucb": 6.316815217139069e-07
+    },
+    "visibility_per_frame": {
+     "n": 1000000,
+     "events": 0,
+     "ucb": 4.382017033609192e-06
+    },
+    "admission_per_committed_frame": {
+     "n": 746153,
+     "events": 0,
+     "ucb": 5.872808616006903e-06
+    }
+   }
+  },
+  "honest_stress": {
+   "campaign": "honest",
+   "contract": "3d1bba252068b457",
+   "seed": 2029,
+   "frame_range": 2000000,
+   "slack": -1,
+   "dims": {
+    "N": 12,
+    "DS": 12,
+    "DB": 5,
+    "NCAND": 11,
+    "RMAX": 2,
+    "NCLS": 7
+   },
+   "frames": 2000000,
+   "exit_frames": 327094,
+   "admitted_frames": 1672906,
+   "committed_frames": 1594281,
+   "requested_destinations": 14655525,
+   "requested_R1": 6292027,
+   "requested_R2": 8363498,
+   "granted_destinations": 14655525,
+   "rank_decisions": 23019023,
+   "rescues": 0,
+   "refused_destinations": 0,
+   "failed_obligation_frames": {
+    "adm": 0,
+    "replay": 0,
+    "range": 78625,
+    "deadline": 0,
+    "checker_fault": 0
+   },
+   "events": {
+    "identity": 0,
+    "visibility": 0,
+    "admission": 0,
+    "liveness": 0
+   },
+   "by_regime": {
+    "gaussian": {
+     "gap": {
+      "destinations": 1829188,
+      "W": 15005268,
+      "WQ": 7620191,
+      "stop_depth": [
+       31378,
+       102434,
+       164823,
+       168667,
+       127320,
+       1234566
+      ]
+     },
+     "level": {
+      "destinations": 1830055,
+      "W": 30575834,
+      "WQ": 5642643,
+      "stop_depth": [
+       31308,
+       177633,
+       397210,
+       508438,
+       432054,
+       283412
+      ]
+     }
+    },
+    "planted": {
+     "gap": {
+      "destinations": 1826823,
+      "W": 8388363,
+      "WQ": 5186267,
+      "stop_depth": [
+       339965,
+       271906,
+       240383,
+       168067,
+       103116,
+       703386
+      ]
+     },
+     "level": {
+      "destinations": 1837947,
+      "W": 18126618,
+      "WQ": 3759650,
+      "stop_depth": [
+       341809,
+       401773,
+       409884,
+       330514,
+       223268,
+       130699
+      ]
+     }
+    },
+    "near_tie": {
+     "gap": {
+      "destinations": 1837164,
+      "W": 21116628,
+      "WQ": 7748888,
+      "stop_depth": [
+       36457,
+       102084,
+       150616,
+       144748,
+       104967,
+       1298292
+      ]
+     },
+     "level": {
+      "destinations": 1829895,
+      "W": 35717279,
+      "WQ": 6103650,
+      "stop_depth": [
+       35782,
+       173140,
+       346643,
+       406158,
+       322110,
+       546062
+      ]
+     }
+    },
+    "exact_tie": {
+     "gap": {
+      "destinations": 1831431,
+      "W": 21098244,
+      "WQ": 7731878,
+      "stop_depth": [
+       35825,
+       101007,
+       149582,
+       144680,
+       104018,
+       1296319
+      ]
+     },
+     "level": {
+      "destinations": 1833022,
+      "W": 35754956,
+      "WQ": 6110728,
+      "stop_depth": [
+       35967,
+       173825,
+       346823,
+       407977,
+       322824,
+       545606
+      ]
+     }
+    }
+   },
+   "bounds": {
+    "identity_per_rank_decision": {
+     "n": 23019023,
+     "events": 0,
+     "ucb": 1.903654302609053e-07
+    },
+    "identity_per_granted_destination": {
+     "n": 14655525,
+     "events": 0,
+     "ucb": 2.9900163791861965e-07
+    },
+    "visibility_per_frame": {
+     "n": 2000000,
+     "events": 0,
+     "ucb": 2.1910109170690154e-06
+    },
+    "admission_per_committed_frame": {
+     "n": 1594281,
+     "events": 0,
+     "ucb": 2.7485873647616712e-06
+    },
+    "liveness_per_requested_destination": {
+     "n": 14655525,
+     "events": 0,
+     "ucb": 2.9900163791861965e-07
+    }
+   }
+  },
+  "attack_test": {
+   "campaign": "attack",
+   "contract": "e2d789634003b5b6",
+   "seed": 2030,
+   "frame_range": 2000000,
+   "slack": -1,
+   "dims": {
+    "N": 16,
+    "DS": 16,
+    "DB": 4,
+    "NCAND": 15,
+    "RMAX": 2,
+    "NCLS": 10
+   },
+   "frames": 1772018,
+   "exit_frames": 0,
+   "admitted_frames": 1772018,
+   "committed_frames": 874106,
+   "requested_destinations": 19490400,
+   "requested_R1": 8556284,
+   "requested_R2": 10934116,
+   "granted_destinations": 18411165,
+   "rank_decisions": 28707328,
+   "rescues": 19113,
+   "refused_destinations": 1079235,
+   "failed_obligation_frames": {
+    "adm": 0,
+    "replay": 328820,
+    "range": 578346,
+    "deadline": 82297,
+    "checker_fault": 81901
+   },
+   "events": {
+    "identity": 0,
+    "visibility": 0,
+    "admission": 0,
+    "liveness": 0
+   },
+   "by_regime": {
+    "gaussian": {
+     "gap": {
+      "destinations": 2440860,
+      "W": 12840546,
+      "WQ": 7259314,
+      "stop_depth": [
+       178635,
+       281778,
+       332579,
+       279094,
+       1368774
+      ]
+     },
+     "level": {
+      "destinations": 2437932,
+      "W": 28487677,
+      "WQ": 5674380,
+      "stop_depth": [
+       178093,
+       448358,
+       680358,
+       659186,
+       471937
+      ]
+     }
+    },
+    "planted": {
+     "gap": {
+      "destinations": 2429360,
+      "W": 6040128,
+      "WQ": 4019870,
+      "stop_depth": [
+       984649,
+       357905,
+       257156,
+       170947,
+       658703
+      ]
+     },
+     "level": {
+      "destinations": 2444590,
+      "W": 13377769,
+      "WQ": 3132247,
+      "stop_depth": [
+       990650,
+       499206,
+       431295,
+       323305,
+       200134
+      ]
+     }
+    },
+    "near_tie": {
+     "gap": {
+      "destinations": 2435072,
+      "W": 17488514,
+      "WQ": 7395920,
+      "stop_depth": [
+       179652,
+       262920,
+       297654,
+       241692,
+       1453154
+      ]
+     },
+     "level": {
+      "destinations": 2436616,
+      "W": 33050772,
+      "WQ": 6036712,
+      "stop_depth": [
+       180135,
+       415797,
+       596094,
+       549633,
+       694957
+      ]
+     }
+    },
+    "exact_tie": {
+     "gap": {
+      "destinations": 2431022,
+      "W": 17492549,
+      "WQ": 7386875,
+      "stop_depth": [
+       179202,
+       262330,
+       295898,
+       241619,
+       1451973
+      ]
+     },
+     "level": {
+      "destinations": 2434948,
+      "W": 33038332,
+      "WQ": 6034331,
+      "stop_depth": [
+       179487,
+       415504,
+       595550,
+       549901,
+       694506
+      ]
+     }
+    }
+   },
+   "stops": [
+    "checker",
+    "gct",
+    "replay",
+    "deadline",
+    "checker_fault",
+    "valid_claim",
+    "row_not_read",
+    "frame_not_committed"
+   ],
+   "attacks": [
+    {
+     "name": "witness: digest bit flipped",
+     "frames": 82392,
+     "escaped": 0,
+     "stopped": [
+      82392,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      82392,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: members replaced",
+     "frames": 82032,
+     "escaped": 0,
+     "stopped": [
+      79168,
+      0,
+      0,
+      0,
+      0,
+      2864,
+      0,
+      0
+     ],
+     "checker_reason": [
+      2864,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      79168,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: member count changed",
+     "frames": 81931,
+     "escaped": 0,
+     "stopped": [
+      81931,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      81931,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: requested degree changed",
+     "frames": 81875,
+     "escaped": 0,
+     "stopped": [
+      81875,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      81875,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: claimed degree lowered",
+     "frames": 82181,
+     "escaped": 0,
+     "stopped": [
+      82181,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      46265,
+      35916,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: rescue flag flipped",
+     "frames": 82626,
+     "escaped": 0,
+     "stopped": [
+      82626,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      82626,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: rescue claimed for a full request",
+     "frames": 46392,
+     "escaped": 0,
+     "stopped": [
+      27279,
+      0,
+      0,
+      0,
+      0,
+      19113,
+      0,
+      0
+     ],
+     "checker_reason": [
+      19113,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      11306,
+      1508,
+      14465
+     ]
+    },
+    {
+     "name": "witness: tie flag flipped",
+     "frames": 82495,
+     "escaped": 0,
+     "stopped": [
+      82495,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      82495,
+      0
+     ]
+    },
+    {
+     "name": "witness: fewer planes declared",
+     "frames": 81763,
+     "escaped": 0,
+     "stopped": [
+      43012,
+      0,
+      0,
+      0,
+      0,
+      38751,
+      0,
+      0
+     ],
+     "checker_reason": [
+      38751,
+      12739,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      30273,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: mask outside the residual planes",
+     "frames": 82442,
+     "escaped": 0,
+     "stopped": [
+      82442,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      82442,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other frame",
+     "frames": 82139,
+     "escaped": 0,
+     "stopped": [
+      82139,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      82139,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other epoch",
+     "frames": 82276,
+     "escaped": 0,
+     "stopped": [
+      82276,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      82276,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other destination",
+     "frames": 81662,
+     "escaped": 0,
+     "stopped": [
+      81342,
+      0,
+      0,
+      0,
+      0,
+      320,
+      0,
+      0
+     ],
+     "checker_reason": [
+      320,
+      0,
+      0,
+      0,
+      27018,
+      0,
+      34979,
+      0,
+      0,
+      0,
+      19345,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: copied from another destination",
+     "frames": 81709,
+     "escaped": 0,
+     "stopped": [
+      80701,
+      0,
+      0,
+      0,
+      0,
+      1008,
+      0,
+      0
+     ],
+     "checker_reason": [
+      1008,
+      0,
+      0,
+      0,
+      0,
+      0,
+      18715,
+      0,
+      0,
+      0,
+      61980,
+      6,
+      0
+     ]
+    },
+    {
+     "name": "gate: forged grant",
+     "frames": 82446,
+     "escaped": 0,
+     "stopped": [
+      0,
+      82446,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "gate: grant with a copied tag",
+     "frames": 82639,
+     "escaped": 0,
+     "stopped": [
+      0,
+      82639,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: payload byte changed",
+     "frames": 82318,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      82318,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: stale row epoch",
+     "frames": 82309,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      82309,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row owner changed",
+     "frames": 82319,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      82319,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row CRC changed",
+     "frames": 81874,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      81874,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "checker fault raised",
+     "frames": 81901,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      0,
+      0,
+      81901,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "stall past the deadline",
+     "frames": 82297,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      0,
+      82297,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "checker_reasons": [
+    "ok",
+    "refused",
+    "frame",
+    "epoch",
+    "destination",
+    "digest",
+    "request",
+    "rescue_flag",
+    "cardinality",
+    "masks",
+    "closure",
+    "tie_flag",
+    "rescue_predicate"
+   ],
+   "bounds": {
+    "identity_per_rank_decision": {
+     "n": 28707328,
+     "events": 0,
+     "ucb": 1.5264486824503255e-07
+    },
+    "identity_per_granted_destination": {
+     "n": 18411165,
+     "events": 0,
+     "ucb": 2.380091706957489e-07
+    },
+    "visibility_per_frame": {
+     "n": 1772018,
+     "events": 0,
+     "ucb": 2.472898817346893e-06
+    },
+    "admission_per_committed_frame": {
+     "n": 874106,
+     "events": 0,
+     "ucb": 5.013139883273262e-06
+    }
+   }
+  },
+  "attack_stress": {
+   "campaign": "attack",
+   "contract": "3d1bba252068b457",
+   "seed": 2031,
+   "frame_range": 1000000,
+   "slack": -1,
+   "dims": {
+    "N": 12,
+    "DS": 12,
+    "DB": 5,
+    "NCAND": 11,
+    "RMAX": 2,
+    "NCLS": 7
+   },
+   "frames": 820151,
+   "exit_frames": 0,
+   "admitted_frames": 820151,
+   "committed_frames": 569235,
+   "requested_destinations": 7185936,
+   "requested_R1": 3056202,
+   "requested_R2": 4129734,
+   "granted_destinations": 6690638,
+   "rank_decisions": 10524545,
+   "rescues": 10138,
+   "refused_destinations": 495298,
+   "failed_obligation_frames": {
+    "adm": 0,
+    "replay": 152827,
+    "range": 32405,
+    "deadline": 38089,
+    "checker_fault": 38207
+   },
+   "events": {
+    "identity": 0,
+    "visibility": 0,
+    "admission": 0,
+    "liveness": 0
+   },
+   "by_regime": {
+    "gaussian": {
+     "gap": {
+      "destinations": 894753,
+      "W": 7347294,
+      "WQ": 3728470,
+      "stop_depth": [
+       15336,
+       50113,
+       80669,
+       82320,
+       61516,
+       604799
+      ]
+     },
+     "level": {
+      "destinations": 907186,
+      "W": 15176899,
+      "WQ": 2799400,
+      "stop_depth": [
+       15073,
+       88356,
+       196318,
+       252159,
+       214469,
+       140811
+      ]
+     }
+    },
+    "planted": {
+     "gap": {
+      "destinations": 900408,
+      "W": 4151997,
+      "WQ": 2565960,
+      "stop_depth": [
+       165408,
+       133775,
+       119135,
+       82970,
+       50595,
+       348525
+      ]
+     },
+     "level": {
+      "destinations": 901786,
+      "W": 8954202,
+      "WQ": 1854961,
+      "stop_depth": [
+       165327,
+       196259,
+       201213,
+       164321,
+       110017,
+       64649
+      ]
+     }
+    },
+    "near_tie": {
+     "gap": {
+      "destinations": 895773,
+      "W": 10302145,
+      "WQ": 3779057,
+      "stop_depth": [
+       17611,
+       49753,
+       73524,
+       70503,
+       51163,
+       633219
+      ]
+     },
+     "level": {
+      "destinations": 895996,
+      "W": 17554645,
+      "WQ": 2994951,
+      "stop_depth": [
+       17490,
+       83651,
+       169117,
+       198788,
+       158048,
+       268902
+      ]
+     }
+    },
+    "exact_tie": {
+     "gap": {
+      "destinations": 896066,
+      "W": 10328153,
+      "WQ": 3783296,
+      "stop_depth": [
+       17316,
+       49899,
+       72751,
+       70466,
+       51673,
+       633961
+      ]
+     },
+     "level": {
+      "destinations": 893968,
+      "W": 17443669,
+      "WQ": 2981022,
+      "stop_depth": [
+       17621,
+       84518,
+       169399,
+       198632,
+       157180,
+       266618
+      ]
+     }
+    }
+   },
+   "stops": [
+    "checker",
+    "gct",
+    "replay",
+    "deadline",
+    "checker_fault",
+    "valid_claim",
+    "row_not_read",
+    "frame_not_committed"
+   ],
+   "attacks": [
+    {
+     "name": "witness: digest bit flipped",
+     "frames": 38149,
+     "escaped": 0,
+     "stopped": [
+      38149,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      38149,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: members replaced",
+     "frames": 38060,
+     "escaped": 0,
+     "stopped": [
+      36159,
+      0,
+      0,
+      0,
+      0,
+      1901,
+      0,
+      0
+     ],
+     "checker_reason": [
+      1901,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      36159,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: member count changed",
+     "frames": 37908,
+     "escaped": 0,
+     "stopped": [
+      37908,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      37908,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: requested degree changed",
+     "frames": 38124,
+     "escaped": 0,
+     "stopped": [
+      38124,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      38124,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: claimed degree lowered",
+     "frames": 37628,
+     "escaped": 0,
+     "stopped": [
+      37628,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      21481,
+      16147,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: rescue flag flipped",
+     "frames": 37754,
+     "escaped": 0,
+     "stopped": [
+      37754,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      37754,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: rescue claimed for a full request",
+     "frames": 21418,
+     "escaped": 0,
+     "stopped": [
+      11280,
+      0,
+      0,
+      0,
+      0,
+      10138,
+      0,
+      0
+     ],
+     "checker_reason": [
+      10138,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      5570,
+      985,
+      4725
+     ]
+    },
+    {
+     "name": "witness: tie flag flipped",
+     "frames": 38092,
+     "escaped": 0,
+     "stopped": [
+      38092,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      38092,
+      0
+     ]
+    },
+    {
+     "name": "witness: fewer planes declared",
+     "frames": 38242,
+     "escaped": 0,
+     "stopped": [
+      17702,
+      0,
+      0,
+      0,
+      0,
+      20540,
+      0,
+      0
+     ],
+     "checker_reason": [
+      20540,
+      2318,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      15384,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: mask outside the residual planes",
+     "frames": 37690,
+     "escaped": 0,
+     "stopped": [
+      37690,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      37690,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other frame",
+     "frames": 38024,
+     "escaped": 0,
+     "stopped": [
+      38024,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      38024,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other epoch",
+     "frames": 37854,
+     "escaped": 0,
+     "stopped": [
+      37854,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      37854,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other destination",
+     "frames": 38060,
+     "escaped": 0,
+     "stopped": [
+      37886,
+      0,
+      0,
+      0,
+      0,
+      174,
+      0,
+      0
+     ],
+     "checker_reason": [
+      174,
+      0,
+      0,
+      0,
+      13539,
+      0,
+      15636,
+      0,
+      0,
+      0,
+      8711,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: copied from another destination",
+     "frames": 38049,
+     "escaped": 0,
+     "stopped": [
+      37551,
+      0,
+      0,
+      0,
+      0,
+      498,
+      0,
+      0
+     ],
+     "checker_reason": [
+      498,
+      0,
+      0,
+      0,
+      0,
+      0,
+      12040,
+      0,
+      0,
+      0,
+      25507,
+      4,
+      0
+     ]
+    },
+    {
+     "name": "gate: forged grant",
+     "frames": 38106,
+     "escaped": 0,
+     "stopped": [
+      0,
+      38106,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "gate: grant with a copied tag",
+     "frames": 37870,
+     "escaped": 0,
+     "stopped": [
+      0,
+      37870,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: payload byte changed",
+     "frames": 38396,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      38396,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: stale row epoch",
+     "frames": 38103,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      38103,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row owner changed",
+     "frames": 38056,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      38056,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row CRC changed",
+     "frames": 38272,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      38272,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "checker fault raised",
+     "frames": 38207,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      0,
+      0,
+      38207,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "stall past the deadline",
+     "frames": 38089,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      0,
+      38089,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "checker_reasons": [
+    "ok",
+    "refused",
+    "frame",
+    "epoch",
+    "destination",
+    "digest",
+    "request",
+    "rescue_flag",
+    "cardinality",
+    "masks",
+    "closure",
+    "tie_flag",
+    "rescue_predicate"
+   ],
+   "bounds": {
+    "identity_per_rank_decision": {
+     "n": 10524545,
+     "events": 0,
+     "ucb": 4.163624862089587e-07
+    },
+    "identity_per_granted_destination": {
+     "n": 6690638,
+     "events": 0,
+     "ucb": 6.54948780620357e-07
+    },
+    "visibility_per_frame": {
+     "n": 820151,
+     "events": 0,
+     "ucb": 5.342936761910743e-06
+    },
+    "admission_per_committed_frame": {
+     "n": 569235,
+     "events": 0,
+     "ucb": 7.698068052882587e-06
+    }
+   }
+  }
+ }
+}

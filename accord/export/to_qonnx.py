@@ -29,9 +29,17 @@ def export(ckpt_path, out_dir) -> dict:
 
     from ..model.network import AccordNet
 
+    import brevitas.config as brevitas_config
+
     ck = torch.load(ckpt_path, map_location="cpu", weights_only=False)
     net = AccordNet(ck["sbe_spec"], ck["rel_spec"])
-    net.load_state_dict(ck["model"])
+    # A fresh Brevitas module keeps its activation scales out of the state dict until their statistics phase is
+    # over; the trained checkpoint has them. Loading must not depend on which side has left that phase.
+    previous, brevitas_config.IGNORE_MISSING_KEYS = brevitas_config.IGNORE_MISSING_KEYS, True
+    try:
+        net.load_state_dict(ck["model"])
+    finally:
+        brevitas_config.IGNORE_MISSING_KEYS = previous
     net.eval()
     spec = ck["sbe_spec"]
 
@@ -41,7 +49,8 @@ def export(ckpt_path, out_dir) -> dict:
             self.f = f
 
         def forward(self, x):
-            return self.f.lattice_q(self.f.body(self.f.input_q(x))).value
+            y = self.f.lattice_q(self.f.body(self.f.input_q(x)))
+            return getattr(y, "value", y)        # a QuantTensor outside export mode, a plain tensor inside it
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -54,10 +63,15 @@ def export(ckpt_path, out_dir) -> dict:
                  export_path=str(out / "sbe_head.onnx"))
     info = dict(lattice_side=side, tokens=side * side, width=spec.stages[-1].out_ch, classes=spec.num_classes,
                 seed=int(ck["seed"]), checkpoint_epoch=int(ck["epoch"]))
-    try:
-        info["lattice_step"] = float(net.sbe.features.lattice_q.quant_act_scale())
-    except Exception:       # older / newer Brevitas without this accessor: read it from the graph instead
-        info["lattice_step"] = None
+    lattice_q = net.sbe.features.lattice_q
+    step = None
+    for read in (lambda: lattice_q.act_quant.scale(), lambda: lattice_q.quant_act_scale()):   # accessor moved between releases
+        try:
+            step = float(read())
+            break
+        except Exception:
+            continue
+    info["lattice_step"] = step
     (out / "sbe_export.json").write_text(json.dumps(info, indent=1))
     return info
 

@@ -1078,10 +1078,396 @@ def breadth(out: pathlib.Path, name: str = "breadth", ext: str = ".png") -> None
                 *(De["N_at_D128"][t] + De["D_at_N16"][t])) for i, t in enumerate(tasks)])
 
 
+# =========================================================================================== model results
+def model_ledger(name: str) -> dict:
+    return json.loads((ROOT / "ledger" / name).read_text(encoding="utf-8"))
+
+
+def _count(n: float) -> str:
+    """4.2B / 81.2M / 120k style counts."""
+    for div, suf in ((1e9, "B"), (1e6, "M"), (1e3, "k")):
+        if n >= div:
+            v = n / div
+            return (f"{v:.0f}" if v >= 100 else f"{v:.1f}") + suf
+    return f"{n:.0f}"
+
+
+WITNESS_REASONS = ["frame", "epoch", "destination", "digest", "request", "rescue_flag", "cardinality", "masks",
+                   "closure", "tie_flag", "rescue_predicate", "refused"]
+REASON_LABEL = {"frame": "frame", "epoch": "epoch", "destination": "destination", "digest": "digest", "request": "request",
+                "rescue_flag": "rescue flag", "cardinality": "cardinality", "masks": "masks", "closure": "closure (Eq. 6)",
+                "tie_flag": "tie flag", "rescue_predicate": "omission (Eq. 13)", "refused": "claim withdrawn"}
+
+
+def attack_matrix(out: pathlib.Path, name: str = "attack_matrix", ext: str = ".png") -> None:
+    """Which obligation stops which injected fault: counts of the fault-injection campaign of hls/tb/campaign.cpp."""
+    M = model_ledger("model_campaign.json")["full"]
+    A, S = M["attack_test"], M["attack_stress"]
+    reasons, stops = A["checker_reasons"], A["stops"]
+    cols = [REASON_LABEL[r] for r in WITNESS_REASONS] + ["GCT allocate", "ReplayOK", "DeadlineOK", "checker fault", "correct claim"]
+    rows, vals, counts = [], [], []
+    for a in A["attacks"]:
+        n = a["frames"]
+        row = [0.0] * len(cols)
+        if "checker_reason" in a:
+            cr = dict(zip(reasons, a["checker_reason"]))
+            for i, r in enumerate(WITNESS_REASONS):
+                row[i] = cr[r] / n
+            row[-1] = cr["ok"] / n
+        st = dict(zip(stops, a["stopped"]))
+        row[12], row[13], row[14], row[15] = st["gct"] / n, st["replay"] / n, st["deadline"] / n, st["checker_fault"] / n
+        assert abs(sum(row) - 1) < 1e-9, (a["name"], sum(row))
+        rows.append(a["name"].split(": ", 1)[-1])
+        vals.append(row)
+        counts.append((n, a["escaped"]))
+    groups = [("rewritten witness", 0, 14), ("forged grant", 14, 16), ("memory, after the check", 16, 20), ("frame", 20, 22)]
+    H = 7.1
+    fig = plt.figure(figsize=(W7, H))
+    ov = fs.overlay(fig)
+    total = sum(n for n, _ in counts)
+    fs.title(fig, 0.3, H - 0.3, "Where an injected fault stops", size=10.5)
+    ov.text(0.3, H - 0.52, f"share of the frames carrying each fault, in %; {_count(total)} faults injected at the anchor dimensions, "
+            f"{sum(e for _, e in counts)} reached the visible output", fontsize=7.5, color=fs.INK2, va="center")
+    x0, cw, rh, top = 2.62, 0.232, 0.165, H - 1.95
+    gap_after = {11: 0.07, 15: 0.07}
+
+    def cx(c):
+        return x0 + cw * (c + 0.5) + sum(g for k, g in gap_after.items() if c > k)
+
+    for c, lab_ in enumerate(cols):
+        ov.text(cx(c) - 0.03, top + 0.07, lab_, fontsize=7, color=fs.INK2, rotation=55, ha="left", va="bottom", rotation_mode="anchor")
+    for lab_, c0, c1 in (("refused by the checker, by obligation", 0, 11), ("trusted gate", 12, 15)):
+        ov.plot([cx(c0) - cw / 2 + 0.02, cx(c1) + cw / 2 - 0.02], [top + 1.08, top + 1.08], color=fs.BASE, lw=fs.pt(1))
+        ov.text((cx(c0) + cx(c1)) / 2, top + 1.16, lab_, fontsize=7.5, color=fs.INK, ha="center", va="bottom")
+    ov.text(cx(16), top + 1.16, "granted", fontsize=7.5, color=fs.INK, ha="center", va="bottom")
+    y = top - rh / 2
+    ys = []
+    for gi, (gname, r0, r1) in enumerate(groups):
+        if gi:
+            y -= 0.07
+        ov.text(0.3, y, gname, fontsize=7.5, color=fs.INK, va="center", fontweight=fs.W_STRONG)
+        y -= rh
+        for r in range(r0, r1):
+            ov.text(x0 - 0.08, y, rows[r], fontsize=7.5, color=fs.INK2, ha="right", va="center")
+            for c, v in enumerate(vals[r]):
+                fc = fs.SURFACE if v == 0 else (_mix("#f3f1ea", "#b9b6aa", v) if c == len(cols) - 1 else _mix("#dfeaf8", fs.BLUE_RAMP[600], v ** 0.75))
+                ov.add_patch(plt.Rectangle((cx(c) - cw / 2 + 0.012, y - rh / 2 + 0.012), cw - 0.024, rh - 0.024,
+                                           fc=fc if v else "#f4f3ee", ec="none"))
+                if v:
+                    txt = "100" if v > 0.9995 else (f"{100 * v:.0f}" if v >= 0.0995 else (f"{100 * v:.1f}" if v >= 0.00095 else "<0.1"))
+                    ov.text(cx(c), y, txt, fontsize=7, color=_ink_on(fc), ha="center", va="center")
+            ov.text(cx(len(cols) - 1) + cw / 2 + 0.12, y, _count(counts[r][0]), fontsize=7, color=fs.MUTED, ha="left", va="center")
+            ys.append(y)
+            y -= rh
+    ov.text(cx(len(cols) - 1) + cw / 2 + 0.12, top + 0.07, "frames", fontsize=7, color=fs.INK2, ha="left", va="bottom")
+    st = S["attacks"]
+    ov.text(0.3, 0.42, f"A granted rewritten witness is a different but correct claim: the checker recomputes it from the evidence, and all "
+            f"{_count(A['granted_destinations'])} grants of the campaign", fontsize=7, color=fs.MUTED, va="center")
+    ov.text(0.3, 0.27, f"equal the q10 reference set. The second design point (N = {S['dims']['N']}, d_s = {S['dims']['DS']}, "
+            f"{S['dims']['DB']} planes): {_count(sum(a['frames'] for a in st))} faults, {sum(a['escaped'] for a in st)} reached the output.",
+            fontsize=7, color=fs.MUTED, va="center")
+    ov.text(0.3, 0.1, "Model-level campaign of this repository's C++ kernels on seeded synthetic frames (ledger/model_campaign.json).",
+            fontsize=7, color=fs.MUTED, va="center")
+    fs.save(fig, out / f"{name}{ext}")
+    write_csv(csv_path(out, "attack_matrix.csv"), ["fault", "frames", "reached_output"] + cols,
+              [(a["name"], counts[i][0], counts[i][1], *(f"{v:.6f}" for v in vals[i])) for i, a in enumerate(A["attacks"])])
+
+
+def model_campaign(out: pathlib.Path, name: str = "model_campaign", ext: str = ".png") -> None:
+    """Event-free units of the C++ campaigns and the zero-event bound each one supports."""
+    doc = model_ledger("model_campaign.json")
+    M, alpha = doc["full"], doc["_meta"]["alpha_per_endpoint"]
+    a, b = M["honest_test"]["dims"], M["honest_stress"]["dims"]
+    camps = [("honest_test", f"honest, anchor (N = {a['N']}, d_s = {a['DS']})"),
+             ("honest_test_slack8", "honest, slack 8: rescues and refusals"),
+             ("honest_stress", f"honest, second design point (N = {b['N']}, d_s = {b['DS']})"),
+             ("attack_test", "one injected fault per frame, anchor"),
+             ("attack_stress", "one injected fault per frame, second point")]
+    groups = [("Top-R identity: every granted set equals the q10 reference set", "identity_per_rank_decision", "rank decisions"),
+              ("Visibility: the output is z_B, or z_B + Δz_G from granted payload only", "visibility_per_frame", "frames")]
+    fig = plt.figure(figsize=(W7, 4.6))
+    ov = fs.overlay(fig)
+    total = sum(M[k]["rank_decisions"] for k, _ in camps)
+    faults = sum(x["frames"] for k in ("attack_test", "attack_stress") for x in M[k]["attacks"])
+    fs.title(fig, 0.3, 4.32, "Zero events in the model campaigns of the C++ kernels", size=10.5)
+    ov.text(0.3, 4.11, f"{_count(total)} rank decisions and {_count(faults)} injected faults on seeded synthetic frames; "
+            f"bound: one-sided Clopper–Pearson at α = {alpha}", fontsize=7.5, color=fs.INK2, va="center")
+    ax = fs.axes_in(fig, 2.95, 0.75, 2.75, 2.9)
+    fs.style(ax, grid="x", spines=("bottom",))
+    ax.set_xscale("log")
+    ax.set_xlim(1e5, 2e9)
+    nrow = len(groups) * (len(camps) + 1)
+    ax.set_ylim(nrow - 0.4, -0.6)
+    ax.set_yticks([])
+    ax.set_xticks([1e5, 1e6, 1e7, 1e8, 1e9])
+    ax.set_xticklabels(["100k", "1M", "10M", "100M", "1B"])
+    ax.minorticks_off()
+    ax.set_xlabel("event-free units n", fontsize=8)
+
+    def yin(r):
+        return 0.75 + 2.9 * (1 - (r + 0.6) / nrow)
+
+    rows = []
+    r = 0
+    ov.text(5.95, 3.84, "events", fontsize=7.5, color=fs.INK, va="center")
+    ov.text(6.45, 3.84, "rate below", fontsize=7.5, color=fs.INK, va="center")
+    for title_, key, unit in groups:
+        ov.text(0.3, yin(r), title_, fontsize=8, color=fs.INK, va="center", fontweight=fs.W_STRONG)
+        r += 1
+        for ck, lab_ in camps:
+            bd = M[ck]["bounds"][key]
+            col = fs.ORANGE if ck.startswith("attack") else fs.BLUE
+            ax.plot([1e5, bd["n"]], [r, r], color=fs.BASE, lw=fs.pt(1.5), zorder=2)
+            fs.dot(ax, bd["n"], r, col, marker="D" if ck.startswith("attack") else "o", size=8)
+            fs.lab(ax, bd["n"], r, _count(bd["n"]), dx=8, size=7.5)
+            ov.text(2.85, yin(r), lab_, fontsize=7.5, color=fs.INK2, ha="right", va="center")
+            ov.text(5.95, yin(r), f"{bd['events']}", fontsize=7.5, color=fs.INK2, va="center")
+            m, e = f"{bd['ucb']:.1e}".split("e")
+            ov.text(6.45, yin(r), f"{m} × 10{str(int(e)).translate(str.maketrans('-0123456789', '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'))}", fontsize=7.5, color=fs.INK2,
+                    va="center")
+            rows.append((key, ck, bd["n"], bd["events"], bd["ucb"]))
+            r += 1
+    ov.scatter([0.35], [3.84], s=fs.pt(8) ** 2, marker="o", c=fs.BLUE)
+    ov.text(0.47, 3.84, "unmodified protocol", fontsize=7.5, color=fs.INK2, va="center")
+    ov.scatter([1.75], [3.84], s=fs.pt(8) ** 2, marker="D", c=fs.ORANGE)
+    ov.text(1.87, 3.84, "one fault injected per frame", fontsize=7.5, color=fs.INK2, va="center")
+    ov.text(0.3, 0.27, "Units: rank decisions for identity, frames for visibility. Model-level: hls/tb/campaign.cpp on synthetic operands, the reference set",
+            fontsize=7, color=fs.MUTED, va="center")
+    ov.text(0.3, 0.12, "recomputed by brute force. These are not the paper's board campaigns (Table 6).", fontsize=7, color=fs.MUTED, va="center")
+    fs.save(fig, out / f"{name}{ext}")
+    write_csv(csv_path(out, "model_campaign.csv"), ["endpoint", "campaign", "event_free_units", "events", "upper_bound"], rows)
+
+
+def scheduler_ablation(out: pathlib.Path, name: str = "scheduler_ablation", ext: str = ".png") -> None:
+    """Gap-gain against level scheduling on four operand regimes, from the honest C++ campaign."""
+    H = model_ledger("model_campaign.json")["full"]["honest_test"]
+    regimes = [("planted", "planted\nneighbour"), ("gaussian", "independent\nGaussian"), ("near_tie", "near tie\n(one LSB)"),
+               ("exact_tie", "exact tie")]
+    db = H["dims"]["DB"]
+    ramp = ["#dfeaf8", fs.BLUE_RAMP[250], fs.BLUE_RAMP[400], fs.BLUE_RAMP[500], fs.BLUE_RAMP[600]]
+    fig = plt.figure(figsize=(W7, 3.95))
+    ov = fs.overlay(fig)
+    fs.title(fig, 0.3, 3.67, "Two plane schedulers on four operand regimes", size=10.5)
+    ov.text(0.3, 3.46, f"stopping depth of {_count(H['requested_destinations'])} requested destinations, C++ kernels on synthetic frames; "
+            "both schedulers return the reference set every time", fontsize=7.5, color=fs.INK2, va="center")
+    x = 0.3
+    for t in range(db + 1):
+        ov.add_patch(plt.Rectangle((x, 3.16), 0.16, 0.11, fc=ramp[t], ec="none"))
+        lab_ = "certified at q6" if t == 0 else (f"+{t} plane" if t == 1 else (f"+{t} planes" if t < db else f"+{t}: full q10 query"))
+        ov.text(x + 0.21, 3.215, lab_, fontsize=7.5, color=fs.INK2, va="center")
+        x += 0.36 + 0.058 * len(lab_)
+    ax = fs.axes_in(fig, 1.95, 0.7, 3.3, 2.28)
+    ax.set_xlim(0, 100)
+    ax.set_ylim(len(regimes) - 0.42, -0.58)
+    fs.style(ax, grid=None, spines=("bottom",))
+    ax.set_yticks([])
+    ax.set_xticks([0, 25, 50, 75, 100])
+    ax.set_xlabel("requested destinations, %", fontsize=8)
+    rows = []
+    ov.text(5.42, 3.08, "candidate", fontsize=7.5, color=fs.INK, va="center")
+    ov.text(5.42, 2.94, "planes W", fontsize=7.5, color=fs.INK, va="center")
+    ov.text(6.32, 3.08, "query", fontsize=7.5, color=fs.INK, va="center")
+    ov.text(6.32, 2.94, "planes", fontsize=7.5, color=fs.INK, va="center")
+    for r, (key, lab_) in enumerate(regimes):
+        ov.text(0.3, 0.7 + 2.28 * (1 - (r + 0.58) / len(regimes)), lab_, fontsize=8, color=fs.INK, va="center", linespacing=1.25)
+        for k, sched in enumerate(("gap", "level")):
+            d = H["by_regime"][key][sched]
+            n = d["destinations"]
+            y = r - 0.2 + 0.4 * k
+            left = 0.0
+            for t in range(db + 1):
+                w = 100 * d["stop_depth"][t] / n
+                ax.barh(y, w, left=left, height=0.33, color=ramp[t], edgecolor=fs.SURFACE, linewidth=fs.pt(1.5), zorder=3)
+                if w >= 7:
+                    ax.text(left + w / 2, y, f"{w:.0f}", ha="center", va="center", fontsize=7, color=_ink_on(ramp[t]), zorder=5)
+                left += w
+            yin = 0.7 + 2.28 * (1 - (y + 0.58) / len(regimes))
+            ov.text(1.88, yin, "gap gain" if sched == "gap" else "level", fontsize=7.5, color=fs.INK2, ha="right", va="center")
+            ov.text(5.42, yin, f"{d['W'] / n:.2f}", fontsize=7.5, color=fs.INK2, va="center")
+            ov.text(6.32, yin, f"{d['WQ'] / n:.2f}", fontsize=7.5, color=fs.INK2, va="center")
+            rows.append((key, sched, n, d["W"] / n, d["WQ"] / n, *(d["stop_depth"][t] / n for t in range(db + 1))))
+    ov.text(5.42, 0.56, "per requested destination", fontsize=7, color=fs.MUTED, va="center")
+    ov.text(0.3, 0.1, "Synthetic operands; the trained network's stopping depths are the paper's (87 % at q6). Source: ledger/model_campaign.json.",
+            fontsize=7, color=fs.MUTED, va="center")
+    fs.save(fig, out / f"{name}{ext}")
+    write_csv(csv_path(out, "scheduler_ablation.csv"), ["regime", "scheduler", "destinations", "W_per_dest", "WQ_per_dest"]
+              + [f"share_tstop_{t}" for t in range(db + 1)], rows)
+
+
+def design_space(out: pathlib.Path, name: str = "design_space", ext: str = ".png") -> None:
+    """Proposal width and pool size on synthetic operands (scripts/run_studies.py)."""
+    S = model_ledger("model_studies.json")["full"]
+    PW, PS = S["proposal_width"], S["pool_size"]
+    reg = {"planted": (fs.BLUE, "o", "planted neighbour"), "gaussian": (fs.ORANGE, "s", "independent Gaussian")}
+    fig = plt.figure(figsize=(W7, 5.1))
+    ov = fs.overlay(fig)
+    fs.title(fig, 0.3, 4.82, "Proposal width and pool size on synthetic operands", size=10.5)
+    ov.text(0.3, 4.61, f"integer reference model, gap-gain scheduler, b_r = {PW['b_r']}; {PW['n_per_cell']:,} destinations per point (a, b), "
+            f"{PS['n_per_cell']:,} per point (c, d)", fontsize=7.5, color=fs.INK2, va="center")
+    x = 0.3
+    for key in ("planted", "gaussian"):
+        col, mk, lab_ = reg[key]
+        ov.scatter([x + 0.05], [4.37], s=fs.pt(8) ** 2, marker=mk, c=col)
+        ov.text(x + 0.17, 4.37, lab_, fontsize=7.5, color=fs.INK2, va="center")
+        x += 0.42 + 0.06 * len(lab_)
+    ov.plot([x, x + 0.25], [4.37, 4.37], color=fs.MUTED, lw=fs.pt(1.5), ls=(0, (3, 2)))
+    ov.text(x + 0.32, 4.37, "arithmetic floor b_p² / b_r²", fontsize=7.5, color=fs.INK2, va="center")
+
+    def cells(study, key, xkey):
+        return sorted((c for c in study["cells"] if c["regime"] == key), key=lambda c: c[xkey])
+
+    # (a) bit-product fraction
+    fs.title(fig, 0.3, 4.06, "(a)  Bit-products relative to full q10 service", size=9)
+    ax = fs.axes_in(fig, 0.72, 2.62, 2.55, 1.28)
+    fs.style(ax, grid="y", spines=("bottom", "left"))
+    w = PW["widths"]
+    ax.plot(w, [100 * b * b / PW["b_r"] ** 2 for b in w], color=fs.MUTED, lw=fs.pt(1.5), ls=(0, (3, 2)), zorder=2)
+    for key in ("planted", "gaussian"):
+        col, mk, _ = reg[key]
+        cs = cells(PW, key, "b_p")
+        fs.line(ax, [c["b_p"] for c in cs], [100 * c["phi"] for c in cs], col)
+        for c in cs:
+            fs.dot(ax, c["b_p"], 100 * c["phi"], col, marker=mk)
+        best = min(cs, key=lambda c: c["phi"])
+        fs.lab(ax, best["b_p"], 100 * best["phi"], f"{100 * best['phi']:.0f} %", dy=-11 if key == "planted" else 11, ha="center", size=7.5)
+    ax.set_xticks(w)
+    ax.set_xticklabels([f"q{b}" for b in w])
+    ax.set_xlim(3.7, 8.3)
+    ax.set_ylim(0, 100)
+    ax.set_yticks([0, 25, 50, 75, 100])
+    ax.set_xlabel("proposal width b_p", fontsize=8)
+    ax.set_ylabel("Φ, %", fontsize=8)
+    # (b) closure at the proposal
+    fs.title(fig, 3.82, 4.06, "(b)  Certified by the proposal alone", size=9)
+    axb = fs.axes_in(fig, 4.24, 2.62, 2.55, 1.28)
+    fs.style(axb, grid="y", spines=("bottom", "left"))
+    for key in ("planted", "gaussian"):
+        col, mk, _ = reg[key]
+        cs = cells(PW, key, "b_p")
+        fs.line(axb, [c["b_p"] for c in cs], [100 * c["proposal_closure"] for c in cs], col)
+        for c in cs:
+            fs.dot(axb, c["b_p"], 100 * c["proposal_closure"], col, marker=mk)
+    axb.set_xticks(w)
+    axb.set_xticklabels([f"q{b}" for b in w])
+    axb.set_xlim(3.7, 8.3)
+    axb.set_ylim(0, 100)
+    axb.set_yticks([0, 25, 50, 75, 100])
+    axb.set_xlabel("proposal width b_p", fontsize=8)
+    axb.set_ylabel("destinations, %", fontsize=8)
+    # (c) closure against pool size, (d) planes per destination
+    fs.title(fig, 0.3, 1.94, "(c)  Certified at q6 against the pool", size=9)
+    axc = fs.axes_in(fig, 0.72, 0.7, 2.55, 1.08)
+    fs.title(fig, 3.82, 1.94, "(d)  Candidate planes per destination", size=9)
+    axd = fs.axes_in(fig, 4.24, 0.7, 2.55, 1.08)
+    for a_, ykey, scale in ((axc, "proposal_closure", 100), (axd, "mean_W", 1)):
+        fs.style(a_, grid="y", spines=("bottom", "left"))
+        for key in ("planted", "gaussian"):
+            col, mk, _ = reg[key]
+            cs = cells(PS, key, "candidates")
+            fs.line(a_, [c["candidates"] for c in cs], [scale * c[ykey] for c in cs], col)
+            for c in cs:
+                fs.dot(a_, c["candidates"], scale * c[ykey], col, marker=mk)
+        a_.set_xscale("log")
+        a_.set_xticks(PS["pools"])
+        a_.set_xticklabels([str(p_) for p_ in PS["pools"]])
+        a_.minorticks_off()
+        a_.set_xlim(5.6, 79)
+        a_.set_xlabel("candidates per destination (N − 1)", fontsize=8)
+    axc.set_ylim(0, 100)
+    axc.set_yticks([0, 50, 100])
+    axc.set_ylabel("destinations, %", fontsize=8)
+    top = max(c["mean_W"] for c in PS["cells"])
+    axd.set_ylim(0, math.ceil(top + 0.4))
+    axd.set_ylabel("planes W", fontsize=8)
+    ov.text(0.3, 0.1, "Synthetic operands: the curves show the mechanism, not the trained network's rates (paper Fig. 5d: 87 % at N = 16 to 65 % at N = 96 "
+            "on CIFAR-100).", fontsize=7, color=fs.MUTED, va="center")
+    fs.save(fig, out / f"{name}{ext}")
+    write_csv(csv_path(out, "design_space_width.csv"), ["b_p", "regime", "proposal_closure", "mean_tstop", "mean_W", "floor", "phi", "phi_p0_bound"],
+              [(c["b_p"], c["regime"], c["proposal_closure"], c["mean_tstop"], c["mean_W"], c["floor"], c["phi"], c["phi_p0_bound"]) for c in PW["cells"]])
+    write_csv(csv_path(out, "design_space_pool.csv"), ["candidates", "regime", "proposal_closure", "mean_tstop", "mean_W"],
+              [(c["candidates"], c["regime"], c["proposal_closure"], c["mean_tstop"], c["mean_W"]) for c in PS["cells"]])
+
+
+def bounds_realized(out: pathlib.Path, name: str = "bounds_realized", ext: str = ".png") -> None:
+    """The two analytic bounds the protocol relies on, against what the model realizes."""
+    S = model_ledger("model_studies.json")["full"]
+    G, RB = S["depth_vs_gap"], S["rescue_bound"]
+    db = ANCHOR.DB
+    fig = plt.figure(figsize=(W7, 3.9))
+    ov = fs.overlay(fig)
+    fs.title(fig, 0.3, 3.62, "Two analytic bounds against what the model realizes", size=10.5)
+    ov.text(0.3, 3.41, f"integer reference model on synthetic operands: {G['n']:,} destinations (a, b); {RB['frames_per_mode']:,} frames per "
+            "payload distribution (c)", fontsize=7.5, color=fs.INK2, va="center")
+    # (a), (b): joint T_cert x T_stop tables
+    for k, (sched, ttl) in enumerate((("level", "(a)  Level scheduler"), ("gap", "(b)  Gap-gain scheduler"))):
+        x0 = 0.3 + 2.42 * k
+        fs.title(fig, x0, 3.08, ttl, size=9)
+        J = np.array(G[sched]["joint_tcert_by_tstop"], dtype=float)
+        ax = fs.axes_in(fig, x0 + 0.58, 1.02, 1.62, 1.7)
+        ax.set_xlim(-0.5, db + 0.5)
+        ax.set_ylim(db + 0.5, -0.5)
+        ax.axis("off")
+        for r in range(db + 1):
+            tot = J[r].sum()
+            for c in range(db + 1):
+                v = J[r, c] / tot if tot else 0.0
+                if c > r and J[r, c] == 0:
+                    ax.add_patch(plt.Rectangle((c - 0.46, r - 0.44), 0.92, 0.88, fc="none", ec=fs.GRID, lw=fs.pt(1), hatch="////"))
+                    continue
+                fc = _mix("#eef3fa", fs.BLUE_RAMP[600], v ** 0.8) if v else "#f4f3ee"
+                ax.add_patch(plt.Rectangle((c - 0.46, r - 0.44), 0.92, 0.88, fc=fc, ec="none"))
+                if J[r, c]:
+                    ax.text(c, r, f"{100 * v:.0f}" if v >= 0.095 else f"{100 * v:.1f}", ha="center", va="center", fontsize=7,
+                            color=_ink_on(fc))
+            ax.text(-0.62, r, f"{r}", ha="right", va="center", fontsize=7.5, color=fs.INK2)
+        for c in range(db + 1):
+            ax.text(c, db + 0.62, f"{c}", ha="center", va="top", fontsize=7.5, color=fs.INK2)
+        ov.text(x0 + 0.58 + 0.81, 0.72, "stopping depth T_stop (query planes)", fontsize=7.5, color=fs.INK2, ha="center", va="center")
+        ov.text(x0 + 0.14, 1.02 + 0.85, "certifiable depth T_cert(δ)", fontsize=7.5, color=fs.INK2, rotation=90, ha="center", va="center")
+        above = G[sched]["above_tcert"]
+        ov.text(x0, 0.5, f"T_stop > T_cert: {above:,} of {G['n']:,}" + ("  (Lemma 3)" if sched == "level" else "  (observed)"), fontsize=7.5,
+                color=fs.INK, va="center")
+        ov.text(x0, 0.33, f"mean depth {G[sched]['mean_tstop']:.2f}, bound {G['mean_tcert']:.2f}; W = {G[sched]['mean_W']:.2f}", fontsize=7.5,
+                color=fs.INK2, va="center")
+    ov.add_patch(plt.Rectangle((0.3, 2.83), 0.16, 0.11, fc="none", ec=fs.GRID, lw=fs.pt(1), hatch="////"))
+    ov.text(0.52, 2.885, "never observed", fontsize=7.5, color=fs.INK2, va="center")
+    ov.text(1.5, 2.885, "cells: % of the row", fontsize=7.5, color=fs.INK2, va="center")
+    # (c) use of the omission bound
+    fs.title(fig, 5.14, 3.08, "(c)  Use of the bound Ω", size=9)
+    axc = fs.axes_in(fig, 5.52, 1.02, 1.46, 1.7)
+    fs.style(axc, grid="y", spines=("bottom", "left"))
+    edges = RB["ratio_bin_edges"]
+    nb = len(edges) - 1
+    for k, (mode, col) in enumerate((("gaussian", fs.BLUE), ("full_scale", fs.ORANGE))):
+        h = np.array(RB["modes"][mode]["ratio_hist"][:nb], dtype=float)
+        h = 100 * h / h.sum()
+        axc.bar(np.arange(nb) - 0.2 + 0.4 * k, h, width=0.36, color=col, edgecolor=fs.SURFACE, linewidth=fs.pt(1), zorder=3)
+    axc.set_xticks([0.5, 2.5, 4.5, 6.5, 8.5])                   # bin boundaries 0.01 %, 0.1 %, 1 %, 10 %, 100 % of the bound
+    axc.set_xticklabels(["0.01", "0.1", "1", "10", "100"], fontsize=7.5)
+    axc.set_xlim(-0.6, nb - 0.4)
+    axc.set_xlabel("change of a logit gap, % of Ω", fontsize=8)
+    axc.set_ylabel("class pairs, %", fontsize=8)
+    for k, (mode, col, lab_) in enumerate((("gaussian", fs.BLUE, "Gaussian payloads"), ("full_scale", fs.ORANGE, "full-scale payloads"))):
+        ov.add_patch(plt.Rectangle((5.14, 0.455 - 0.17 * k), 0.12, 0.09, fc=col, ec="none"))
+        ov.text(5.31, 0.5 - 0.17 * k, f"{lab_}: at most {100 * RB['modes'][mode]['largest_ratio']:.1f} %", fontsize=7.5, color=fs.INK2,
+                va="center")
+    ov.text(0.3, 0.1, "T_cert: least depth with 2Γ_t below the boundary gap δ (Eq. 8). Ω: omission bound of Eq. (12). Source: ledger/model_studies.json.",
+            fontsize=7, color=fs.MUTED, va="center")
+    fs.save(fig, out / f"{name}{ext}")
+    write_csv(csv_path(out, "bounds_realized_depth.csv"), ["scheduler", "t_cert"] + [f"t_stop_{t}" for t in range(db + 1)],
+              [(sched, r, *G[sched]["joint_tcert_by_tstop"][r]) for sched in ("level", "gap") for r in range(db + 1)])
+    write_csv(csv_path(out, "bounds_realized_omega.csv"), ["payloads", "bin_from", "bin_to", "class_pairs"],
+              [(mode, edges[i], edges[i + 1], RB["modes"][mode]["ratio_hist"][i]) for mode in ("gaussian", "full_scale") for i in range(nb)])
+
+
+
 DOCS_FIGURES = {
     "certification": fig2, "paired_controls": fig4, "frame_funnel": frame_funnel, "latency_budget": latency_budget,
     "certification_depth": certification_depth, "tost_power": tost_power, "zero_event_bounds": zero_event_bounds,
     "ownership": ownership, "breadth": breadth,
+    "model_campaign": model_campaign, "attack_matrix": attack_matrix, "scheduler_ablation": scheduler_ablation,
+    "design_space": design_space,
+    "bounds_realized": bounds_realized,
 }
 
 

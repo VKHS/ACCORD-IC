@@ -324,6 +324,29 @@ the paper).*
 *Figure 43. The paper's compile-time toolflow (Fig. 3a) with the counts it reports, the file of this repository
 behind each step, and what exercises the step without the vendor tools or a board.*
 
+<img src="docs/figures/model_campaign.svg" width="100%" alt="Zero events in the model campaigns of the C++ kernels">
+
+*Figure 44. The seeded C++ campaigns of `hls/tb/campaign.cpp`: event-free units per endpoint and the zero-event
+bound each supports (model level, synthetic frames).*
+
+<img src="docs/figures/attack_matrix.svg" width="100%" alt="Where an injected fault stops">
+
+*Figure 45. Where each of 22 injected faults stops: the checker obligation that refuses it, or the gate stage
+that retires the base logits. No fault reached the visible output.*
+
+<img src="docs/figures/scheduler_ablation.svg" width="100%" alt="Two plane schedulers on four operand regimes">
+
+*Figure 46. Gap-gain against level scheduling on four synthetic operand regimes: stopping depth, candidate planes
+and query planes per requested destination.*
+
+<img src="docs/figures/design_space.svg" width="100%" alt="Proposal width and pool size on synthetic operands">
+
+*Figure 47. Proposal width and pool size in the integer reference model on synthetic operands.*
+
+<img src="docs/figures/bounds_realized.svg" width="100%" alt="Two analytic bounds against what the model realizes">
+
+*Figure 48. The certifiable depth of Lemma 3 and the omission bound of Eq. (12) against what the model realizes.*
+
 ## Quick start
 
 ```bash
