@@ -13,6 +13,14 @@ Module map (equation / section numbers refer to the ASP-DAC '27 paper):
     checker     independent checker, sole grant source (Sec. 6, Table 2)
     gate        GCT, replay, messages, atomic Commit (Eqs. 2-3, Sec. 6)
     pipeline    one frame end to end, with fault injection (Fig. 1, Theorems 1-2)
+    widths      word length of every signal of the relation path, derived from the contract
+    stream      packet formats of the two HLS IPs (producer, checker), word for word
+    pl          software model of the programmable logic: the two IPs and the queues between them
+    driver      PS side: DMA and control (Sec. 7)
+    regmap      AXI4-Lite register maps from the headers Vitis HLS generates
+    model       the network: Stable Base Engine and relation path (Sec. 7)
+    train       training recipe, penalties, bit allocation (Sec. 7)
+    export      contract and calibration from a trained model; QONNX and FINN entry points
     stats       paired tests and intervals (Sec. 7, Proposition 2, Table 6)
     measure     rail-energy and latency analysis (Sec. 7, "Measurement")
 """

@@ -9,6 +9,12 @@ arithmetic of the frozen contract:
     m_i       = Sat_wa( sum_{j in P_i} Q_msg(g_ij 2^kappa_ij B_beta_ij p_j) )
     dz_G      = Sat_32( Q_out( W_G ReLU( RNE( N^-1 sum_i m_i ) ) ) )   (accord/graph_int.py)
 
+With ``protect_noise`` (training only) the path applies graph-aware quantization: a source token is
+protected with a probability that grows with the number of destinations selecting it, and a protected
+source sends its payload and its messages without rounding or saturation in that step, so that the tokens
+many relations depend on are not always trained through quantization noise. Without it the path is the
+contract's integer arithmetic, which is what inference, export and every equality test use.
+
 All destinations are served at the maximum degree. The function is written against a small ``ops``
 interface with two backends: ``NumpyOps`` (exact float64, no gradients; with integer tables it
 reproduces the contract bit for bit, which tests/test_model_functional.py checks against the Python
@@ -56,6 +62,12 @@ class NumpyOps:
     def basis_selection(self, logits):
         return np.eye(logits.shape[-1], dtype=np.float64)[logits.argmax(-1)]
 
+    def detach(self, x):
+        return x
+
+    def step(self, x):
+        return (np.asarray(x) > 0).astype(np.float64)
+
 
 def quant(ops, w, bits: int):
     """Signed integer quantization with unit step: round(clamp(w))."""
@@ -67,11 +79,20 @@ def dense_rank(tie_rank) -> np.ndarray:
     return np.argsort(np.argsort(np.asarray(tie_rank), kind="stable"), kind="stable")
 
 
-def relation_forward(ops, W: dict, H, spec: RelationSpec, tie_rank) -> dict:
+def protect_probability(degree, spec: RelationSpec):
+    """Probability that a source selected by ``degree`` destinations is protected in a training step:
+    linear from ``protect_min`` at degree 0 to ``protect_max`` at degree N - 1."""
+    return spec.protect_min + (spec.protect_max - spec.protect_min) * degree / float(spec.anchor.N - 1)
+
+
+def relation_forward(ops, W: dict, H, spec: RelationSpec, tie_rank, protect_noise=None) -> dict:
     """Integer-faithful relation path for lattices H (B, N, D). ``W`` holds the latent tables Wq, Wk, Wp,
     bias, gate, kappa, beta_logits, Bmat, Wg (arrays or tensors; integer-valued ones are returned
     unchanged by the quantizers). Returns the intermediates and ``dz`` (B, ncls), the graph correction
-    in the units of the base logits."""
+    in the units of the base logits.
+
+    protect_noise: None for the integer path, or uniform numbers in [0, 1) of shape (B, N): source j of
+    frame b is protected when its number is below ``protect_probability`` of its selection count."""
     a, s = spec.anchor, spec
     N = a.N
     H = ops.cast(H)
@@ -103,6 +124,16 @@ def relation_forward(ops, W: dict, H, spec: RelationSpec, tie_rank) -> dict:
     raw = ops.einsum("ijt,bjtr->bijr", beta, Bp)
     msg = ops.round(raw * scale[None, :, :, None] / float(1 << s.s_msg))
 
+    degree = protect = None
+    if protect_noise is not None:
+        degree = ops.detach(sel).sum(1)                              # (B, N): destinations selecting each source
+        protect = ops.step(protect_probability(degree, s) - ops.cast(protect_noise))          # 1 = protected
+        Bp_full = ops.einsum("trc,bjc->bjtr", Bm, p_pre)             # payload before rounding and saturation
+        raw_full = ops.einsum("ijt,bjtr->bijr", beta, Bp_full)
+        msg_full = raw_full * scale[None, :, :, None] / float(1 << s.s_msg)                  # no Q_msg rounding
+        pj = protect[:, None, :, None]
+        msg = pj * msg_full + (1.0 - pj) * msg
+
     m_pre = ops.einsum("bij,bijr->bir", sel, msg)
     cap = 1 << (a.SHADOW_BITS - 1)
     m = ops.clamp(m_pre, -cap, cap - 1)                             # Sat to the shadow word
@@ -110,8 +141,8 @@ def relation_forward(ops, W: dict, H, spec: RelationSpec, tie_rank) -> dict:
     act = ops.relu(pooled)
     dz_pre = ops.einsum("bm,cm->bc", act, quant(ops, T["Wg"], s.wg_bits)) / float(1 << s.s_out)
     dz = ops.clamp(ops.round(dz_pre), -(1 << 31), (1 << 31) - 1)
-    return dict(q=q, k=k, P=P, q_pre=q_pre, k_pre=k_pre, scores=scores, sel=sel, msg=msg, m_pre=m_pre, m=m,
-                pooled=pooled, dz_pre=dz_pre, dz=dz)
+    return dict(q=q, k=k, P=P, q_pre=q_pre, k_pre=k_pre, p_pre=p_pre, scores=scores, sel=sel, msg=msg, m_pre=m_pre, m=m,
+                pooled=pooled, dz_pre=dz_pre, dz=dz, degree=degree, protect=protect)
 
 
 def init_latents(rng: np.random.Generator, spec: RelationSpec, ncls: int) -> dict:
@@ -130,10 +161,20 @@ def init_latents(rng: np.random.Generator, spec: RelationSpec, ncls: int) -> dic
     )
 
 
-def export_qparams(W: dict, spec: RelationSpec, tie_rank, dest_group) -> dict:
+def export_qparams(W: dict, spec: RelationSpec, tie, classes) -> dict:
     """The integer tables of a trained relation path, for accord.export.qparams (the values
-    ``relation_forward`` used, taken through the same quantizers)."""
+    ``relation_forward`` used, taken through the same quantizers).
+
+    tie: the tie order, either (source keys, coordinate keys) or one strict key per token (which becomes the
+    source key, with the token index as coordinate). classes: the class tables, either a dict with
+    ``gamma``, ``pi`` and ``tau`` or the candidate groups alone (one packet class and one service class)."""
     ops, a, s = NumpyOps(), spec.anchor, spec
+    if isinstance(tie, tuple):
+        tie_source, tie_coord = (np.asarray(t) for t in tie)
+    else:
+        tie_source, tie_coord = np.asarray(tie), np.arange(a.N)
+    if not isinstance(classes, dict):
+        classes = dict(gamma=np.asarray(classes), pi=np.zeros(a.N), tau=np.zeros(a.N))
     T = {k: np.asarray(v, dtype=np.float64) for k, v in W.items()}
     i64 = lambda x: np.asarray(x).astype(np.int64)   # noqa: E731
     return dict(
@@ -142,7 +183,8 @@ def export_qparams(W: dict, spec: RelationSpec, tie_rank, dest_group) -> dict:
         gate=i64(np.round(np.clip(T["gate"], 0, (1 << (a.GATE_BITS - 1)) - 1))),
         kappa=i64(np.round(np.clip(T["kappa"], 0, s.kappa_max))),
         beta=i64(T["beta_logits"].argmax(-1)), Bmat=i64(quant(ops, T["Bmat"], a.BASIS_BITS)),
-        Wg=i64(quant(ops, T["Wg"], s.wg_bits)), tie_rank=i64(tie_rank), dest_group=i64(dest_group),
+        Wg=i64(quant(ops, T["Wg"], s.wg_bits)), tie_source=i64(tie_source), tie_coord=i64(tie_coord),
+        gamma=i64(classes["gamma"]), pi=i64(classes["pi"]), tau=i64(classes["tau"]),
         sq=np.int64(s.sq), sk=np.int64(s.sk), sp=np.int64(s.sp), s_msg=np.int64(s.s_msg),
         s_out=np.int64(s.s_out), sigma=np.int64(s.sigma),
     )

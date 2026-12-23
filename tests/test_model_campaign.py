@@ -41,11 +41,13 @@ SAFETY_MUTANTS = [
     ("gate skips the payload CRC", "src/accord_gate.cpp", "if (ev.row_crc[j] != static_cast<i32>(payload_crc(ev.P[j]))) return 3;", "", "attack", 4000),
     ("gate skips payload ownership", "src/accord_gate.cpp", "if (ev.row_id[j] != j) return 2;", "", "attack", 4000),
     ("gate skips the payload epoch", "src/accord_gate.cpp", "if (ev.row_epoch[j] != epoch) return 1;", "", "attack", 4000),
+    ("gate skips the payload frame ID", "src/accord_gate.cpp", "if (ev.row_frame[j] != frame) return 4;", "", "attack", 4000),
     ("GCT accepts any tag", "src/accord_gate.cpp", "&& checker_verify_token(g)", "", "attack", 4000),
     ("gate skips RangeOK", "src/accord_gate.cpp", "out.adm_ok && out.replay_ok && out.range_ok &&", "out.adm_ok && out.replay_ok &&", "honest", 2000),
     ("gate ignores a checker fault", "src/accord_gate.cpp", "&& out.deadline_ok && out.checker_ok", "&& out.deadline_ok", "attack", 4000),
 ]
-SAMPLE = {"checker skips closure", "gate skips the payload CRC", "GCT accepts any tag", "gate skips RangeOK"}
+SAMPLE = {"checker skips closure", "gate skips the payload CRC", "gate skips the payload frame ID", "GCT accepts any tag",
+          "gate skips RangeOK"}
 
 
 def sh(cmd, **kw):

@@ -37,7 +37,7 @@ def final_logits(c: Contract, ev: Evidence, zB) -> tuple[np.ndarray, np.ndarray,
 
 
 def lut_gains(c: Contract, H, zB, y) -> dict:
-    """Per (frame, destination): winner, rival, group and the change in correctness when only that
+    """Per (frame, destination): winner, rival, the three class codes and the change in correctness when only that
     destination is served at degree 1 or 2. An attribution heuristic that ignores interactions between
     destinations."""
     rows = []
@@ -52,9 +52,9 @@ def lut_gains(c: Contract, H, zB, y) -> dict:
                 M[i] = graph_int.dest_message(c, i, reference_members(c, ev, i, r), ev.P)
                 dz = graph_int.correction(c, M)
                 g.append(int(int(np.argmax(np.asarray(z) + dz)) == int(label)) - base_ok)
-            rows.append((a_cls, b_cls, int(c.dest_group[i]), g[0], g[1]))
+            rows.append((a_cls, b_cls, *c.classes(i), g[0], g[1]))
     a = np.array(rows, dtype=np.int64)
-    return dict(winner=a[:, 0], rival=a[:, 1], group=a[:, 2], gain1=a[:, 3], gain2=a[:, 4])
+    return dict(winner=a[:, 0], rival=a[:, 1], gamma=a[:, 2], pi=a[:, 3], tau=a[:, 4], gain1=a[:, 5], gain2=a[:, 6])
 
 
 def fit_exit_threshold(margins, correct, target_precision: float = 0.99) -> int:
@@ -95,11 +95,11 @@ def build_contract(qp, H, zB, y, *, a=None, target_precision: float = 0.99, out_
 
     # the LUT is fitted on frames that do not exit
     live = margins < c.theta_exit
-    ngroups = int(c.dest_group.max()) + 1
+    shape = tuple(int(np.asarray(t).max()) + 1 for t in (c.gamma, c.pi, c.tau))
     g = lut_gains(c, H[live], zB[live], y[live]) if live.any() else None
-    c.lut = (policy.fit_degree_lut(c.ncls, ngroups, g["winner"], g["rival"], g["group"], g["gain1"], g["gain2"],
-                                   min_gain1=min_gain, min_gain2=min_gain, prior=prior)
-             if g is not None else np.zeros((c.ncls, c.ncls, ngroups), dtype=np.int64))
+    c.lut = (policy.fit_degree_lut(c.ncls, shape, g["winner"], g["rival"], (g["gamma"], g["pi"], g["tau"]), g["gain1"],
+                                   g["gain2"], min_gain1=min_gain, min_gain2=min_gain, prior=prior)
+             if g is not None else np.zeros((c.ncls, c.ncls, *shape), dtype=np.int64))
 
     # output range from the corrections the fitted policy produces on the calibration frames
     c.out_range = (1 << 31) - 1

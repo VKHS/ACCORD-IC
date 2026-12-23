@@ -100,6 +100,12 @@ class RelationSpec:
     theta_train: float = 1024.0    # [choice] exit threshold used by the mode / calibration penalties
     exit_temperature: float = 256.0   # [choice] softness of the exit decision in those penalties
     dz_lim: float = 4096.0         # [choice] envelope limit of the graph correction in training
+    # Graph-aware quantization [paper Sec. 7, cited: degree-aware protective masking]. In a training step a
+    # source token is protected with a probability that grows linearly with the number of destinations
+    # selecting it, from protect_min (selected by none) to protect_max (selected by every other token); a
+    # protected source sends its payload and its messages at full precision in that step. [choice] both ends.
+    protect_min: float = 0.0
+    protect_max: float = 0.2
 
 
 @dataclass(frozen=True)

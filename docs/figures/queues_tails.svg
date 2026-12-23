@@ -81,7 +81,7 @@
 <text x="348.0" y="469.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">12 / 32</text>
 <rect x="378.0" y="382.0" width="146.0" height="100.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
 <text x="451.0" y="402.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Replay</text>
-<text x="451.0" y="420.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">epoch, owner,</text>
+<text x="451.0" y="420.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">epoch, IDs,</text>
 <text x="451.0" y="437.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">CRC-16</text>
 <rect x="390.0" y="458.0" width="76.5" height="12.0" rx="2" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.2"/>
 <rect x="390.0" y="458.0" width="38.3" height="12.0" rx="2" fill="#0B6155" stroke="#0B6155" stroke-width="1.2"/>

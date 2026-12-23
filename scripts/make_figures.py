@@ -826,7 +826,7 @@ def zero_event_bounds(out: pathlib.Path, name: str = "zero_event_bounds", ext: s
     ov.text(5.45, 1.30, "optimized campaign", fontsize=7.5, color=fs.INK2, va="center")
     ov.scatter([5.33], [1.08], s=fs.pt(8) ** 2, marker="o", c=fs.MUTED)
     ov.text(5.45, 1.08, "reference campaign", fontsize=7.5, color=fs.INK2, va="center")
-    ov.text(5.25, 0.70, f"recomputed bounds agree with the", fontsize=7, color=fs.MUTED, va="center")
+    ov.text(5.25, 0.70, "recomputed bounds agree with the", fontsize=7, color=fs.MUTED, va="center")
     ov.text(5.25, 0.53, f"paper's to {100 * worst:.2f}% (rounding)", fontsize=7, color=fs.MUTED, va="center")
     fs.save(fig, out / f"{name}{ext}")
     write_csv(csv_path(out, "zero_event_bounds.csv"), ["endpoint", "campaign", "n", "ucb_paper", "ucb_recomputed"], rows)
@@ -1120,8 +1120,17 @@ def attack_matrix(out: pathlib.Path, name: str = "attack_matrix", ext: str = ".p
         rows.append(a["name"].split(": ", 1)[-1])
         vals.append(row)
         counts.append((n, a["escaped"]))
-    groups = [("rewritten witness", 0, 14), ("forged grant", 14, 16), ("memory, after the check", 16, 20), ("frame", 20, 22)]
-    H = 7.1
+    # groups by the prefix of the fault's name, in the order of the campaign program
+    kinds = [a["name"].split(": ", 1)[0] if ": " in a["name"] else "frame" for a in A["attacks"]]
+    titles = {"witness": "rewritten witness", "gate": "forged grant", "memory": "payload rows, after the check", "frame": "frame"}
+    groups = []
+    for r, kind in enumerate(kinds):
+        if groups and groups[-1][0] == titles[kind]:
+            groups[-1] = (titles[kind], groups[-1][1], r + 1)
+        else:
+            groups.append((titles[kind], r, r + 1))
+    assert groups[-1][2] == len(rows) and len(groups) == 4, groups
+    H = 7.1 + 0.165 * (len(rows) - 22)
     fig = plt.figure(figsize=(W7, H))
     ov = fs.overlay(fig)
     total = sum(n for n, _ in counts)

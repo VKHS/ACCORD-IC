@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Run the seeded C++ campaigns (hls/tb/campaign.cpp) and record them in ledger/model_campaign.json.
 
-The campaign program runs the kernels of the three IPs (sidecar, checker, gate) on synthetic frames and
-counts identity, visibility and admission events; every one is expected to be zero. A frame depends only on
+The campaign program runs the kernels (certification, checker, gate) on synthetic frames and counts identity,
+visibility, admission and liveness events; every one is expected to be zero. A frame depends only on
 (seed, frame index), so a campaign split into shards gives the same totals as one process.
 
     python scripts/run_campaign.py              smoke campaigns (seconds); prints the totals

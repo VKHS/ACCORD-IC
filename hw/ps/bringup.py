@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""Hardware-in-the-loop equivalence check on the board (PYNQ).
+"""Hardware-in-the-loop equivalence check on the board (PYNQ), relation-path overlay.
 
-Loads the bitstream, drives recorded frames through the three IPs with ``accord.pynq_engine.PynqEngine``,
-drives the same frames through the reference model (``accord.driver.SoftEngine``) and compares, frame by
-frame, the visible logits, the requested and committed degrees, the committed sets and the checker's
-verdict reasons. Any difference is reported; the exit status is 1 if there is one.
+Loads the bitstream built by hw/pl/accord_overlay.tcl, starts the two IPs, streams recorded frames (base
+logits and lattices) through the PL with ``accord.driver.AccordDriver`` and through the software model of the
+PL (``accord.pl.PL``), and compares frame by frame the output packets (visible logits and flags) and, at the
+end, every counter of both IPs. Any difference is reported; the exit status is 1 if there is one.
 
-The frames file is the ``calib.npz`` format of ``python -m accord.train.cli export`` (H, zB, y), written
-for the split to be checked. The evidence is computed here by the software trunk (accord.evidence.trunk), a
-stand-in for the PL trunk block. The register maps are those parsed from the headers Vitis HLS generated
-for the three IPs (``python -m accord.regmap xaccord_<ip>_hw.h``).
+The model has no clock. A frame that the board retires at its deadline (DeadlineOK false) is a legitimate
+outcome the model cannot predict: it must carry its base logits, it is counted separately, and the model is
+told about it so that its queues and counters stay in step with the board's.
+
+The frames file holds ``H`` (frames, N, D) and ``zB`` (frames, classes), the ``calib.npz`` format of
+``python -m accord.train.cli export``. The register maps are parsed from the headers Vitis HLS generates
+(``python -m accord.regmap xaccord_producer_hw.h > regmaps/producer.json``, likewise for the checker).
 
     python hw/ps/bringup.py --bit accord.bit --contract contract.json --regmaps regmaps/ \
         --frames calib.npz --n 1000 --out bringup.json
-
-Not run in the environment this file was written in (no board, no PYNQ).
 """
 from __future__ import annotations
 
@@ -25,65 +26,95 @@ from pathlib import Path
 
 import numpy as np
 
+from accord import stream as st
 from accord.contract import Contract
-from accord.driver import SoftEngine, run_frame
-from accord.evidence import trunk
-from accord.pynq_engine import PynqEngine
+from accord.driver import from_overlay
+from accord.pl import PL
 
 
-def compare(a, b) -> list[str]:
+def compare(board: list[dict], model: list[dict]) -> list[str]:
+    """Differences between the output packets of the board and of the model, as readable lines."""
     diffs = []
-    if not np.array_equal(a.z, b.z):
-        diffs.append("z")
-    if not np.array_equal(a.R, b.R):
-        diffs.append("R")
-    if a.exit != b.exit or a.c_commit != b.c_commit:
-        diffs.append("exit/c_commit")
-    if not a.exit:
-        if not np.array_equal(a.Rhat, b.Rhat):
-            diffs.append("Rhat")
-        if a.committed != b.committed:
-            diffs.append("committed")
-        if a.verdicts != b.verdicts:
-            diffs.append("verdicts")
+    for f, (b, m) in enumerate(zip(board, model)):
+        if (b["frame"], b["epoch"]) != (m["frame"], m["epoch"]):
+            diffs.append(f"frame {f}: frame ID or epoch differ")
+        if not np.array_equal(b["z"], m["z"]):
+            diffs.append(f"frame {f}: visible logits differ")
+        if b["flags"] != m["flags"]:
+            names = [n for n in st.FLAG_NAMES if b[n] != m[n]]
+            diffs.append(f"frame {f}: flags differ ({', '.join(names)})")
+    if len(board) != len(model):
+        diffs.append(f"{len(board)} output packets from the board, {len(model)} from the model")
     return diffs
+
+
+def compare_counters(board: dict, model: dict) -> list[str]:
+    diffs = []
+    for ip in ("producer", "checker"):
+        for k, v in model[ip].items():
+            if board[ip][k] != v:
+                diffs.append(f"{ip} counter {k}: board {board[ip][k]}, model {v}")
+    return diffs
+
+
+def model_counters(pl: PL) -> dict:
+    a, pc, cc = pl.c.a, pl.producer.counters, pl.checker.counters
+    prod = {k: pc[i] for k, i in st.PC.items() if k != "stop0"}
+    prod["stop_depth"] = pc[st.PC["stop0"]:st.PC["stop0"] + a.DB + 1]
+    chk = {k: cc[i] for k, i in st.CC.items() if k != "reason0"}
+    chk["reasons"] = dict(zip(st.REASONS, cc[st.CC["reason0"]:]))
+    return dict(producer=prod, checker=chk)
+
+
+def replay(pl: PL, got: list[dict], zB, H) -> list[dict]:
+    """The model's output packets for the frames of one burst. The producer runs through the whole burst first,
+    as it may on the board; a frame the board retired at its deadline is served with the deadline expired."""
+    a = pl.c.a
+    for r, z, h in zip(got, zB, H):
+        pl.produce(st.pack_frame(a, r["frame"], r["epoch"], z, h))
+    out = []
+    for r, z in zip(got, zB):
+        late = not r["exit"] and not r["deadline_ok"]
+        words = pl.checker.frame(st.pack_base(a, r["frame"], r["epoch"], z), pl.evidence, pl.witness, deadline_expired=late)
+        out.append(st.unpack_out(a, words))
+    return out
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--bit", required=True)
     ap.add_argument("--contract", required=True)
-    ap.add_argument("--regmaps", required=True, help="directory with sidecar.json, checker.json, gate.json")
+    ap.add_argument("--regmaps", required=True, help="directory with producer.json and checker.json")
     ap.add_argument("--frames", required=True)
-    ap.add_argument("--n", type=int, default=None)
+    ap.add_argument("--n", type=int, default=1000)
+    ap.add_argument("--batch", type=int, default=64)
+    ap.add_argument("--scheduler", default="gap", choices=["gap", "level"])
+    ap.add_argument("--slack", type=int, default=-1)
     ap.add_argument("--out", default=None)
     a = ap.parse_args(argv)
 
     from pynq import Overlay
     c = Contract.from_json(Path(a.contract).read_text())
-    regmaps = {k: json.loads((Path(a.regmaps) / f"{k}.json").read_text()) for k in ("sidecar", "checker", "gate")}
-    board = PynqEngine(Overlay(a.bit), c, regmaps)
+    regmaps = {k: json.loads((Path(a.regmaps) / f"{k}.json").read_text()) for k in ("producer", "checker")}
+    drv = from_overlay(c, Overlay(a.bit), regmaps)
+    drv.start(scheduler=a.scheduler, slack=a.slack)
     with np.load(a.frames) as f:
-        H, zB, y = f["H"], f["zB"], f["y"]
-    n = len(y) if a.n is None else min(a.n, len(y))
+        H, zB = f["H"][:a.n], f["zB"][:a.n]
 
-    report = dict(frames=n, mismatches=[], commits=0, exits=0, refusals=0, correct=0)
-    for i in range(n):
-        ev = trunk(c, H[i], frame=i + 1, epoch=(i % 7) + 1)
-        got = run_frame(board, c, zB[i], ev)
-        ref = run_frame(SoftEngine(c), c, zB[i], ev)
-        d = compare(got, ref)
-        if d:
-            report["mismatches"].append(dict(frame=i, differs=d))
-        report["commits"] += int(got.c_commit)
-        report["exits"] += int(got.exit)
-        report["refusals"] += sum(v == "refused" for v in got.verdicts.values())
-        report["correct"] += int(int(np.argmax(got.z)) == int(y[i]))
-    text = json.dumps(report, indent=1)
+    pl = PL(c, a.scheduler, a.slack)
+    board, model = [], []
+    for lo in range(0, len(zB), a.batch):
+        got = drv.infer(zB[lo:lo + a.batch], H[lo:lo + a.batch])
+        board += got
+        model += replay(pl, got, zB[lo:lo + a.batch], H[lo:lo + a.batch])
+    diffs = compare(board, model) + compare_counters(drv.counters(), model_counters(pl))
+    report = dict(frames=len(board), differences=len(diffs), first=diffs[:20], contract=c.digest(),
+                  commits=sum(r["commit"] for r in board), exits=sum(r["exit"] for r in board),
+                  retired_at_deadline=sum(not r["exit"] and not r["deadline_ok"] for r in board))
+    print(json.dumps(report, indent=1))
     if a.out:
-        Path(a.out).write_text(text + "\n")
-    print(text)
-    return 1 if report["mismatches"] else 0
+        Path(a.out).write_text(json.dumps(report, indent=1))
+    return 1 if diffs else 0
 
 
 if __name__ == "__main__":

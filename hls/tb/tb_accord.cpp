@@ -63,7 +63,7 @@ struct Reader {
 
 // ---- declarative hostile-sidecar operations (same codes as scripts/make_golden.py) ----
 enum { W_MEMBERS = 1, W_QMASK, W_CMASK, W_FRAME, W_EPOCH, W_DEST, W_RREQ, W_RCLAIM, W_TIE, W_RESCUE, W_DIGEST };
-enum { E_ROW_EPOCH = 1, E_ROW_ID, E_ROW_CRC, E_PAYLOAD };
+enum { E_ROW_EPOCH = 1, E_ROW_ID, E_ROW_CRC, E_PAYLOAD, E_ROW_FRAME };
 
 struct WitOp { int code; std::vector<long long> args; };
 struct WitSpec { int dest; bool reseal; std::vector<WitOp> ops; };
@@ -113,6 +113,7 @@ void evidence_hook(void* ctx, Evidence& ev) {
             case E_ROW_ID: ev.row_id[o.j] = static_cast<i32>(o.v); break;
             case E_ROW_CRC: ev.row_crc[o.j] = static_cast<i32>(o.v); break;
             case E_PAYLOAD: ev.P[o.j][o.c] = static_cast<i32>(o.v); break;
+            case E_ROW_FRAME: ev.row_frame[o.j] = static_cast<i32>(o.v); break;
             default: std::fprintf(stderr, "unknown evidence op %d\n", o.code); std::exit(2);
         }
     }
@@ -133,11 +134,14 @@ void read_evidence(Reader& r, Evidence& ev, i64 frame, i64 epoch) {
     for (int i = 0; i < N; ++i) ev.row_epoch[i] = static_cast<i32>(r.num());
     for (int i = 0; i < N; ++i) ev.row_id[i] = static_cast<i32>(r.num());
     for (int i = 0; i < N; ++i) ev.row_crc[i] = static_cast<i32>(r.num());
+    for (int i = 0; i < N; ++i) ev.row_frame[i] = static_cast<i32>(r.num());
     ev.frame = frame;
     ev.epoch = epoch;
 }
 
-int golden(const char* path, Tally& t) {
+void streams_case(const FrameIn& in, const lat_t (*H)[D], const CaseHooks& hk, const FrameOut& ref, Tally& t, const char* ctx);
+
+int golden(const char* path, Tally& t, Tally& top) {
     Reader r(path);
     if (!r.good()) { std::fprintf(stderr, "cannot open %s\n", path); return 2; }
     r.expect("ACCORD_GOLDEN");
@@ -150,7 +154,7 @@ int golden(const char* path, Tally& t) {
     }
     r.expect("NCASES");
     const long ncases = static_cast<long>(r.num());
-    long trunk_cases = 0, witnesses = 0;
+    long trunk_cases = 0, witnesses = 0, stream_cases = 0;
 
     for (long idx = 0; idx < ncases; ++idx) {
         r.expect("CASE");
@@ -168,7 +172,7 @@ int golden(const char* path, Tally& t) {
         in.extra_cycles = r.num();
         for (int c = 0; c < NCLS; ++c) in.zB[c] = r.num();
         const bool has_h = r.num() != 0;
-        static i32 H[N][D];
+        static lat_t H[N][D];
         if (has_h) for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) H[i][d] = static_cast<i32>(r.num());
         Evidence given{};
         read_evidence(r, given, in.frame, in.epoch);
@@ -214,7 +218,7 @@ int golden(const char* path, Tally& t) {
                 for (int c = 0; c < DS; ++c) same = same && mine.q[i][c] == given.q[i][c] && mine.k[i][c] == given.k[i][c];
                 for (int c = 0; c < DC; ++c) same = same && mine.P[i][c] == given.P[i][c];
                 same = same && mine.row_crc[i] == given.row_crc[i] && mine.row_id[i] == given.row_id[i]
-                       && mine.row_epoch[i] == given.row_epoch[i];
+                       && mine.row_epoch[i] == given.row_epoch[i] && mine.row_frame[i] == given.row_frame[i];
             }
             t.ok(same, "trunk evidence", 0, 1, ctx);
             in.ev = mine;
@@ -263,7 +267,11 @@ int golden(const char* path, Tally& t) {
             t.ok(s.digest == dg, "witness digest", s.digest, dg, ctx);
             if (rc != 0 || dg != 0) ++witnesses;
         }
+        // the same case through the two IP top levels; a forged grant has no port to arrive on, so the
+        // cases that inject one are served at kernel level only
+        if (hk.forged.empty()) { streams_case(in, has_h ? H : nullptr, hk, out, top, ctx); ++stream_cases; }
     }
+    std::printf("streams: %ld of the cases replayed through the two IP top levels\n", stream_cases);
     std::printf("golden: %ld cases (%ld trunk), %ld witnesses compared, contract %s\n", ncases, trunk_cases,
                 witnesses, CONTRACT_DIGEST);
     return 0;
@@ -282,6 +290,7 @@ void random_evidence(Lcg& g, i64 frame, i64 epoch, Evidence& ev) {
         for (int c = 0; c < DS; ++c) { ev.q[i][c] = static_cast<i32>(g.range(-160, 160)); ev.k[i][c] = static_cast<i32>(g.range(-160, 160)); }
         for (int c = 0; c < DC; ++c) ev.P[i][c] = static_cast<i32>(g.range(-60, 60));
         ev.row_epoch[i] = static_cast<i32>(epoch);
+        ev.row_frame[i] = static_cast<i32>(frame);
         ev.row_id[i] = i;
         ev.row_crc[i] = static_cast<i32>(payload_crc(ev.P[i]));
     }
@@ -312,7 +321,7 @@ Minted mint(const Evidence& ev, const i64 zB[NCLS], int scheduler, i64 slack, Ch
     budget.init(zB);
     for (int i = 0; i < N; ++i) {
         if (m.R[i] == 0) continue;
-        i32 K[NCAND][DS]; i64 bias[NCAND]; i32 tie[NCAND];
+        word_t K[NCAND][DS]; i64 bias[NCAND]; i32 tie[NCAND];
         int slot = 0;
         for (int j = 0; j < N; ++j) {
             if (j == i) continue;
@@ -459,66 +468,373 @@ void attacks(Tally& t) {
     std::printf("attacks: %d live frames, %d rescue-mismatch frames\n", frames, rescue_attack);
 }
 
-// ------------------------------------------------------- part 3: the three IP top levels
-// The synthesisable tops (separate translation units) must reproduce run_frame exactly.
+// ------------------------------------------------------- part 3: the two IP top levels
+// The synthesisable tops (accord_producer, accord_checker) run stream to stream. streams_case replays one
+// golden case through them and requires the visible result of run_frame; tops() adds what a vector cannot
+// express: packets of other frames, a producer that stops, a reused frame ID, a flood of records, a payload
+// row of another frame, an evidence packet cut short, and the TLAST of an output burst.
+struct Rig {
+    axis_stream frame, base, evidence, witness, out;
+    u32 pc[PC_COUNT], cc[CC_COUNT];
+    Rig() { for (u32& w : pc) w = 0; for (u32& w : cc) w = 0; }
+};
+
+// The evidence packet of a frame: score words of `ev`, payload rows of `rows` (the same evidence unless a case
+// changes the rows the replay stage will read).
+void evidence_to_stream(const Evidence& ev, const Evidence& rows, axis_stream& s) {
+    static u32 words[EVID_WORDS];
+    pack_evidence(ev, words);
+    for (int j = 0; j < N; ++j) pack_payload_row(rows, j, words + EVID_ROWS_AT + j * PROW_WORDS);
+    for (int n = 0; n < EVID_WORDS; ++n) s.write(axis_make(words[n], n == EVID_WORDS - 1));
+}
+
+struct Visible {
+    int id, epoch;
+    u32 flags;
+    i64 z[NCLS];
+    int tlast;          // words of the packet that carried TLAST
+    bool last_word;     // ... and whether its last word did
+};
+
+Visible read_visible(axis_stream& s) {
+    Visible v{};
+    axis_t x = s.read();
+    v.id = head_id(axis_word(x));
+    v.epoch = head_epoch(axis_word(x));
+    v.tlast += axis_last(x) ? 1 : 0;
+    x = s.read();
+    v.flags = axis_word(x);
+    v.tlast += axis_last(x) ? 1 : 0;
+    for (int c = 0; c < NCLS; ++c) {
+        x = s.read();
+        v.z[c] = static_cast<i32>(axis_word(x));
+        v.tlast += axis_last(x) ? 1 : 0;
+        v.last_word = axis_last(x);
+    }
+    return v;
+}
+
+// late: the frame's deadline had passed. The checker IP then retires z_B without evaluating the other
+// obligations, while the reference evaluates all of them, so only DeadlineOK is compared.
+void compare_visible(const Visible& v, const FrameIn& in, const FrameOut& ref, Tally& t, const char* ctx, bool late = false) {
+    bool same = v.id == static_cast<int>(in.frame) && v.epoch == static_cast<int>(in.epoch);
+    for (int c = 0; c < NCLS; ++c) same = same && v.z[c] == ref.z[c];
+    t.ok(same, "stream: visible logits", 0, 1, ctx);
+    t.ok(((v.flags & OF_COMMIT) != 0) == (ref.c_commit != 0), "stream: c_commit", v.flags, ref.c_commit, ctx);
+    t.ok(((v.flags & OF_EXIT) != 0) == ref.exit, "stream: exit", v.flags, ref.exit, ctx);
+    if (late && !ref.exit) {
+        t.ok((v.flags & OF_DEADLINE) == 0 && !ref.deadline_ok, "stream: DeadlineOK false past the deadline", v.flags, 0, ctx);
+    } else if (!ref.exit) {
+        const bool got[5] = {(v.flags & OF_ADM) != 0, (v.flags & OF_REPLAY) != 0, (v.flags & OF_RANGE) != 0,
+                             (v.flags & OF_DEADLINE) != 0, (v.flags & OF_CHECKER) != 0};
+        const bool want[5] = {ref.adm_ok, ref.replay_ok, ref.range_ok, ref.deadline_ok, ref.checker_ok};
+        for (int f = 0; f < 5; ++f) t.ok(got[f] == want[f], "stream: obligation flag", got[f], want[f], ctx);
+    }
+}
+
+// One golden case through the two IPs. H is the lattice of a trunk case, or null when the evidence is given
+// (then the testbench plays the trunk and the producer's certification stage does the rest).
+void streams_case(const FrameIn& in, const lat_t (*H)[D], const CaseHooks& hk, const FrameOut& ref, Tally& t, const char* ctx) {
+    static Rig rig;
+    static Evidence changed;
+    if (H != nullptr) {
+        write_frame(rig.frame, in.frame, in.epoch, in.zB, H);
+        accord_producer(rig.frame, rig.evidence, rig.witness, in.scheduler, in.slack, rig.pc);
+    } else if (!ref.exit) {
+        // payload rows changed after the check: the rows the replay stage will read
+        changed = in.ev;
+        if (!hk.ev.empty()) evidence_hook(const_cast<CaseHooks*>(&hk), changed);
+        evidence_to_stream(in.ev, changed, rig.evidence);
+        producer_certify(in.frame, in.epoch, in.zB, in.ev, in.scheduler, in.slack, rig.witness, rig.pc);
+    }
+    // a hostile producer: the case's witness rewrites, applied to the records on their way to the checker
+    if (!hk.wit.empty()) {
+        axis_stream through;
+        while (!rig.witness.empty()) {
+            u32 words[WIT_WORDS];
+            for (int n = 0; n < WIT_WORDS; ++n) words[n] = axis_word(rig.witness.read());
+            if (head_kind(words[0]) == WK_WITNESS) {
+                Witness w{};
+                unpack_witness(words, w);
+                const int dest = w.dest;
+                for (const WitSpec& s : hk.wit) if (s.dest == dest) apply_witness(s, w);
+                // a rewrite that moves the record to another frame or epoch is one the checker IP drops at its
+                // port; the kernel-level reference rejects it with the reasons frame or epoch. Same visible result.
+                pack_witness(w, words);
+            }
+            write_record(through, words);
+        }
+        while (!through.empty()) rig.witness.write(through.read());
+    }
+    write_base(rig.base, in.frame, in.epoch, in.zB);
+    bool expired = ref.cycles > T_MAX;                     // what the deadline timer of the block design reports
+    accord_checker(rig.base, rig.evidence, rig.witness, rig.out, &expired, in.checker_fault, 1, rig.cc);
+    const Visible v = read_visible(rig.out);
+    compare_visible(v, in, ref, t, ctx, expired);
+    t.ok((v.flags & OF_ID) != 0, "stream: frame ID accepted", v.flags, OF_ID, ctx);
+    t.ok(v.tlast == 1 && v.last_word, "stream: TLAST on the last word of the output packet", v.tlast, 1, ctx);
+    t.ok(rig.out.empty() && rig.base.empty() && rig.frame.empty(), "stream: one packet per frame", 0, 0, ctx);
+    // an expired frame leaves the producer's packets behind; a later frame drops them by their ID
+    if (!expired) t.ok(rig.evidence.empty() && rig.witness.empty(), "stream: producer packets consumed", 0, 0, ctx);
+}
+
 void tops(Tally& t) {
     Lcg g(777);
-    int frames = 0;
-    for (int trial = 0; trial < 60 && frames < 12; ++trial) {
-        static Evidence ev;
-        const i64 frame = 9000 + trial, epoch = 11;
-        random_evidence(g, frame, epoch, ev);
-        i64 zB[NCLS];
-        logits_with_lead(g, static_cast<int>(g.range(0, NCLS - 1)), g.range(500, 400000), zB);
-        if (exit_test(zB)) continue;
-        ++frames;
-        const int scheduler = static_cast<int>(g.range(0, 1));
-        const i64 slack = (trial % 3 == 0) ? 6 : -1;
-
-        FrameIn in{};
-        in.frame = frame; in.epoch = epoch; in.scheduler = scheduler; in.slack = slack;
-        for (int c = 0; c < NCLS; ++c) in.zB[c] = zB[c];
-        in.ev = ev;
-        FrameOut ref{};
-        run_frame(in, Hooks{}, ref);
-
-        accord_checker_top(CK_BEGIN, frame, epoch, zB, false, &ev, nullptr, nullptr);
-        accord_gate_top(GT_BEGIN, frame, epoch, nullptr, zB, &ev, 0, false, nullptr, nullptr);
-        RescueBudget budget;
-        budget.init(zB);
-        i64 cycles = 0;
-        int R[N];
-        requests(zB, R);
-        for (int i = 0; i < N; ++i) {
-            if (R[i] == 0) continue;
-            Witness w;
-            SidecarStats st{};
-            accord_sidecar_top(&ev, i, R[i], slack, scheduler, R[i] == 2 && budget.would_admit(i), &w, &st);
-            if (w.rescue) budget.admit(i);
-            t.ok(w.digest == ref.sidecar[i].digest && w.r_claim == ref.sidecar[i].r_claim, "top: sidecar witness", w.digest, ref.sidecar[i].digest, "tops");
-            t.ok(st.W == ref.W[i] && st.WQ == ref.WQ[i] && st.tq == ref.stop[i], "top: sidecar plane counts", st.W, ref.W[i], "tops");
-            cycles += static_cast<i64>(COST_PLANE) * (st.W + st.WQ);
-            Verdict v{};
-            accord_checker_top(CK_CHECK, frame, epoch, zB, false, &ev, &w, &v);
-            cycles += COST_CHECKER;
-            t.ok(v.reason == ref.verdict[i], "top: checker verdict", v.reason, ref.verdict[i], "tops");
-            if (v.has_grant) {
-                bool allocated = false;
-                accord_gate_top(GT_ALLOCATE, frame, epoch, &v.grant, zB, &ev, 0, false, &allocated, nullptr);
-                t.ok(allocated, "top: gate accepts the checker's grant", 0, 1, "tops");
-                cycles += static_cast<i64>(COST_REPLAY) * v.grant.nmem;
-            }
+    Rig rig;
+    bool no = false, yes = true;
+    int frames = 0, next_id = 100;
+    static FrameIn in;
+    static FrameOut ref;
+    static lat_t H[N][D];
+    auto fresh = [&](i64 lead_lo, i64 lead_hi) {            // a new non-exiting frame through the producer IP
+        for (;;) {
+            in = FrameIn{};
+            in.frame = next_id++; in.epoch = 11 + (next_id % 5); in.scheduler = static_cast<int>(g.range(0, 1)); in.slack = -1;
+            logits_with_lead(g, static_cast<int>(g.range(0, NCLS - 1)), g.range(lead_lo, lead_hi), in.zB);
+            if (exit_test(in.zB)) continue;
+            for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) H[i][d] = static_cast<i32>(g.range(-60, 60));
+            trunk(H, in.frame, in.epoch, in.ev);
+            run_frame(in, Hooks{}, ref);
+            write_frame(rig.frame, in.frame, in.epoch, in.zB, H);
+            accord_producer(rig.frame, rig.evidence, rig.witness, in.scheduler, in.slack, rig.pc);
+            return;
         }
-        cycles += COST_COMMIT;
-        Outcome o{};
-        accord_gate_top(GT_COMMIT, frame, epoch, nullptr, zB, &ev, cycles, false, nullptr, &o);
-        bool same = o.c_commit == ref.c_commit && cycles == ref.cycles;
-        for (int c = 0; c < NCLS; ++c) same = same && o.z[c] == ref.z[c] && o.dz[c] == ref.dz[c];
-        for (int i = 0; i < N; ++i) same = same && o.Rhat[i] == ref.Rhat[i];
-        t.ok(same, "top: commit equals run_frame", 0, 1, "tops");
+    };
+    auto committing = [&]() { do fresh(500, 400000); while (!ref.c_commit); };   // ... one the reference commits
+    auto serve = [&](bool* expired, bool fault, u32 burst = 1) {
+        write_base(rig.base, in.frame, in.epoch, in.zB);
+        accord_checker(rig.base, rig.evidence, rig.witness, rig.out, expired, fault, burst, rig.cc);
+        return read_visible(rig.out);
+    };
+    auto is_base = [&](const Visible& v) {
+        bool base = (v.flags & OF_COMMIT) == 0;
+        for (int c = 0; c < NCLS; ++c) base = base && v.z[c] == in.zB[c];
+        return base;
+    };
+    auto drain = [&]() { while (!rig.evidence.empty()) rig.evidence.read(); while (!rig.witness.empty()) rig.witness.read(); };
+    auto evidence_words = [&](u32 words[EVID_WORDS]) { for (int n = 0; n < EVID_WORDS; ++n) words[n] = axis_word(rig.evidence.read()); };
+    auto put_evidence = [&](const u32 words[EVID_WORDS]) { for (int n = 0; n < EVID_WORDS; ++n) rig.evidence.write(axis_make(words[n], n == EVID_WORDS - 1)); };
+    static u32 words[EVID_WORDS];
+
+    // producer and checker end to end on random lattices: the visible result of run_frame
+    fresh(500, 400000);
+    compare_visible(serve(&no, false), in, ref, t, "tops: end to end");
+    const u32 f0 = rig.cc[CC_FRAMES], p0 = rig.pc[PC_FRAMES], d0 = rig.cc[CC_DROPPED];
+    const u32 reached0 = rig.cc[CC_COMMIT] + rig.cc[CC_FAIL_RANGE];
+    for (int n = 0; n < 24; ++n) {
+        fresh(500, 400000);
+        const Visible v = serve(&no, false);
+        compare_visible(v, in, ref, t, "tops: end to end");
+        ++frames;
     }
-    t.ok(frames >= 8, "top-level frames generated", frames, 8, "tops");
-    std::printf("tops: %d frames through the three IP top levels\n", frames);
+    t.ok(rig.cc[CC_FRAMES] == f0 + 24 && rig.pc[PC_FRAMES] == p0 + 24 && rig.cc[CC_DROPPED] == d0, "tops: counters after 24 frames",
+         rig.cc[CC_FRAMES] - f0, 24, "tops");
+    t.ok(rig.cc[CC_COMMIT] + rig.cc[CC_FAIL_RANGE] > reached0, "tops: frames reached Commit", rig.cc[CC_COMMIT], 1, "tops");
+
+    // packets of another frame, and of this frame ID in another epoch, in front of the real ones are dropped
+    {
+        fresh(500, 400000);
+        axis_stream ev2, wit2;
+        Evidence stale = in.ev;
+        stale.frame = (in.frame + 7) & ID_MASK;
+        evidence_to_stream(stale, stale, ev2);
+        stale.frame = in.frame; stale.epoch = in.epoch + 1;                    // the same ID, one epoch on
+        evidence_to_stream(stale, stale, ev2);
+        write_end_record(wit2, (in.frame + 7) & ID_MASK, in.epoch);
+        write_end_record(wit2, in.frame, in.epoch + 1);
+        while (!rig.evidence.empty()) ev2.write(rig.evidence.read());
+        while (!rig.witness.empty()) wit2.write(rig.witness.read());
+        while (!ev2.empty()) rig.evidence.write(ev2.read());
+        while (!wit2.empty()) rig.witness.write(wit2.read());
+        const u32 dropped = rig.cc[CC_DROPPED];
+        const Visible v = serve(&no, false);
+        compare_visible(v, in, ref, t, "tops: stale packets");
+        t.ok(rig.cc[CC_DROPPED] == dropped + 4, "tops: four stale packets dropped", rig.cc[CC_DROPPED], dropped + 4, "tops");
+    }
+    // a malformed record (cut short) is dropped; the frame is still served from the complete records
+    {
+        fresh(500, 400000);
+        axis_stream wit2;
+        wit2.write(axis_make(head_word(in.frame, in.epoch, WK_WITNESS), false));
+        wit2.write(axis_make(0x12345u, true));
+        while (!rig.witness.empty()) wit2.write(rig.witness.read());
+        while (!wit2.empty()) rig.witness.write(wit2.read());
+        const u32 dropped = rig.cc[CC_DROPPED];
+        const Visible v = serve(&no, false);
+        compare_visible(v, in, ref, t, "tops: malformed record");
+        t.ok(rig.cc[CC_DROPPED] == dropped + 1, "tops: malformed record dropped", rig.cc[CC_DROPPED], dropped + 1, "tops");
+    }
+    // a producer that never ends the frame: the base logits retire with DeadlineOK false
+    {
+        fresh(500, 400000);
+        axis_stream wit2;
+        int kept = 0;
+        while (!rig.witness.empty()) {                         // drop the end record
+            u32 rec[WIT_WORDS];
+            for (int n = 0; n < WIT_WORDS; ++n) rec[n] = axis_word(rig.witness.read());
+            if (head_kind(rec[0]) == WK_WITNESS) { write_record(wit2, rec); ++kept; }
+        }
+        while (!wit2.empty()) rig.witness.write(wit2.read());
+        const Visible v = serve(&no, false);
+        t.ok(is_base(v) && (v.flags & OF_DEADLINE) == 0 && kept > 0, "tops: a stalled producer retires the base logits", v.flags, 0, "tops");
+    }
+    // no evidence at all: the records wait for it in vain; the next frame drops what is left; an expired deadline
+    {
+        fresh(500, 400000);
+        while (!rig.evidence.empty()) rig.evidence.read();
+        const std::size_t records = rig.witness.size() / WIT_WORDS;
+        const Visible v = serve(&no, false);
+        t.ok(is_base(v) && (v.flags & OF_DEADLINE) == 0, "tops: no evidence retires the base logits", v.flags, 0, "tops");
+        t.ok(rig.witness.size() == (records - 1) * WIT_WORDS,
+             "tops: one record held back for its evidence, the rest untouched", static_cast<long long>(rig.witness.size()), 0, "tops");
+        const u32 dropped = rig.cc[CC_DROPPED];
+        fresh(500, 400000);                                    // the next frame drops what the last one left behind
+        const Visible v2 = serve(&no, false);
+        compare_visible(v2, in, ref, t, "tops: frame after a stalled one");
+        t.ok(rig.cc[CC_DROPPED] == dropped + records, "tops: leftovers of the stalled frame dropped", rig.cc[CC_DROPPED],
+             dropped + records, "tops");
+        committing();
+        const u32 grants = rig.cc[CC_GRANTS];
+        const std::size_t waiting = rig.evidence.size() + rig.witness.size();
+        const Visible v3 = serve(&yes, false);
+        t.ok(is_base(v3) && (v3.flags & OF_DEADLINE) == 0, "tops: an expired deadline retires the base logits", v3.flags, 0, "tops");
+        t.ok(rig.cc[CC_GRANTS] == grants && rig.evidence.size() + rig.witness.size() == waiting,
+             "tops: past the deadline nothing more is taken or checked", rig.cc[CC_GRANTS], grants, "tops");
+        fresh(500, 400000);                                    // what the expired frame left is dropped by the next one
+        compare_visible(serve(&no, false), in, ref, t, "tops: frame after an expired one");
+        t.ok(rig.evidence.empty() && rig.witness.empty(), "tops: queues empty again", 0, 0, "tops");
+    }
+    // an evidence packet cut short (the producer stopped inside it): this frame and the next lose their correction,
+    // the one after is served again
+    {
+        committing();
+        evidence_words(words);
+        for (int n = 0; n < 100; ++n) rig.evidence.write(axis_make(words[n], false));     // no TLAST: the packet never ends
+        const Visible v = serve(&no, false);
+        t.ok(is_base(v) && (v.flags & OF_DEADLINE) == 0, "tops: a packet cut short retires the base logits", v.flags, 0, "tops");
+        committing();                                          // its evidence runs into the leftover and is dropped with it
+        const u32 dropped = rig.cc[CC_DROPPED];
+        const Visible v2 = serve(&no, false);
+        t.ok(is_base(v2) && rig.cc[CC_DROPPED] > dropped, "tops: the packet behind a cut one is dropped with it", v2.flags, 0, "tops");
+        committing();
+        compare_visible(serve(&no, false), in, ref, t, "tops: served again after a cut packet");
+        t.ok(rig.evidence.empty() && rig.witness.empty(), "tops: queues empty after recovery", 0, 0, "tops");
+    }
+    // a raised fault input retires the base logits
+    {
+        fresh(500, 400000);
+        const Visible v = serve(&no, true);
+        t.ok(is_base(v) && (v.flags & OF_CHECKER) == 0, "tops: fault input retires the base logits", v.flags, 0, "tops");
+    }
+    // evidence with a word outside the q10 format is not canonical evidence: the packet is dropped, nothing is
+    // checked against it and the base logits retire
+    {
+        fresh(500, 400000);
+        evidence_words(words);
+        words[3] = (words[3] & 0xFFFF0000u) | (static_cast<u32>(1) << (BR - 1));    // one past the largest q10 word
+        put_evidence(words);
+        const u32 dropped = rig.cc[CC_DROPPED], grants = rig.cc[CC_GRANTS];
+        const Visible v = serve(&no, false);
+        t.ok(is_base(v) && (v.flags & OF_DEADLINE) == 0 && rig.cc[CC_DROPPED] == dropped + 1 && rig.cc[CC_GRANTS] == grants,
+             "tops: out-of-format evidence is dropped", v.flags, 0, "tops");
+        drain();
+    }
+    // payload rows of another frame: valid CRC, right owner, same epoch, but the frame ID of the next frame.
+    // The checker grants as before (the score words are this frame's); replay refuses the rows.
+    {
+        committing();
+        evidence_words(words);
+        for (int j = 0; j < N; ++j) words[EVID_ROWS_AT + j * PROW_WORDS + DC / 4 + 1] ^= 1u << 16;   // frame ID field of the row tag
+        put_evidence(words);
+        const u32 grants = rig.cc[CC_GRANTS];
+        const Visible v = serve(&no, false);
+        t.ok(is_base(v) && (v.flags & OF_REPLAY) == 0 && (v.flags & OF_DEADLINE) != 0 && rig.cc[CC_GRANTS] > grants,
+             "tops: payload rows of another frame fail replay", v.flags, 0, "tops");
+    }
+    // ... and only granted rows are read: a foreign row nobody was granted changes nothing
+    {
+        committing();
+        bool granted[N] = {false};
+        for (int i = 0; i < N; ++i)
+            if (ref.verdicts[i].has_grant) for (int m = 0; m < ref.verdicts[i].grant.nmem; ++m) granted[ref.verdicts[i].grant.members[m]] = true;
+        evidence_words(words);
+        int foreign = 0;
+        for (int j = 0; j < N; ++j) if (!granted[j]) { words[EVID_ROWS_AT + j * PROW_WORDS + DC / 4 + 1] ^= 1u << 16; ++foreign; }
+        put_evidence(words);
+        compare_visible(serve(&no, false), in, ref, t, "tops: ungranted foreign rows are never read");
+        t.ok(foreign > 0, "tops: some row was not granted", foreign, 1, "tops");
+    }
+    // a frame ID reused inside the non-reuse window fails closed; outside the window it is served
+    {
+        fresh(500, 400000);
+        const i64 first = in.frame;
+        const Visible v = serve(&no, false);
+        compare_visible(v, in, ref, t, "tops: first use of an ID");
+        next_id = static_cast<int>(first);                     // the very next frame reuses the ID
+        fresh(500, 400000);
+        const u32 reuse = rig.cc[CC_ID_REUSE];
+        const Visible v2 = serve(&no, false);
+        t.ok(is_base(v2) && (v2.flags & OF_ID) == 0 && (v2.flags & OF_CHECKER) == 0 && rig.cc[CC_ID_REUSE] == reuse + 1,
+             "tops: a reused frame ID fails closed", v2.flags, 0, "tops");
+        next_id = static_cast<int>(first) + 50;
+        for (int n = 0; n < NONREUSE; ++n) { fresh(500, 400000); const Visible w = serve(&no, false); compare_visible(w, in, ref, t, "tops: window frame"); }
+        next_id = static_cast<int>(first);                     // NONREUSE frames later the ID is free again
+        fresh(500, 400000);
+        const Visible v3 = serve(&no, false);
+        compare_visible(v3, in, ref, t, "tops: ID free after the window");
+        t.ok((v3.flags & OF_ID) != 0, "tops: ID accepted after the window", v3.flags, OF_ID, "tops");
+    }
+    // a flood of records for one frame: the checker takes MAX_RECORDS and retires; the rest is dropped later
+    {
+        next_id += 100;
+        fresh(500, 400000);
+        axis_stream wit2;
+        u32 first[WIT_WORDS];
+        for (int n = 0; n < WIT_WORDS; ++n) first[n] = axis_word(rig.witness.read());
+        for (int n = 0; n < MAX_RECORDS + 5; ++n) write_record(wit2, first);        // the same record again and again
+        while (!rig.witness.empty()) rig.witness.read();
+        while (!wit2.empty()) rig.witness.write(wit2.read());
+        const u32 frames_before = rig.cc[CC_FRAMES];
+        const Visible v = serve(&no, false);
+        t.ok(rig.cc[CC_FRAMES] == frames_before + 1 && rig.witness.size() == static_cast<std::size_t>(5 * WIT_WORDS),
+             "tops: a flood ends after MAX_RECORDS", static_cast<long long>(rig.witness.size()), 5 * WIT_WORDS, "tops");
+        t.ok(v.id == static_cast<int>(in.frame), "tops: flooded frame retires", v.id, in.frame, "tops");
+        const u32 dropped = rig.cc[CC_DROPPED];
+        fresh(500, 400000);
+        const Visible v2 = serve(&no, false);
+        compare_visible(v2, in, ref, t, "tops: frame after a flood");
+        t.ok(rig.cc[CC_DROPPED] == dropped + 5, "tops: flood leftovers dropped", rig.cc[CC_DROPPED], dropped + 5, "tops");
+    }
+    // an exiting frame waits for nothing and the producer sends nothing for it
+    {
+        in = FrameIn{};
+        in.frame = next_id++; in.epoch = 3;
+        logits_with_lead(g, 0, THETA_EXIT + 5, in.zB);
+        write_frame(rig.frame, in.frame, in.epoch, in.zB, H);
+        accord_producer(rig.frame, rig.evidence, rig.witness, 0, -1, rig.pc);
+        t.ok(rig.evidence.empty() && rig.witness.empty() && rig.frame.empty(), "tops: no packets for an exiting frame", 0, 0, "tops");
+        const u32 exits = rig.cc[CC_EXIT];
+        const Visible v = serve(&no, false);
+        t.ok(is_base(v) && (v.flags & OF_EXIT) != 0 && rig.cc[CC_EXIT] == exits + 1 && rig.pc[PC_EXIT] >= 1,
+             "tops: exiting frame retires at once", v.flags, OF_EXIT, "tops");
+    }
+    // output bursts: TLAST closes every burst-th packet, so one DMA transfer can take the whole burst
+    {
+        int closed = 0;
+        for (int n = 0; n < 6; ++n) {
+            fresh(500, 400000);
+            const Visible v = serve(&no, false, 3);
+            compare_visible(v, in, ref, t, "tops: burst frame");
+            t.ok(v.tlast == (n % 3 == 2 ? 1 : 0) && v.last_word == (n % 3 == 2), "tops: TLAST only on the last packet of a burst", v.tlast, n % 3 == 2, "tops");
+            closed += v.tlast;
+        }
+        fresh(500, 400000);
+        const Visible v = serve(&no, false, 0);                // 0 behaves as 1: every packet is a transfer
+        t.ok(closed == 2 && v.tlast == 1 && v.last_word, "tops: burst 0 or 1 closes every packet", v.tlast, 1, "tops");
+    }
+    t.ok(frames >= 24, "top-level frames generated", frames, 24, "tops");
+    std::printf("tops: %u frames through the two IP top levels, %u packets dropped by frame ID, epoch or length\n",
+                rig.cc[CC_FRAMES], rig.cc[CC_DROPPED]);
 }
 
 }  // namespace
@@ -526,7 +842,7 @@ void tops(Tally& t) {
 int main(int argc, char** argv) {
     if (argc < 2) { std::fprintf(stderr, "usage: %s golden.txt\n", argv[0]); return 2; }
     Tally gold, atk, top;
-    const int rc = golden(argv[1], gold);
+    const int rc = golden(argv[1], gold, top);
     if (rc != 0) return rc;
     attacks(atk);
     tops(top);

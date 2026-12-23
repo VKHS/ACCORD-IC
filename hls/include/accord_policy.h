@@ -19,11 +19,11 @@ inline bool exit_test(const i64 z[NCLS]) {
     return m >= THETA_EXIT;
 }
 
-// Requested degree per destination; all zero for an exiting frame.
+// Requested degree per destination, R_i = L(a, b*, gamma_i, pi_i, tau_i); all zero for an exiting frame.
 inline void requests(const i64 z[NCLS], int R[N]) {
     int a, b; i64 m;
     winner_rival(z, a, b, m);
-    for (int i = 0; i < N; ++i) R[i] = (m >= THETA_EXIT) ? 0 : LUT[a][b][DEST_GROUP[i]];
+    for (int i = 0; i < N; ++i) R[i] = (m >= THETA_EXIT) ? 0 : LUT[a][b][GAMMA[i]][PI_CLASS[i]][TAU[i]];
 }
 
 }  // namespace accord

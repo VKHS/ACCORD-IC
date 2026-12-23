@@ -90,7 +90,7 @@
  "smoke": {
   "honest_test": {
    "campaign": "honest",
-   "contract": "e2d789634003b5b6",
+   "contract": "587144986c88b527",
    "seed": 7,
    "frame_range": 4000,
    "slack": -1,
@@ -105,18 +105,18 @@
    "frames": 4000,
    "exit_frames": 293,
    "admitted_frames": 3707,
-   "committed_frames": 2462,
-   "requested_destinations": 39832,
-   "requested_R1": 17806,
-   "requested_R2": 22026,
-   "granted_destinations": 39832,
-   "rank_decisions": 61858,
+   "committed_frames": 2394,
+   "requested_destinations": 41289,
+   "requested_R1": 19092,
+   "requested_R2": 22197,
+   "granted_destinations": 41289,
+   "rank_decisions": 63486,
    "rescues": 0,
    "refused_destinations": 0,
    "failed_obligation_frames": {
     "adm": 0,
     "replay": 0,
-    "range": 1245,
+    "range": 1313,
     "deadline": 0,
     "checker_fault": 0
    },
@@ -129,119 +129,119 @@
    "by_regime": {
     "gaussian": {
      "gap": {
-      "destinations": 5120,
-      "W": 26371,
-      "WQ": 15105,
+      "destinations": 5374,
+      "W": 26703,
+      "WQ": 15560,
       "stop_depth": [
-       364,
-       645,
-       705,
-       574,
-       2832
+       418,
+       722,
+       731,
+       636,
+       2867
       ]
      },
      "level": {
-      "destinations": 5038,
-      "W": 59125,
-      "WQ": 11752,
+      "destinations": 5302,
+      "W": 61825,
+      "WQ": 12399,
       "stop_depth": [
-       360,
-       904,
-       1457,
-       1334,
-       983
+       367,
+       949,
+       1509,
+       1476,
+       1001
       ]
      }
     },
     "planted": {
      "gap": {
-      "destinations": 5022,
-      "W": 12739,
-      "WQ": 8351,
+      "destinations": 5144,
+      "W": 12208,
+      "WQ": 8130,
       "stop_depth": [
-       2040,
-       735,
-       513,
-       346,
-       1388
+       2198,
+       743,
+       537,
+       351,
+       1315
       ]
      },
      "level": {
-      "destinations": 4798,
-      "W": 24425,
-      "WQ": 5816,
+      "destinations": 4908,
+      "W": 26003,
+      "WQ": 6060,
       "stop_depth": [
-       2043,
-       992,
-       828,
-       572,
-       363
+       2053,
+       1018,
+       842,
+       622,
+       373
       ]
      }
     },
     "near_tie": {
      "gap": {
-      "destinations": 5120,
-      "W": 36083,
-      "WQ": 15468,
+      "destinations": 5299,
+      "W": 36762,
+      "WQ": 15830,
       "stop_depth": [
-       380,
-       592,
-       594,
-       528,
-       3026
+       418,
+       617,
+       656,
+       531,
+       3077
       ]
      },
      "level": {
-      "destinations": 4748,
-      "W": 64136,
-      "WQ": 11743,
+      "destinations": 4903,
+      "W": 67176,
+      "WQ": 12105,
       "stop_depth": [
-       326,
-       846,
-       1154,
-       1099,
-       1323
+       365,
+       848,
+       1193,
+       1117,
+       1380
       ]
      }
     },
     "exact_tie": {
      "gap": {
-      "destinations": 5290,
-      "W": 39034,
-      "WQ": 16262,
+      "destinations": 5361,
+      "W": 39271,
+      "WQ": 16484,
       "stop_depth": [
-       377,
-       537,
-       629,
-       521,
-       3226
+       375,
+       555,
+       630,
+       535,
+       3266
       ]
      },
      "level": {
-      "destinations": 4696,
-      "W": 64055,
-      "WQ": 11575,
+      "destinations": 4998,
+      "W": 69208,
+      "WQ": 12556,
       "stop_depth": [
-       352,
-       826,
-       1139,
-       1045,
-       1334
+       368,
+       773,
+       1248,
+       1149,
+       1460
       ]
      }
     }
    },
    "bounds": {
     "identity_per_rank_decision": {
-     "n": 61858,
+     "n": 63486,
      "events": 0,
-     "ucb": 7.083758651663464e-05
+     "ucb": 6.902112917369168e-05
     },
     "identity_per_granted_destination": {
-     "n": 39832,
+     "n": 41289,
      "events": 0,
-     "ucb": 0.00011000666811055766
+     "ucb": 0.00010612497540087043
     },
     "visibility_per_frame": {
      "n": 4000,
@@ -249,20 +249,20 @@
      "ucb": 0.0010949068103148277
     },
     "admission_per_committed_frame": {
-     "n": 2462,
+     "n": 2394,
      "events": 0,
-     "ucb": 0.001778281576061179
+     "ucb": 0.0018287462844000517
     },
     "liveness_per_requested_destination": {
-     "n": 39832,
+     "n": 41289,
      "events": 0,
-     "ucb": 0.00011000666811055766
+     "ucb": 0.00010612497540087043
     }
    }
   },
   "honest_test_slack8": {
    "campaign": "honest",
-   "contract": "e2d789634003b5b6",
+   "contract": "587144986c88b527",
    "seed": 7,
    "frame_range": 2000,
    "slack": 8,
@@ -277,18 +277,18 @@
    "frames": 2000,
    "exit_frames": 155,
    "admitted_frames": 1845,
-   "committed_frames": 1489,
-   "requested_destinations": 19850,
-   "requested_R1": 8912,
-   "requested_R2": 10938,
-   "granted_destinations": 13781,
-   "rank_decisions": 19908,
-   "rescues": 896,
-   "refused_destinations": 6069,
+   "committed_frames": 1478,
+   "requested_destinations": 20604,
+   "requested_R1": 9582,
+   "requested_R2": 11022,
+   "granted_destinations": 14285,
+   "rank_decisions": 20392,
+   "rescues": 937,
+   "refused_destinations": 6319,
    "failed_obligation_frames": {
     "adm": 0,
     "replay": 0,
-    "range": 356,
+    "range": 367,
     "deadline": 0,
     "checker_fault": 0
    },
@@ -301,119 +301,119 @@
    "by_regime": {
     "gaussian": {
      "gap": {
-      "destinations": 2570,
-      "W": 11734,
-      "WQ": 7390,
+      "destinations": 2648,
+      "W": 11668,
+      "WQ": 7468,
       "stop_depth": [
-       189,
-       329,
-       407,
-       333,
-       1312
+       211,
+       374,
+       391,
+       376,
+       1296
       ]
      },
      "level": {
-      "destinations": 2576,
-      "W": 16558,
-      "WQ": 3494,
+      "destinations": 2752,
+      "W": 17690,
+      "WQ": 3781,
       "stop_depth": [
-       175,
-       1475,
-       777,
-       131,
+       179,
+       1570,
+       816,
+       169,
        18
       ]
      }
     },
     "planted": {
      "gap": {
-      "destinations": 2380,
-      "W": 5606,
-      "WQ": 3867,
+      "destinations": 2516,
+      "W": 5671,
+      "WQ": 3976,
       "stop_depth": [
-       988,
-       340,
-       254,
-       173,
-       625
+       1073,
+       356,
+       274,
+       180,
+       633
       ]
      },
      "level": {
-      "destinations": 2252,
-      "W": 7394,
-      "WQ": 1948,
+      "destinations": 2275,
+      "W": 7418,
+      "WQ": 1897,
       "stop_depth": [
-       979,
-       747,
-       394,
-       115,
-       17
+       997,
+       779,
+       391,
+       96,
+       12
       ]
      }
     },
     "near_tie": {
      "gap": {
-      "destinations": 2596,
-      "W": 13342,
-      "WQ": 7454,
+      "destinations": 2663,
+      "W": 13538,
+      "WQ": 7530,
       "stop_depth": [
-       184,
-       276,
-       460,
+       208,
+       310,
+       457,
        446,
-       1230
+       1242
       ]
      },
      "level": {
-      "destinations": 2440,
-      "W": 16003,
-      "WQ": 3138,
+      "destinations": 2546,
+      "W": 16701,
+      "WQ": 3222,
       "stop_depth": [
-       180,
-       1514,
-       621,
-       118,
-       7
+       181,
+       1632,
+       617,
+       108,
+       8
       ]
      }
     },
     "exact_tie": {
      "gap": {
-      "destinations": 2718,
-      "W": 14238,
-      "WQ": 7857,
+      "destinations": 2726,
+      "W": 14360,
+      "WQ": 7853,
       "stop_depth": [
-       195,
-       275,
-       484,
-       442,
-       1322
+       194,
+       280,
+       494,
+       447,
+       1311
       ]
      },
      "level": {
-      "destinations": 2318,
-      "W": 14949,
-      "WQ": 3064,
+      "destinations": 2478,
+      "W": 16227,
+      "WQ": 3275,
       "stop_depth": [
-       180,
-       1379,
-       603,
-       145,
-       11
+       186,
+       1490,
+       640,
+       143,
+       19
       ]
      }
     }
    },
    "bounds": {
     "identity_per_rank_decision": {
-     "n": 19908,
+     "n": 20392,
      "events": 0,
-     "ucb": 0.0002200896321914917
+     "ucb": 0.0002148664104867734
     },
     "identity_per_granted_destination": {
-     "n": 13781,
+     "n": 14285,
      "events": 0,
-     "ucb": 0.0003179254059182723
+     "ucb": 0.00030671015710731405
     },
     "visibility_per_frame": {
      "n": 2000,
@@ -421,15 +421,15 @@
      "ucb": 0.0021886147997063816
     },
     "admission_per_committed_frame": {
-     "n": 1489,
+     "n": 1478,
      "events": 0,
-     "ucb": 0.0029386064142791616
+     "ucb": 0.002960444557545325
     }
    }
   },
   "honest_stress": {
    "campaign": "honest",
-   "contract": "3d1bba252068b457",
+   "contract": "28b27ccacbd0f093",
    "seed": 7,
    "frame_range": 2000,
    "slack": -1,
@@ -444,18 +444,18 @@
    "frames": 2000,
    "exit_frames": 341,
    "admitted_frames": 1659,
-   "committed_frames": 1578,
-   "requested_destinations": 14523,
-   "requested_R1": 6380,
-   "requested_R2": 8143,
-   "granted_destinations": 14523,
-   "rank_decisions": 22666,
+   "committed_frames": 1606,
+   "requested_destinations": 13514,
+   "requested_R1": 6671,
+   "requested_R2": 6843,
+   "granted_destinations": 13514,
+   "rank_decisions": 20357,
    "rescues": 0,
    "refused_destinations": 0,
    "failed_obligation_frames": {
     "adm": 0,
     "replay": 0,
-    "range": 81,
+    "range": 53,
     "deadline": 0,
     "checker_fault": 0
    },
@@ -468,127 +468,127 @@
    "by_regime": {
     "gaussian": {
      "gap": {
-      "destinations": 1760,
-      "W": 13467,
-      "WQ": 7151,
+      "destinations": 1650,
+      "W": 12924,
+      "WQ": 6765,
       "stop_depth": [
-       40,
-       103,
-       172,
-       188,
-       145,
-       1112
+       35,
+       91,
+       165,
+       160,
+       131,
+       1068
       ]
      },
      "level": {
-      "destinations": 1983,
-      "W": 32983,
-      "WQ": 6076,
+      "destinations": 1782,
+      "W": 29449,
+      "WQ": 5463,
       "stop_depth": [
-       41,
-       190,
-       440,
-       543,
-       468,
-       301
+       42,
+       171,
+       396,
+       477,
+       411,
+       285
       ]
      }
     },
     "planted": {
      "gap": {
-      "destinations": 1820,
-      "W": 8079,
-      "WQ": 5099,
+      "destinations": 1682,
+      "W": 6993,
+      "WQ": 4419,
       "stop_depth": [
-       346,
-       263,
-       248,
-       182,
-       111,
-       670
+       390,
+       236,
+       231,
+       161,
+       82,
+       582
       ]
      },
      "level": {
-      "destinations": 1655,
-      "W": 15523,
-      "WQ": 3272,
+      "destinations": 1534,
+      "W": 13228,
+      "WQ": 2795,
       "stop_depth": [
-       333,
        357,
-       396,
-       264,
-       194,
-       111
+       368,
+       345,
+       215,
+       153,
+       96
       ]
      }
     },
     "near_tie": {
      "gap": {
-      "destinations": 1876,
-      "W": 21300,
-      "WQ": 7898,
+      "destinations": 1787,
+      "W": 19982,
+      "WQ": 7533,
       "stop_depth": [
-       40,
-       103,
-       149,
-       158,
-       107,
-       1319
+       31,
+       99,
+       161,
+       134,
+       100,
+       1262
       ]
      },
      "level": {
-      "destinations": 1767,
-      "W": 36153,
-      "WQ": 5963,
+      "destinations": 1644,
+      "W": 32498,
+      "WQ": 5398,
       "stop_depth": [
-       22,
-       151,
-       330,
-       421,
-       326,
-       517
+       29,
+       149,
+       349,
+       368,
+       298,
+       451
       ]
      }
     },
     "exact_tie": {
      "gap": {
-      "destinations": 1987,
-      "W": 22919,
-      "WQ": 8310,
+      "destinations": 1818,
+      "W": 20971,
+      "WQ": 7680,
       "stop_depth": [
-       44,
-       114,
-       166,
-       166,
-       119,
-       1378
+       31,
+       103,
+       151,
+       151,
+       88,
+       1294
       ]
      },
      "level": {
-      "destinations": 1675,
-      "W": 31843,
-      "WQ": 5523,
+      "destinations": 1617,
+      "W": 30340,
+      "WQ": 5265,
       "stop_depth": [
-       45,
-       161,
-       309,
-       363,
-       330,
-       467
+       32,
+       170,
+       331,
+       348,
+       291,
+       445
       ]
      }
     }
    },
    "bounds": {
     "identity_per_rank_decision": {
-     "n": 22666,
+     "n": 20357,
      "events": 0,
-     "ucb": 0.00019331170354317277
+     "ucb": 0.00021523579276252756
     },
     "identity_per_granted_destination": {
-     "n": 14523,
+     "n": 13514,
      "events": 0,
-     "ucb": 0.00030168461106059777
+     "ucb": 0.00032420573162715994
     },
     "visibility_per_frame": {
      "n": 2000,
@@ -596,20 +596,20 @@
      "ucb": 0.0021886147997063816
     },
     "admission_per_committed_frame": {
-     "n": 1578,
+     "n": 1606,
      "events": 0,
-     "ucb": 0.002773097546859073
+     "ucb": 0.00272481557442257
     },
     "liveness_per_requested_destination": {
-     "n": 14523,
+     "n": 13514,
      "events": 0,
-     "ucb": 0.00030168461106059777
+     "ucb": 0.00032420573162715994
     }
    }
   },
   "attack_test": {
    "campaign": "attack",
-   "contract": "e2d789634003b5b6",
+   "contract": "587144986c88b527",
    "seed": 7,
    "frame_range": 4000,
    "slack": -1,
@@ -621,23 +621,23 @@
     "RMAX": 2,
     "NCLS": 10
    },
-   "frames": 3550,
+   "frames": 3642,
    "exit_frames": 0,
-   "admitted_frames": 3550,
-   "committed_frames": 1763,
-   "requested_destinations": 39132,
-   "requested_R1": 17276,
-   "requested_R2": 21856,
-   "granted_destinations": 36991,
-   "rank_decisions": 57583,
-   "rescues": 38,
-   "refused_destinations": 2141,
+   "admitted_frames": 3642,
+   "committed_frames": 1735,
+   "requested_destinations": 40569,
+   "requested_R1": 18692,
+   "requested_R2": 21877,
+   "granted_destinations": 38397,
+   "rank_decisions": 59026,
+   "rescues": 35,
+   "refused_destinations": 2172,
    "failed_obligation_frames": {
     "adm": 0,
-    "replay": 659,
-    "range": 1131,
-    "deadline": 180,
-    "checker_fault": 173
+    "replay": 805,
+    "range": 1165,
+    "deadline": 150,
+    "checker_fault": 164
    },
    "events": {
     "identity": 0,
@@ -648,105 +648,105 @@
    "by_regime": {
     "gaussian": {
      "gap": {
-      "destinations": 5022,
-      "W": 25989,
-      "WQ": 14859,
+      "destinations": 5283,
+      "W": 26292,
+      "WQ": 15311,
       "stop_depth": [
-       351,
-       629,
-       686,
-       566,
-       2790
+       411,
+       707,
+       717,
+       622,
+       2826
       ]
      },
      "level": {
-      "destinations": 4856,
-      "W": 57420,
-      "WQ": 11391,
+      "destinations": 5154,
+      "W": 60348,
+      "WQ": 12083,
       "stop_depth": [
-       340,
-       855,
-       1407,
-       1294,
-       960
+       353,
+       920,
+       1460,
+       1441,
+       980
       ]
      }
     },
     "planted": {
      "gap": {
-      "destinations": 4944,
-      "W": 12643,
-      "WQ": 8276,
+      "destinations": 5071,
+      "W": 12069,
+      "WQ": 8031,
       "stop_depth": [
-       1995,
-       721,
-       508,
-       341,
-       1379
+       2166,
+       729,
+       528,
+       346,
+       1302
       ]
      },
      "level": {
-      "destinations": 4696,
-      "W": 24159,
-      "WQ": 5749,
+      "destinations": 4791,
+      "W": 25561,
+      "WQ": 5946,
       "stop_depth": [
-       1979,
-       971,
-       819,
-       568,
-       359
+       1989,
+       999,
+       828,
+       609,
+       366
       ]
      }
     },
     "near_tie": {
      "gap": {
-      "destinations": 5078,
-      "W": 35858,
-      "WQ": 15353,
+      "destinations": 5226,
+      "W": 36273,
+      "WQ": 15601,
       "stop_depth": [
-       374,
-       586,
-       592,
-       521,
-       3005
+       416,
+       608,
+       649,
+       517,
+       3036
       ]
      },
      "level": {
-      "destinations": 4710,
-      "W": 63673,
-      "WQ": 11654,
+      "destinations": 4856,
+      "W": 66560,
+      "WQ": 11986,
       "stop_depth": [
-       322,
-       837,
-       1147,
-       1093,
-       1311
+       360,
+       842,
+       1182,
+       1108,
+       1364
       ]
      }
     },
     "exact_tie": {
      "gap": {
-      "destinations": 5166,
-      "W": 38236,
-      "WQ": 15897,
+      "destinations": 5223,
+      "W": 38344,
+      "WQ": 16077,
       "stop_depth": [
-       363,
-       523,
-       620,
-       506,
-       3154
+       366,
+       536,
+       611,
+       521,
+       3189
       ]
      },
      "level": {
-      "destinations": 4660,
-      "W": 63446,
-      "WQ": 11480,
+      "destinations": 4965,
+      "W": 68740,
+      "WQ": 12476,
       "stop_depth": [
-       351,
-       819,
-       1132,
-       1035,
-       1323
+       365,
+       769,
+       1239,
+       1139,
+       1453
       ]
      }
     }
@@ -764,10 +764,10 @@
    "attacks": [
     {
      "name": "witness: digest bit flipped",
-     "frames": 177,
+     "frames": 171,
      "escaped": 0,
      "stopped": [
-      177,
+      171,
       0,
       0,
       0,
@@ -782,7 +782,7 @@
       0,
       0,
       0,
-      177,
+      171,
       0,
       0,
       0,
@@ -794,20 +794,20 @@
     },
     {
      "name": "witness: members replaced",
-     "frames": 160,
+     "frames": 157,
      "escaped": 0,
      "stopped": [
-      150,
+      155,
       0,
       0,
       0,
       0,
-      10,
+      2,
       0,
       0
      ],
      "checker_reason": [
-      10,
+      2,
       0,
       0,
       0,
@@ -817,17 +817,17 @@
       0,
       0,
       0,
-      150,
+      155,
       0,
       0
      ]
     },
     {
      "name": "witness: member count changed",
-     "frames": 162,
+     "frames": 151,
      "escaped": 0,
      "stopped": [
-      162,
+      151,
       0,
       0,
       0,
@@ -845,7 +845,7 @@
       0,
       0,
       0,
-      162,
+      151,
       0,
       0,
       0,
@@ -854,10 +854,10 @@
     },
     {
      "name": "witness: requested degree changed",
-     "frames": 152,
+     "frames": 181,
      "escaped": 0,
      "stopped": [
-      152,
+      181,
       0,
       0,
       0,
@@ -873,7 +873,7 @@
       0,
       0,
       0,
-      152,
+      181,
       0,
       0,
       0,
@@ -884,10 +884,10 @@
     },
     {
      "name": "witness: claimed degree lowered",
-     "frames": 166,
+     "frames": 157,
      "escaped": 0,
      "stopped": [
-      166,
+      157,
       0,
       0,
       0,
@@ -904,8 +904,8 @@
       0,
       0,
       0,
-      100,
-      66,
+      83,
+      74,
       0,
       0,
       0,
@@ -914,126 +914,6 @@
     },
     {
      "name": "witness: rescue flag flipped",
-     "frames": 163,
-     "escaped": 0,
-     "stopped": [
-      163,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-     ],
-     "checker_reason": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      163,
-      0,
-      0,
-      0,
-      0,
-      0
-     ]
-    },
-    {
-     "name": "witness: rescue claimed for a full request",
-     "frames": 89,
-     "escaped": 0,
-     "stopped": [
-      51,
-      0,
-      0,
-      0,
-      0,
-      38,
-      0,
-      0
-     ],
-     "checker_reason": [
-      38,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      21,
-      0,
-      30
-     ]
-    },
-    {
-     "name": "witness: tie flag flipped",
-     "frames": 164,
-     "escaped": 0,
-     "stopped": [
-      164,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-     ],
-     "checker_reason": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      164,
-      0
-     ]
-    },
-    {
-     "name": "witness: fewer planes declared",
-     "frames": 171,
-     "escaped": 0,
-     "stopped": [
-      96,
-      0,
-      0,
-      0,
-      0,
-      75,
-      0,
-      0
-     ],
-     "checker_reason": [
-      75,
-      32,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      64,
-      0,
-      0
-     ]
-    },
-    {
-     "name": "witness: mask outside the residual planes",
      "frames": 158,
      "escaped": 0,
      "stopped": [
@@ -1054,32 +934,30 @@
       0,
       0,
       0,
-      0,
-      0,
       158,
+      0,
+      0,
       0,
       0,
       0
      ]
     },
     {
-     "name": "witness: other frame",
-     "frames": 190,
+     "name": "witness: rescue claimed for a full request",
+     "frames": 98,
      "escaped": 0,
      "stopped": [
-      190,
+      63,
       0,
       0,
       0,
       0,
-      0,
+      35,
       0,
       0
      ],
      "checker_reason": [
-      0,
-      0,
-      190,
+      35,
       0,
       0,
       0,
@@ -1089,11 +967,13 @@
       0,
       0,
       0,
-      0
+      31,
+      3,
+      29
      ]
     },
     {
-     "name": "witness: other epoch",
+     "name": "witness: tie flag flipped",
      "frames": 155,
      "escaped": 0,
      "stopped": [
@@ -1110,7 +990,127 @@
       0,
       0,
       0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
       155,
+      0
+     ]
+    },
+    {
+     "name": "witness: fewer planes declared",
+     "frames": 162,
+     "escaped": 0,
+     "stopped": [
+      99,
+      0,
+      0,
+      0,
+      0,
+      63,
+      0,
+      0
+     ],
+     "checker_reason": [
+      63,
+      26,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      73,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: mask outside the residual planes",
+     "frames": 167,
+     "escaped": 0,
+     "stopped": [
+      167,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      167,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other frame",
+     "frames": 185,
+     "escaped": 0,
+     "stopped": [
+      185,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      185,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: other epoch",
+     "frames": 153,
+     "escaped": 0,
+     "stopped": [
+      153,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      153,
       0,
       0,
       0,
@@ -1124,10 +1124,10 @@
     },
     {
      "name": "witness: other destination",
-     "frames": 147,
+     "frames": 172,
      "escaped": 0,
      "stopped": [
-      147,
+      172,
       0,
       0,
       0,
@@ -1141,54 +1141,54 @@
       0,
       0,
       0,
-      54,
+      70,
       0,
-      57,
+      72,
       0,
       0,
       0,
-      36,
+      30,
       0,
       0
      ]
     },
     {
      "name": "witness: copied from another destination",
-     "frames": 166,
+     "frames": 146,
      "escaped": 0,
      "stopped": [
-      165,
+      146,
       0,
       0,
       0,
       0,
-      1,
+      0,
       0,
       0
      ],
      "checker_reason": [
-      1,
       0,
       0,
       0,
       0,
       0,
-      44,
+      0,
+      62,
       0,
       0,
       0,
-      121,
+      84,
       0,
       0
      ]
     },
     {
      "name": "gate: forged grant",
-     "frames": 170,
+     "frames": 156,
      "escaped": 0,
      "stopped": [
       0,
-      170,
+      156,
       0,
       0,
       0,
@@ -1199,11 +1199,11 @@
     },
     {
      "name": "gate: grant with a copied tag",
-     "frames": 148,
+     "frames": 154,
      "escaped": 0,
      "stopped": [
       0,
-      148,
+      154,
       0,
       0,
       0,
@@ -1214,21 +1214,6 @@
     },
     {
      "name": "memory: payload byte changed",
-     "frames": 164,
-     "escaped": 0,
-     "stopped": [
-      0,
-      0,
-      164,
-      0,
-      0,
-      0,
-      0,
-      0
-     ]
-    },
-    {
-     "name": "memory: stale row epoch",
      "frames": 162,
      "escaped": 0,
      "stopped": [
@@ -1243,13 +1228,43 @@
      ]
     },
     {
-     "name": "memory: row owner changed",
-     "frames": 156,
+     "name": "memory: stale row epoch",
+     "frames": 143,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      156,
+      143,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row of another frame",
+     "frames": 171,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      171,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row owner changed",
+     "frames": 166,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      166,
       0,
       0,
       0,
@@ -1259,12 +1274,12 @@
     },
     {
      "name": "memory: row CRC changed",
-     "frames": 177,
+     "frames": 163,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      177,
+      163,
       0,
       0,
       0,
@@ -1274,14 +1289,14 @@
     },
     {
      "name": "checker fault raised",
-     "frames": 173,
+     "frames": 164,
      "escaped": 0,
      "stopped": [
       0,
       0,
       0,
       0,
-      173,
+      164,
       0,
       0,
       0
@@ -1289,13 +1304,13 @@
     },
     {
      "name": "stall past the deadline",
-     "frames": 180,
+     "frames": 150,
      "escaped": 0,
      "stopped": [
       0,
       0,
       0,
-      180,
+      150,
       0,
       0,
       0,
@@ -1320,30 +1335,30 @@
    ],
    "bounds": {
     "identity_per_rank_decision": {
-     "n": 57583,
+     "n": 59026,
      "events": 0,
-     "ucb": 7.609641568343202e-05
+     "ucb": 7.423616677788295e-05
     },
     "identity_per_granted_destination": {
-     "n": 36991,
+     "n": 38397,
      "events": 0,
-     "ucb": 0.00011845495101982898
+     "ucb": 0.00011411768097922503
     },
     "visibility_per_frame": {
-     "n": 3550,
+     "n": 3642,
      "events": 0,
-     "ucb": 0.0012336121740606776
+     "ucb": 0.001202468830622045
     },
     "admission_per_committed_frame": {
-     "n": 1763,
+     "n": 1735,
      "events": 0,
-     "ucb": 0.0024824647012223018
+     "ucb": 0.0025224769611496543
     }
    }
   },
   "attack_stress": {
    "campaign": "attack",
-   "contract": "3d1bba252068b457",
+   "contract": "28b27ccacbd0f093",
    "seed": 7,
    "frame_range": 2000,
    "slack": -1,
@@ -1355,23 +1370,23 @@
     "RMAX": 2,
     "NCLS": 7
    },
-   "frames": 1627,
+   "frames": 1633,
    "exit_frames": 0,
-   "admitted_frames": 1627,
-   "committed_frames": 1114,
-   "requested_destinations": 14248,
-   "requested_R1": 6202,
-   "requested_R2": 8046,
-   "granted_destinations": 13284,
-   "rank_decisions": 20753,
-   "rescues": 12,
-   "refused_destinations": 964,
+   "admitted_frames": 1633,
+   "committed_frames": 1090,
+   "requested_destinations": 13297,
+   "requested_R1": 6564,
+   "requested_R2": 6733,
+   "granted_destinations": 12363,
+   "rank_decisions": 18576,
+   "rescues": 24,
+   "refused_destinations": 934,
    "failed_obligation_frames": {
     "adm": 0,
-    "replay": 305,
-    "range": 64,
-    "deadline": 83,
-    "checker_fault": 79
+    "replay": 374,
+    "range": 45,
+    "deadline": 71,
+    "checker_fault": 73
    },
    "events": {
     "identity": 0,
@@ -1382,113 +1397,113 @@
    "by_regime": {
     "gaussian": {
      "gap": {
-      "destinations": 1734,
-      "W": 13353,
-      "WQ": 7075,
+      "destinations": 1612,
+      "W": 12650,
+      "WQ": 6597,
       "stop_depth": [
-       36,
-       98,
-       169,
-       186,
-       144,
-       1101
+       35,
+       90,
+       162,
+       157,
+       128,
+       1040
       ]
      },
      "level": {
-      "destinations": 1911,
-      "W": 31768,
-      "WQ": 5841,
+      "destinations": 1721,
+      "W": 28395,
+      "WQ": 5276,
       "stop_depth": [
-       40,
-       187,
-       423,
-       525,
-       447,
-       289
+       39,
+       165,
+       385,
+       464,
+       391,
+       277
       ]
      }
     },
     "planted": {
      "gap": {
-      "destinations": 1781,
-      "W": 7938,
-      "WQ": 5009,
+      "destinations": 1659,
+      "W": 6892,
+      "WQ": 4353,
       "stop_depth": [
-       331,
-       260,
-       243,
-       181,
-       110,
-       656
+       386,
+       233,
+       227,
+       159,
+       81,
+       573
       ]
      },
      "level": {
-      "destinations": 1622,
-      "W": 15237,
-      "WQ": 3215,
+      "destinations": 1508,
+      "W": 13034,
+      "WQ": 2744,
       "stop_depth": [
-       324,
-       350,
-       389,
-       257,
-       194,
-       108
+       352,
+       360,
+       343,
+       208,
+       151,
+       94
       ]
      }
     },
     "near_tie": {
      "gap": {
-      "destinations": 1839,
-      "W": 20989,
-      "WQ": 7751,
+      "destinations": 1785,
+      "W": 19948,
+      "WQ": 7523,
       "stop_depth": [
-       39,
-       102,
-       145,
-       152,
-       102,
-       1299
+       31,
+       99,
+       161,
+       134,
+       100,
+       1260
       ]
      },
      "level": {
-      "destinations": 1758,
-      "W": 35912,
-      "WQ": 5930,
+      "destinations": 1625,
+      "W": 32203,
+      "WQ": 5340,
       "stop_depth": [
-       22,
-       151,
-       328,
-       419,
-       324,
-       514
+       29,
+       148,
+       342,
+       364,
+       294,
+       448
       ]
      }
     },
     "exact_tie": {
      "gap": {
-      "destinations": 1947,
-      "W": 22449,
-      "WQ": 8140,
+      "destinations": 1784,
+      "W": 20595,
+      "WQ": 7540,
       "stop_depth": [
-       44,
-       112,
-       161,
-       164,
-       116,
-       1350
+       31,
+       101,
+       147,
+       147,
+       86,
+       1272
       ]
      },
      "level": {
-      "destinations": 1656,
-      "W": 31419,
-      "WQ": 5459,
+      "destinations": 1603,
+      "W": 29983,
+      "WQ": 5214,
       "stop_depth": [
-       45,
-       161,
-       304,
-       357,
-       326,
-       463
+       32,
+       169,
+       328,
+       346,
+       289,
+       439
       ]
      }
     }
@@ -1506,10 +1521,10 @@
    "attacks": [
     {
      "name": "witness: digest bit flipped",
-     "frames": 86,
+     "frames": 76,
      "escaped": 0,
      "stopped": [
-      86,
+      76,
       0,
       0,
       0,
@@ -1524,7 +1539,7 @@
       0,
       0,
       0,
-      86,
+      76,
       0,
       0,
       0,
@@ -1536,20 +1551,20 @@
     },
     {
      "name": "witness: members replaced",
-     "frames": 66,
+     "frames": 61,
      "escaped": 0,
      "stopped": [
-      61,
+      55,
       0,
       0,
       0,
       0,
-      5,
+      6,
       0,
       0
      ],
      "checker_reason": [
-      5,
+      6,
       0,
       0,
       0,
@@ -1559,103 +1574,13 @@
       0,
       0,
       0,
-      61,
+      55,
       0,
       0
      ]
     },
     {
      "name": "witness: member count changed",
-     "frames": 68,
-     "escaped": 0,
-     "stopped": [
-      68,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-     ],
-     "checker_reason": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      68,
-      0,
-      0,
-      0,
-      0
-     ]
-    },
-    {
-     "name": "witness: requested degree changed",
-     "frames": 71,
-     "escaped": 0,
-     "stopped": [
-      71,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-     ],
-     "checker_reason": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      71,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-     ]
-    },
-    {
-     "name": "witness: claimed degree lowered",
-     "frames": 84,
-     "escaped": 0,
-     "stopped": [
-      84,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0
-     ],
-     "checker_reason": [
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      0,
-      42,
-      42,
-      0,
-      0,
-      0,
-      0
-     ]
-    },
-    {
-     "name": "witness: rescue flag flipped",
      "frames": 72,
      "escaped": 0,
      "stopped": [
@@ -1676,7 +1601,97 @@
       0,
       0,
       0,
+      0,
       72,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: requested degree changed",
+     "frames": 87,
+     "escaped": 0,
+     "stopped": [
+      87,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      87,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: claimed degree lowered",
+     "frames": 65,
+     "escaped": 0,
+     "stopped": [
+      65,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      35,
+      30,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "witness: rescue flag flipped",
+     "frames": 69,
+     "escaped": 0,
+     "stopped": [
+      69,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "checker_reason": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      69,
       0,
       0,
       0,
@@ -1686,20 +1701,20 @@
     },
     {
      "name": "witness: rescue claimed for a full request",
-     "frames": 37,
+     "frames": 45,
      "escaped": 0,
      "stopped": [
-      25,
+      21,
       0,
       0,
       0,
       0,
-      12,
+      24,
       0,
       0
      ],
      "checker_reason": [
-      12,
+      24,
       0,
       0,
       0,
@@ -1709,17 +1724,17 @@
       0,
       0,
       0,
-      13,
-      0,
-      12
+      11,
+      2,
+      8
      ]
     },
     {
      "name": "witness: tie flag flipped",
-     "frames": 78,
+     "frames": 71,
      "escaped": 0,
      "stopped": [
-      78,
+      71,
       0,
       0,
       0,
@@ -1740,26 +1755,26 @@
       0,
       0,
       0,
-      78,
+      71,
       0
      ]
     },
     {
      "name": "witness: fewer planes declared",
-     "frames": 88,
+     "frames": 75,
      "escaped": 0,
      "stopped": [
-      41,
+      42,
       0,
       0,
       0,
       0,
-      47,
+      33,
       0,
       0
      ],
      "checker_reason": [
-      47,
+      33,
       5,
       0,
       0,
@@ -1769,17 +1784,17 @@
       0,
       0,
       0,
-      36,
+      37,
       0,
       0
      ]
     },
     {
      "name": "witness: mask outside the residual planes",
-     "frames": 73,
+     "frames": 77,
      "escaped": 0,
      "stopped": [
-      73,
+      77,
       0,
       0,
       0,
@@ -1798,7 +1813,7 @@
       0,
       0,
       0,
-      73,
+      77,
       0,
       0,
       0
@@ -1806,10 +1821,10 @@
     },
     {
      "name": "witness: other frame",
-     "frames": 79,
+     "frames": 88,
      "escaped": 0,
      "stopped": [
-      79,
+      88,
       0,
       0,
       0,
@@ -1821,7 +1836,7 @@
      "checker_reason": [
       0,
       0,
-      79,
+      88,
       0,
       0,
       0,
@@ -1836,10 +1851,10 @@
     },
     {
      "name": "witness: other epoch",
-     "frames": 68,
+     "frames": 60,
      "escaped": 0,
      "stopped": [
-      68,
+      60,
       0,
       0,
       0,
@@ -1852,7 +1867,7 @@
       0,
       0,
       0,
-      68,
+      60,
       0,
       0,
       0,
@@ -1866,71 +1881,71 @@
     },
     {
      "name": "witness: other destination",
-     "frames": 71,
+     "frames": 64,
      "escaped": 0,
      "stopped": [
-      69,
+      64,
       0,
       0,
       0,
       0,
-      2,
+      0,
       0,
       0
      ],
      "checker_reason": [
-      2,
       0,
       0,
       0,
-      27,
       0,
-      31,
+      14,
+      0,
+      41,
       0,
       0,
       0,
-      11,
+      9,
       0,
       0
      ]
     },
     {
      "name": "witness: copied from another destination",
-     "frames": 72,
+     "frames": 66,
      "escaped": 0,
      "stopped": [
-      71,
+      66,
       0,
       0,
       0,
       0,
-      1,
+      0,
       0,
       0
      ],
      "checker_reason": [
-      1,
       0,
       0,
       0,
       0,
       0,
-      21,
+      0,
+      36,
       0,
       0,
       0,
-      50,
+      30,
       0,
       0
      ]
     },
     {
      "name": "gate: forged grant",
-     "frames": 80,
+     "frames": 73,
      "escaped": 0,
      "stopped": [
       0,
-      80,
+      73,
       0,
       0,
       0,
@@ -1941,11 +1956,11 @@
     },
     {
      "name": "gate: grant with a copied tag",
-     "frames": 67,
+     "frames": 66,
      "escaped": 0,
      "stopped": [
       0,
-      67,
+      66,
       0,
       0,
       0,
@@ -1956,12 +1971,12 @@
     },
     {
      "name": "memory: payload byte changed",
-     "frames": 72,
+     "frames": 83,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      72,
+      83,
       0,
       0,
       0,
@@ -1971,12 +1986,27 @@
     },
     {
      "name": "memory: stale row epoch",
-     "frames": 80,
+     "frames": 59,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      80,
+      59,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row of another frame",
+     "frames": 74,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      74,
       0,
       0,
       0,
@@ -1986,12 +2016,12 @@
     },
     {
      "name": "memory: row owner changed",
-     "frames": 75,
+     "frames": 81,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      75,
+      81,
       0,
       0,
       0,
@@ -2001,12 +2031,12 @@
     },
     {
      "name": "memory: row CRC changed",
-     "frames": 78,
+     "frames": 77,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      78,
+      77,
       0,
       0,
       0,
@@ -2016,14 +2046,14 @@
     },
     {
      "name": "checker fault raised",
-     "frames": 79,
+     "frames": 73,
      "escaped": 0,
      "stopped": [
       0,
       0,
       0,
       0,
-      79,
+      73,
       0,
       0,
       0
@@ -2031,13 +2061,13 @@
     },
     {
      "name": "stall past the deadline",
-     "frames": 83,
+     "frames": 71,
      "escaped": 0,
      "stopped": [
       0,
       0,
       0,
-      83,
+      71,
       0,
       0,
       0,
@@ -2062,24 +2092,24 @@
    ],
    "bounds": {
     "identity_per_rank_decision": {
-     "n": 20753,
+     "n": 18576,
      "events": 0,
-     "ucb": 0.00021112918766119212
+     "ucb": 0.00023586939176232992
     },
     "identity_per_granted_destination": {
-     "n": 13284,
+     "n": 12363,
      "events": 0,
-     "ucb": 0.0003298181239869245
+     "ucb": 0.0003543840595818899
     },
     "visibility_per_frame": {
-     "n": 1627,
+     "n": 1633,
      "events": 0,
-     "ucb": 0.002689693199569349
+     "ucb": 0.0026798239306732637
     },
     "admission_per_committed_frame": {
-     "n": 1114,
+     "n": 1090,
      "events": 0,
-     "ucb": 0.0039258701630517714
+     "ucb": 0.0040121377041252545
     }
    }
   }
@@ -2087,7 +2117,7 @@
  "full": {
   "honest_test": {
    "campaign": "honest",
-   "contract": "e2d789634003b5b6",
+   "contract": "587144986c88b527",
    "seed": 2027,
    "frame_range": 5200000,
    "slack": -1,
@@ -2102,18 +2132,18 @@
    "frames": 5200000,
    "exit_frames": 394210,
    "admitted_frames": 4805790,
-   "committed_frames": 3159680,
-   "requested_destinations": 51697072,
-   "requested_R1": 22963884,
-   "requested_R2": 28733188,
-   "granted_destinations": 51697072,
-   "rank_decisions": 80430260,
+   "committed_frames": 3117928,
+   "requested_destinations": 53720049,
+   "requested_R1": 24664458,
+   "requested_R2": 29055591,
+   "granted_destinations": 53720049,
+   "rank_decisions": 82775640,
    "rescues": 0,
    "refused_destinations": 0,
    "failed_obligation_frames": {
     "adm": 0,
     "replay": 0,
-    "range": 1646110,
+    "range": 1687862,
     "deadline": 0,
     "checker_fault": 0
    },
@@ -2126,119 +2156,119 @@
    "by_regime": {
     "gaussian": {
      "gap": {
-      "destinations": 6468272,
-      "W": 33972545,
-      "WQ": 19220435,
+      "destinations": 6727742,
+      "W": 35143531,
+      "WQ": 19945201,
       "stop_depth": [
-       475130,
-       750508,
-       880679,
-       739251,
-       3622704
+       500129,
+       784687,
+       921071,
+       769048,
+       3752807
       ]
      },
      "level": {
-      "destinations": 6458878,
-      "W": 75342056,
-      "WQ": 15019511,
+      "destinations": 6709485,
+      "W": 77849467,
+      "WQ": 15555355,
       "stop_depth": [
-       472620,
-       1193548,
-       1800867,
-       1743143,
-       1248700
+       498799,
+       1247217,
+       1871032,
+       1803674,
+       1288763
       ]
      }
     },
     "planted": {
      "gap": {
-      "destinations": 6456570,
-      "W": 15924525,
-      "WQ": 10608667,
+      "destinations": 6709359,
+      "W": 16189550,
+      "WQ": 10794366,
       "stop_depth": [
-       2635621,
-       952506,
-       683054,
-       451503,
-       1733886
+       2808179,
+       985081,
+       697940,
+       459231,
+       1758928
       ]
      },
      "level": {
-      "destinations": 6461566,
-      "W": 35027771,
-      "WQ": 8218080,
+      "destinations": 6719825,
+      "W": 35632003,
+      "WQ": 8374848,
       "stop_depth": [
-       2639497,
-       1320546,
-       1132250,
-       844058,
-       525215
+       2810224,
+       1366371,
+       1153367,
+       857709,
+       532154
       ]
      }
     },
     "near_tie": {
      "gap": {
-      "destinations": 6461936,
-      "W": 46301422,
-      "WQ": 19599899,
+      "destinations": 6714444,
+      "W": 47806944,
+      "WQ": 20312089,
       "stop_depth": [
-       479902,
-       700664,
-       792068,
-       642109,
-       3847193
+       506647,
+       734168,
+       825068,
+       666459,
+       3982102
       ]
      },
      "level": {
-      "destinations": 6464452,
-      "W": 87570969,
-      "WQ": 16006672,
+      "destinations": 6717310,
+      "W": 90479355,
+      "WQ": 16575792,
       "stop_depth": [
-       478938,
-       1105833,
-       1579560,
-       1458765,
-       1841356
+       506069,
+       1156618,
+       1644074,
+       1511170,
+       1899379
       ]
      }
     },
     "exact_tie": {
      "gap": {
-      "destinations": 6457792,
-      "W": 46274321,
-      "WQ": 19587809,
+      "destinations": 6704556,
+      "W": 47764122,
+      "WQ": 20285432,
       "stop_depth": [
-       478929,
-       700257,
-       793017,
-       640838,
-       3844751
+       504049,
+       732367,
+       825613,
+       668269,
+       3974258
       ]
      },
      "level": {
-      "destinations": 6467606,
-      "W": 87557116,
-      "WQ": 16001938,
+      "destinations": 6717328,
+      "W": 90433668,
+      "WQ": 16567818,
       "stop_depth": [
-       480235,
-       1109300,
-       1579611,
-       1460424,
-       1838036
+       506601,
+       1158424,
+       1644129,
+       1511560,
+       1896614
       ]
      }
     }
    },
    "bounds": {
     "identity_per_rank_decision": {
-     "n": 80430260,
+     "n": 82775640,
      "events": 0,
-     "ucb": 5.448231194705089e-08
+     "ucb": 5.293860027762639e-08
     },
     "identity_per_granted_destination": {
-     "n": 51697072,
+     "n": 53720049,
      "events": 0,
-     "ucb": 8.476353262242492e-08
+     "ucb": 8.157152753061666e-08
     },
     "visibility_per_frame": {
      "n": 5200000,
@@ -2246,20 +2276,20 @@
      "ucb": 8.426970746755978e-07
     },
     "admission_per_committed_frame": {
-     "n": 3159680,
+     "n": 3117928,
      "events": 0,
-     "ucb": 1.386856769056211e-06
+     "ucb": 1.4054280776725842e-06
     },
     "liveness_per_requested_destination": {
-     "n": 51697072,
+     "n": 53720049,
      "events": 0,
-     "ucb": 8.476353262242492e-08
+     "ucb": 8.157152753061666e-08
     }
    }
   },
   "honest_test_slack8": {
    "campaign": "honest",
-   "contract": "e2d789634003b5b6",
+   "contract": "587144986c88b527",
    "seed": 2028,
    "frame_range": 1000000,
    "slack": 8,
@@ -2274,18 +2304,18 @@
    "frames": 1000000,
    "exit_frames": 75633,
    "admitted_frames": 924367,
-   "committed_frames": 746153,
-   "requested_destinations": 9941668,
-   "requested_R1": 4416374,
-   "requested_R2": 5525294,
-   "granted_destinations": 6937080,
-   "rank_decisions": 10008285,
-   "rescues": 501959,
-   "refused_destinations": 3004588,
+   "committed_frames": 745754,
+   "requested_destinations": 10336086,
+   "requested_R1": 4746455,
+   "requested_R2": 5589631,
+   "granted_destinations": 7234107,
+   "rank_decisions": 10342359,
+   "rescues": 510658,
+   "refused_destinations": 3101979,
    "failed_obligation_frames": {
     "adm": 0,
     "replay": 0,
-    "range": 178214,
+    "range": 178613,
     "deadline": 0,
     "checker_fault": 0
    },
@@ -2298,119 +2328,119 @@
    "by_regime": {
     "gaussian": {
      "gap": {
-      "destinations": 1248584,
-      "W": 5883491,
-      "WQ": 3662165,
+      "destinations": 1294579,
+      "W": 6066840,
+      "WQ": 3785527,
       "stop_depth": [
-       91125,
-       144368,
-       180150,
-       174267,
-       658674
+       96030,
+       151131,
+       187333,
+       180610,
+       679475
       ]
      },
      "level": {
-      "destinations": 1248742,
-      "W": 7935072,
-      "WQ": 1688031,
+      "destinations": 1298399,
+      "W": 8229532,
+      "WQ": 1755163,
       "stop_depth": [
-       91655,
-       715144,
-       360988,
-       72909,
-       8046
+       96504,
+       741482,
+       376047,
+       75877,
+       8489
       ]
      }
     },
     "planted": {
      "gap": {
-      "destinations": 1245478,
-      "W": 2918681,
-      "WQ": 2036976,
+      "destinations": 1296729,
+      "W": 2967788,
+      "WQ": 2073995,
       "stop_depth": [
-       508797,
-       183413,
-       133132,
-       93245,
-       326891
+       542775,
+       191596,
+       136184,
+       94665,
+       331509
       ]
      },
      "level": {
-      "destinations": 1247560,
-      "W": 4372833,
-      "WQ": 1096128,
+      "destinations": 1295234,
+      "W": 4448799,
+      "WQ": 1118574,
       "stop_depth": [
-       510316,
-       451960,
-       220228,
-       56512,
-       8544
+       541727,
+       463006,
+       224659,
+       57118,
+       8724
       ]
      }
     },
     "near_tie": {
      "gap": {
-      "destinations": 1243032,
-      "W": 6394946,
-      "WQ": 3533977,
+      "destinations": 1290624,
+      "W": 6610572,
+      "WQ": 3660276,
       "stop_depth": [
-       91302,
-       135848,
-       237585,
-       190229,
-       588068
+       96218,
+       142345,
+       246455,
+       197403,
+       608203
       ]
      },
      "level": {
-      "destinations": 1229676,
-      "W": 8011976,
-      "WQ": 1614172,
+      "destinations": 1282598,
+      "W": 8330341,
+      "WQ": 1684144,
       "stop_depth": [
-       90896,
-       739620,
-       330092,
-       61904,
-       7164
+       96339,
+       769068,
+       344168,
+       65352,
+       7671
       ]
      }
     },
     "exact_tie": {
      "gap": {
-      "destinations": 1241830,
-      "W": 6369142,
-      "WQ": 3520521,
+      "destinations": 1291241,
+      "W": 6603293,
+      "WQ": 3659419,
       "stop_depth": [
-       92395,
-       136883,
-       238335,
-       189900,
-       584317
+       97133,
+       142365,
+       246362,
+       197194,
+       608187
       ]
      },
      "level": {
-      "destinations": 1236766,
-      "W": 8059032,
-      "WQ": 1623580,
+      "destinations": 1286682,
+      "W": 8358399,
+      "WQ": 1687666,
       "stop_depth": [
-       91335,
-       743746,
-       332407,
-       62092,
-       7186
+       96887,
+       772155,
+       344866,
+       65317,
+       7457
       ]
      }
     }
    },
    "bounds": {
     "identity_per_rank_decision": {
-     "n": 10008285,
+     "n": 10342359,
      "events": 0,
-     "ucb": 4.3783981724750454e-07
+     "ucb": 4.2369692507755823e-07
     },
     "identity_per_granted_destination": {
-     "n": 6937080,
+     "n": 7234107,
      "events": 0,
-     "ucb": 6.316815217139069e-07
+     "ucb": 6.057451607334579e-07
     },
     "visibility_per_frame": {
      "n": 1000000,
@@ -2418,15 +2448,15 @@
      "ucb": 4.382017033609192e-06
     },
     "admission_per_committed_frame": {
-     "n": 746153,
+     "n": 745754,
      "events": 0,
-     "ucb": 5.872808616006903e-06
+     "ucb": 5.875950729563599e-06
     }
    }
   },
   "honest_stress": {
    "campaign": "honest",
-   "contract": "3d1bba252068b457",
+   "contract": "28b27ccacbd0f093",
    "seed": 2029,
    "frame_range": 2000000,
    "slack": -1,
@@ -2441,18 +2471,18 @@
    "frames": 2000000,
    "exit_frames": 327094,
    "admitted_frames": 1672906,
-   "committed_frames": 1594281,
-   "requested_destinations": 14655525,
-   "requested_R1": 6292027,
-   "requested_R2": 8363498,
-   "granted_destinations": 14655525,
-   "rank_decisions": 23019023,
+   "committed_frames": 1626248,
+   "requested_destinations": 13659221,
+   "requested_R1": 6725121,
+   "requested_R2": 6934100,
+   "granted_destinations": 13659221,
+   "rank_decisions": 20593321,
    "rescues": 0,
    "refused_destinations": 0,
    "failed_obligation_frames": {
     "adm": 0,
     "replay": 0,
-    "range": 78625,
+    "range": 46658,
     "deadline": 0,
     "checker_fault": 0
    },
@@ -2465,127 +2495,127 @@
    "by_regime": {
     "gaussian": {
      "gap": {
-      "destinations": 1829188,
-      "W": 15005268,
-      "WQ": 7620191,
+      "destinations": 1705506,
+      "W": 13717233,
+      "WQ": 7057409,
       "stop_depth": [
-       31378,
-       102434,
-       164823,
-       168667,
-       127320,
-       1234566
+       31784,
+       100018,
+       158242,
+       158662,
+       119079,
+       1137721
       ]
      },
      "level": {
-      "destinations": 1830055,
-      "W": 30575834,
-      "WQ": 5642643,
+      "destinations": 1704771,
+      "W": 28013891,
+      "WQ": 5206915,
       "stop_depth": [
-       31308,
-       177633,
-       397210,
-       508438,
-       432054,
-       283412
+       31727,
+       172966,
+       376611,
+       470738,
+       395132,
+       257597
       ]
      }
     },
     "planted": {
      "gap": {
-      "destinations": 1826823,
-      "W": 8388363,
-      "WQ": 5186267,
+      "destinations": 1704332,
+      "W": 7336966,
+      "WQ": 4589389,
       "stop_depth": [
-       339965,
-       271906,
-       240383,
-       168067,
-       103116,
-       703386
+       354525,
+       268547,
+       228785,
+       153841,
+       91421,
+       607213
       ]
      },
      "level": {
-      "destinations": 1837947,
-      "W": 18126618,
-      "WQ": 3759650,
+      "destinations": 1710559,
+      "W": 15885812,
+      "WQ": 3317318,
       "stop_depth": [
-       341809,
-       401773,
-       409884,
-       330514,
-       223268,
-       130699
+       355691,
+       392846,
+       373576,
+       287358,
+       190194,
+       110894
       ]
      }
     },
     "near_tie": {
      "gap": {
-      "destinations": 1837164,
-      "W": 21116628,
-      "WQ": 7748888,
+      "destinations": 1712751,
+      "W": 19210510,
+      "WQ": 7175599,
       "stop_depth": [
-       36457,
-       102084,
-       150616,
-       144748,
-       104967,
-       1298292
+       36377,
+       99758,
+       144340,
+       137615,
+       98989,
+       1195672
       ]
      },
      "level": {
-      "destinations": 1829895,
-      "W": 35717279,
-      "WQ": 6103650,
+      "destinations": 1704326,
+      "W": 32668041,
+      "WQ": 5619330,
       "stop_depth": [
-       35782,
-       173140,
-       346643,
-       406158,
-       322110,
-       546062
+       36546,
+       167459,
+       330210,
+       380681,
+       297742,
+       491688
       ]
      }
     },
     "exact_tie": {
      "gap": {
-      "destinations": 1831431,
-      "W": 21098244,
-      "WQ": 7731878,
+      "destinations": 1709340,
+      "W": 19195044,
+      "WQ": 7164732,
       "stop_depth": [
-       35825,
-       101007,
-       149582,
-       144680,
-       104018,
-       1296319
+       36027,
+       99161,
+       143820,
+       137615,
+       98499,
+       1194218
       ]
      },
      "level": {
-      "destinations": 1833022,
-      "W": 35754956,
-      "WQ": 6110728,
+      "destinations": 1707636,
+      "W": 32722498,
+      "WQ": 5629572,
       "stop_depth": [
-       35967,
-       173825,
-       346823,
-       407977,
-       322824,
-       545606
+       36488,
+       168773,
+       329969,
+       381273,
+       298623,
+       492510
       ]
      }
     }
    },
    "bounds": {
     "identity_per_rank_decision": {
-     "n": 23019023,
+     "n": 20593321,
      "events": 0,
-     "ucb": 1.903654302609053e-07
+     "ucb": 2.1278870797240387e-07
     },
     "identity_per_granted_destination": {
-     "n": 14655525,
+     "n": 13659221,
      "events": 0,
-     "ucb": 2.9900163791861965e-07
+     "ucb": 3.208108230896226e-07
     },
     "visibility_per_frame": {
      "n": 2000000,
@@ -2593,20 +2623,20 @@
      "ucb": 2.1910109170690154e-06
     },
     "admission_per_committed_frame": {
-     "n": 1594281,
+     "n": 1626248,
      "events": 0,
-     "ucb": 2.7485873647616712e-06
+     "ucb": 2.6945587209682584e-06
     },
     "liveness_per_requested_destination": {
-     "n": 14655525,
+     "n": 13659221,
      "events": 0,
-     "ucb": 2.9900163791861965e-07
+     "ucb": 3.208108230896226e-07
     }
    }
   },
   "attack_test": {
    "campaign": "attack",
-   "contract": "e2d789634003b5b6",
+   "contract": "587144986c88b527",
    "seed": 2030,
    "frame_range": 2000000,
    "slack": -1,
@@ -2618,23 +2648,23 @@
     "RMAX": 2,
     "NCLS": 10
    },
-   "frames": 1772018,
+   "frames": 1810927,
    "exit_frames": 0,
-   "admitted_frames": 1772018,
-   "committed_frames": 874106,
-   "requested_destinations": 19490400,
-   "requested_R1": 8556284,
-   "requested_R2": 10934116,
-   "granted_destinations": 18411165,
-   "rank_decisions": 28707328,
-   "rescues": 19113,
-   "refused_destinations": 1079235,
+   "admitted_frames": 1810927,
+   "committed_frames": 857627,
+   "requested_destinations": 20246315,
+   "requested_R1": 9268701,
+   "requested_R2": 10977614,
+   "granted_destinations": 19190862,
+   "rank_decisions": 29575474,
+   "rescues": 17639,
+   "refused_destinations": 1055453,
    "failed_obligation_frames": {
     "adm": 0,
-    "replay": 328820,
-    "range": 578346,
-    "deadline": 82297,
-    "checker_fault": 81901
+    "replay": 401623,
+    "range": 588526,
+    "deadline": 80276,
+    "checker_fault": 80238
    },
    "events": {
     "identity": 0,
@@ -2645,105 +2675,105 @@
    "by_regime": {
     "gaussian": {
      "gap": {
-      "destinations": 2440860,
-      "W": 12840546,
-      "WQ": 7259314,
+      "destinations": 2536879,
+      "W": 13248085,
+      "WQ": 7518223,
       "stop_depth": [
-       178635,
-       281778,
-       332579,
-       279094,
-       1368774
+       188713,
+       296883,
+       346999,
+       289794,
+       1414490
       ]
      },
      "level": {
-      "destinations": 2437932,
-      "W": 28487677,
-      "WQ": 5674380,
+      "destinations": 2532185,
+      "W": 29370848,
+      "WQ": 5869996,
       "stop_depth": [
-       178093,
-       448358,
-       680358,
-       659186,
-       471937
+       187993,
+       470383,
+       706988,
+       681647,
+       485174
       ]
      }
     },
     "planted": {
      "gap": {
-      "destinations": 2429360,
-      "W": 6040128,
-      "WQ": 4019870,
+      "destinations": 2523255,
+      "W": 6108989,
+      "WQ": 4073911,
       "stop_depth": [
-       984649,
-       357905,
-       257156,
-       170947,
-       658703
+       1051200,
+       372253,
+       262452,
+       172646,
+       664704
       ]
      },
      "level": {
-      "destinations": 2444590,
-      "W": 13377769,
-      "WQ": 3132247,
+      "destinations": 2540876,
+      "W": 13547284,
+      "WQ": 3179188,
       "stop_depth": [
-       990650,
-       499206,
-       431295,
-       323305,
-       200134
+       1058347,
+       516587,
+       437116,
+       326935,
+       201891
       ]
      }
     },
     "near_tie": {
      "gap": {
-      "destinations": 2435072,
-      "W": 17488514,
-      "WQ": 7395920,
+      "destinations": 2532495,
+      "W": 18048874,
+      "WQ": 7665966,
       "stop_depth": [
-       179652,
-       262920,
-       297654,
-       241692,
-       1453154
+       189956,
+       276658,
+       311727,
+       250762,
+       1503392
       ]
      },
      "level": {
-      "destinations": 2436616,
-      "W": 33050772,
-      "WQ": 6036712,
+      "destinations": 2526712,
+      "W": 34044909,
+      "WQ": 6237375,
       "stop_depth": [
-       180135,
-       415797,
-       596094,
-       549633,
-       694957
+       189806,
+       434659,
+       618968,
+       568336,
+       714943
       ]
      }
     },
     "exact_tie": {
      "gap": {
-      "destinations": 2431022,
-      "W": 17492549,
-      "WQ": 7386875,
+      "destinations": 2526641,
+      "W": 18029661,
+      "WQ": 7651128,
       "stop_depth": [
-       179202,
-       262330,
-       295898,
-       241619,
-       1451973
+       189502,
+       275720,
+       309982,
+       250304,
+       1501133
       ]
      },
      "level": {
-      "destinations": 2434948,
-      "W": 33038332,
-      "WQ": 6034331,
+      "destinations": 2527272,
+      "W": 34044000,
+      "WQ": 6236314,
       "stop_depth": [
-       179487,
-       415504,
-       595550,
-       549901,
-       694506
+       189574,
+       435709,
+       619341,
+       568669,
+       713979
       ]
      }
     }
@@ -2761,10 +2791,10 @@
    "attacks": [
     {
      "name": "witness: digest bit flipped",
-     "frames": 82392,
+     "frames": 80503,
      "escaped": 0,
      "stopped": [
-      82392,
+      80503,
       0,
       0,
       0,
@@ -2779,7 +2809,7 @@
       0,
       0,
       0,
-      82392,
+      80503,
       0,
       0,
       0,
@@ -2791,20 +2821,20 @@
     },
     {
      "name": "witness: members replaced",
-     "frames": 82032,
+     "frames": 80555,
      "escaped": 0,
      "stopped": [
-      79168,
+      77646,
       0,
       0,
       0,
       0,
-      2864,
+      2909,
       0,
       0
      ],
      "checker_reason": [
-      2864,
+      2909,
       0,
       0,
       0,
@@ -2814,17 +2844,17 @@
       0,
       0,
       0,
-      79168,
+      77646,
       0,
       0
      ]
     },
     {
      "name": "witness: member count changed",
-     "frames": 81931,
+     "frames": 79991,
      "escaped": 0,
      "stopped": [
-      81931,
+      79991,
       0,
       0,
       0,
@@ -2842,7 +2872,7 @@
       0,
       0,
       0,
-      81931,
+      79991,
       0,
       0,
       0,
@@ -2851,10 +2881,10 @@
     },
     {
      "name": "witness: requested degree changed",
-     "frames": 81875,
+     "frames": 80445,
      "escaped": 0,
      "stopped": [
-      81875,
+      80445,
       0,
       0,
       0,
@@ -2870,7 +2900,7 @@
       0,
       0,
       0,
-      81875,
+      80445,
       0,
       0,
       0,
@@ -2881,10 +2911,10 @@
     },
     {
      "name": "witness: claimed degree lowered",
-     "frames": 82181,
+     "frames": 80009,
      "escaped": 0,
      "stopped": [
-      82181,
+      80009,
       0,
       0,
       0,
@@ -2901,8 +2931,8 @@
       0,
       0,
       0,
-      46265,
-      35916,
+      42614,
+      37395,
       0,
       0,
       0,
@@ -2911,10 +2941,10 @@
     },
     {
      "name": "witness: rescue flag flipped",
-     "frames": 82626,
+     "frames": 80655,
      "escaped": 0,
      "stopped": [
-      82626,
+      80655,
       0,
       0,
       0,
@@ -2931,7 +2961,7 @@
       0,
       0,
       0,
-      82626,
+      80655,
       0,
       0,
       0,
@@ -2941,20 +2971,20 @@
     },
     {
      "name": "witness: rescue claimed for a full request",
-     "frames": 46392,
+     "frames": 42960,
      "escaped": 0,
      "stopped": [
-      27279,
+      25321,
       0,
       0,
       0,
       0,
-      19113,
+      17639,
       0,
       0
      ],
      "checker_reason": [
-      19113,
+      17639,
       0,
       0,
       0,
@@ -2964,17 +2994,17 @@
       0,
       0,
       0,
-      11306,
-      1508,
-      14465
+      10499,
+      1375,
+      13447
      ]
     },
     {
      "name": "witness: tie flag flipped",
-     "frames": 82495,
+     "frames": 80089,
      "escaped": 0,
      "stopped": [
-      82495,
+      80089,
       0,
       0,
       0,
@@ -2995,27 +3025,27 @@
       0,
       0,
       0,
-      82495,
+      80089,
       0
      ]
     },
     {
      "name": "witness: fewer planes declared",
-     "frames": 81763,
+     "frames": 80699,
      "escaped": 0,
      "stopped": [
-      43012,
+      42795,
       0,
       0,
       0,
       0,
-      38751,
+      37904,
       0,
       0
      ],
      "checker_reason": [
-      38751,
-      12739,
+      37904,
+      12941,
       0,
       0,
       0,
@@ -3024,17 +3054,17 @@
       0,
       0,
       0,
-      30273,
+      29854,
       0,
       0
      ]
     },
     {
      "name": "witness: mask outside the residual planes",
-     "frames": 82442,
+     "frames": 79985,
      "escaped": 0,
      "stopped": [
-      82442,
+      79985,
       0,
       0,
       0,
@@ -3053,7 +3083,7 @@
       0,
       0,
       0,
-      82442,
+      79985,
       0,
       0,
       0
@@ -3061,10 +3091,10 @@
     },
     {
      "name": "witness: other frame",
-     "frames": 82139,
+     "frames": 80346,
      "escaped": 0,
      "stopped": [
-      82139,
+      80346,
       0,
       0,
       0,
@@ -3076,7 +3106,7 @@
      "checker_reason": [
       0,
       0,
-      82139,
+      80346,
       0,
       0,
       0,
@@ -3091,10 +3121,10 @@
     },
     {
      "name": "witness: other epoch",
-     "frames": 82276,
+     "frames": 80716,
      "escaped": 0,
      "stopped": [
-      82276,
+      80716,
       0,
       0,
       0,
@@ -3107,7 +3137,7 @@
       0,
       0,
       0,
-      82276,
+      80716,
       0,
       0,
       0,
@@ -3121,71 +3151,71 @@
     },
     {
      "name": "witness: other destination",
-     "frames": 81662,
+     "frames": 80549,
      "escaped": 0,
      "stopped": [
-      81342,
+      80326,
       0,
       0,
       0,
       0,
-      320,
+      223,
       0,
       0
      ],
      "checker_reason": [
-      320,
+      223,
       0,
       0,
       0,
-      27018,
+      27439,
       0,
-      34979,
+      38630,
       0,
       0,
       0,
-      19345,
-      0,
+      14256,
+      1,
       0
      ]
     },
     {
      "name": "witness: copied from another destination",
-     "frames": 81709,
+     "frames": 80091,
      "escaped": 0,
      "stopped": [
-      80701,
+      79387,
       0,
       0,
       0,
       0,
-      1008,
+      704,
       0,
       0
      ],
      "checker_reason": [
-      1008,
+      704,
       0,
       0,
       0,
       0,
       0,
-      18715,
+      36599,
       0,
       0,
       0,
-      61980,
-      6,
+      42783,
+      5,
       0
      ]
     },
     {
      "name": "gate: forged grant",
-     "frames": 82446,
+     "frames": 80352,
      "escaped": 0,
      "stopped": [
       0,
-      82446,
+      80352,
       0,
       0,
       0,
@@ -3196,11 +3226,11 @@
     },
     {
      "name": "gate: grant with a copied tag",
-     "frames": 82639,
+     "frames": 80845,
      "escaped": 0,
      "stopped": [
       0,
-      82639,
+      80845,
       0,
       0,
       0,
@@ -3211,12 +3241,12 @@
     },
     {
      "name": "memory: payload byte changed",
-     "frames": 82318,
+     "frames": 80232,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      82318,
+      80232,
       0,
       0,
       0,
@@ -3226,12 +3256,27 @@
     },
     {
      "name": "memory: stale row epoch",
-     "frames": 82309,
+     "frames": 79731,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      82309,
+      79731,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row of another frame",
+     "frames": 80672,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      80672,
       0,
       0,
       0,
@@ -3241,12 +3286,12 @@
     },
     {
      "name": "memory: row owner changed",
-     "frames": 82319,
+     "frames": 80744,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      82319,
+      80744,
       0,
       0,
       0,
@@ -3256,12 +3301,12 @@
     },
     {
      "name": "memory: row CRC changed",
-     "frames": 81874,
+     "frames": 80244,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      81874,
+      80244,
       0,
       0,
       0,
@@ -3271,14 +3316,14 @@
     },
     {
      "name": "checker fault raised",
-     "frames": 81901,
+     "frames": 80238,
      "escaped": 0,
      "stopped": [
       0,
       0,
       0,
       0,
-      81901,
+      80238,
       0,
       0,
       0
@@ -3286,13 +3331,13 @@
     },
     {
      "name": "stall past the deadline",
-     "frames": 82297,
+     "frames": 80276,
      "escaped": 0,
      "stopped": [
       0,
       0,
       0,
-      82297,
+      80276,
       0,
       0,
       0,
@@ -3317,30 +3362,30 @@
    ],
    "bounds": {
     "identity_per_rank_decision": {
-     "n": 28707328,
+     "n": 29575474,
      "events": 0,
-     "ucb": 1.5264486824503255e-07
+     "ucb": 1.4816419544262071e-07
     },
     "identity_per_granted_destination": {
-     "n": 18411165,
+     "n": 19190862,
      "events": 0,
-     "ucb": 2.380091706957489e-07
+     "ucb": 2.2833920302171042e-07
     },
     "visibility_per_frame": {
-     "n": 1772018,
+     "n": 1810927,
      "events": 0,
-     "ucb": 2.472898817346893e-06
+     "ucb": 2.4197669662720224e-06
     },
     "admission_per_committed_frame": {
-     "n": 874106,
+     "n": 857627,
      "events": 0,
-     "ucb": 5.013139883273262e-06
+     "ucb": 5.109465350038795e-06
     }
    }
   },
   "attack_stress": {
    "campaign": "attack",
-   "contract": "3d1bba252068b457",
+   "contract": "28b27ccacbd0f093",
    "seed": 2031,
    "frame_range": 1000000,
    "slack": -1,
@@ -3352,23 +3397,23 @@
     "RMAX": 2,
     "NCLS": 7
    },
-   "frames": 820151,
+   "frames": 818587,
    "exit_frames": 0,
-   "admitted_frames": 820151,
-   "committed_frames": 569235,
-   "requested_destinations": 7185936,
-   "requested_R1": 3056202,
-   "requested_R2": 4129734,
-   "granted_destinations": 6690638,
-   "rank_decisions": 10524545,
-   "rescues": 10138,
-   "refused_destinations": 495298,
+   "admitted_frames": 818587,
+   "committed_frames": 551973,
+   "requested_destinations": 6684066,
+   "requested_R1": 3281378,
+   "requested_R2": 3402688,
+   "granted_destinations": 6211152,
+   "rank_decisions": 9363443,
+   "rescues": 8710,
+   "refused_destinations": 472914,
    "failed_obligation_frames": {
     "adm": 0,
-    "replay": 152827,
-    "range": 32405,
-    "deadline": 38089,
-    "checker_fault": 38207
+    "replay": 181926,
+    "range": 18887,
+    "deadline": 36577,
+    "checker_fault": 36269
    },
    "events": {
     "identity": 0,
@@ -3379,113 +3424,113 @@
    "by_regime": {
     "gaussian": {
      "gap": {
-      "destinations": 894753,
-      "W": 7347294,
-      "WQ": 3728470,
+      "destinations": 831903,
+      "W": 6691787,
+      "WQ": 3443988,
       "stop_depth": [
-       15336,
-       50113,
-       80669,
-       82320,
-       61516,
-       604799
+       15260,
+       48941,
+       76839,
+       77390,
+       58166,
+       555307
       ]
      },
      "level": {
-      "destinations": 907186,
-      "W": 15176899,
-      "WQ": 2799400,
+      "destinations": 841977,
+      "W": 13837526,
+      "WQ": 2570849,
       "stop_depth": [
-       15073,
-       88356,
-       196318,
-       252159,
-       214469,
-       140811
+       15474,
+       85498,
+       186051,
+       233174,
+       195173,
+       126607
       ]
      }
     },
     "planted": {
      "gap": {
-      "destinations": 900408,
-      "W": 4151997,
-      "WQ": 2565960,
+      "destinations": 837474,
+      "W": 3613667,
+      "WQ": 2260380,
       "stop_depth": [
-       165408,
-       133775,
-       119135,
-       82970,
-       50595,
-       348525
+       172697,
+       132210,
+       112897,
+       75424,
+       45126,
+       299120
       ]
      },
      "level": {
-      "destinations": 901786,
-      "W": 8954202,
-      "WQ": 1854961,
+      "destinations": 836178,
+      "W": 7800656,
+      "WQ": 1626163,
       "stop_depth": [
-       165327,
-       196259,
-       201213,
-       164321,
-       110017,
-       64649
+       173202,
+       191063,
+       182775,
+       141327,
+       93486,
+       54325
       ]
      }
     },
     "near_tie": {
      "gap": {
-      "destinations": 895773,
-      "W": 10302145,
-      "WQ": 3779057,
+      "destinations": 835399,
+      "W": 9361474,
+      "WQ": 3498006,
       "stop_depth": [
-       17611,
-       49753,
-       73524,
-       70503,
-       51163,
-       633219
+       17829,
+       49067,
+       70413,
+       67039,
+       48259,
+       582792
       ]
      },
      "level": {
-      "destinations": 895996,
-      "W": 17554645,
-      "WQ": 2994951,
+      "destinations": 833101,
+      "W": 16018940,
+      "WQ": 2751413,
       "stop_depth": [
-       17490,
-       83651,
-       169117,
-       198788,
-       158048,
-       268902
+       17706,
+       81958,
+       160323,
+       185123,
+       146515,
+       241476
       ]
      }
     },
     "exact_tie": {
      "gap": {
-      "destinations": 896066,
-      "W": 10328153,
-      "WQ": 3783296,
+      "destinations": 834490,
+      "W": 9360228,
+      "WQ": 3493007,
       "stop_depth": [
-       17316,
-       49899,
-       72751,
-       70466,
-       51673,
-       633961
+       17877,
+       48924,
+       70348,
+       67424,
+       48470,
+       581447
       ]
      },
      "level": {
-      "destinations": 893968,
-      "W": 17443669,
-      "WQ": 2981022,
+      "destinations": 833544,
+      "W": 15983510,
+      "WQ": 2748295,
       "stop_depth": [
-       17621,
-       84518,
-       169399,
-       198632,
-       157180,
-       266618
+       17612,
+       82236,
+       161182,
+       186538,
+       145799,
+       240177
       ]
      }
     }
@@ -3503,10 +3548,10 @@
    "attacks": [
     {
      "name": "witness: digest bit flipped",
-     "frames": 38149,
+     "frames": 36254,
      "escaped": 0,
      "stopped": [
-      38149,
+      36254,
       0,
       0,
       0,
@@ -3521,7 +3566,7 @@
       0,
       0,
       0,
-      38149,
+      36254,
       0,
       0,
       0,
@@ -3533,20 +3578,20 @@
     },
     {
      "name": "witness: members replaced",
-     "frames": 38060,
+     "frames": 36528,
      "escaped": 0,
      "stopped": [
-      36159,
+      34503,
       0,
       0,
       0,
       0,
-      1901,
+      2025,
       0,
       0
      ],
      "checker_reason": [
-      1901,
+      2025,
       0,
       0,
       0,
@@ -3556,17 +3601,17 @@
       0,
       0,
       0,
-      36159,
+      34503,
       0,
       0
      ]
     },
     {
      "name": "witness: member count changed",
-     "frames": 37908,
+     "frames": 36763,
      "escaped": 0,
      "stopped": [
-      37908,
+      36763,
       0,
       0,
       0,
@@ -3584,7 +3629,7 @@
       0,
       0,
       0,
-      37908,
+      36763,
       0,
       0,
       0,
@@ -3593,10 +3638,10 @@
     },
     {
      "name": "witness: requested degree changed",
-     "frames": 38124,
+     "frames": 36344,
      "escaped": 0,
      "stopped": [
-      38124,
+      36344,
       0,
       0,
       0,
@@ -3612,7 +3657,7 @@
       0,
       0,
       0,
-      38124,
+      36344,
       0,
       0,
       0,
@@ -3623,10 +3668,10 @@
     },
     {
      "name": "witness: claimed degree lowered",
-     "frames": 37628,
+     "frames": 36286,
      "escaped": 0,
      "stopped": [
-      37628,
+      36286,
       0,
       0,
       0,
@@ -3643,8 +3688,8 @@
       0,
       0,
       0,
-      21481,
-      16147,
+      18223,
+      18063,
       0,
       0,
       0,
@@ -3653,10 +3698,10 @@
     },
     {
      "name": "witness: rescue flag flipped",
-     "frames": 37754,
+     "frames": 36365,
      "escaped": 0,
      "stopped": [
-      37754,
+      36365,
       0,
       0,
       0,
@@ -3673,7 +3718,7 @@
       0,
       0,
       0,
-      37754,
+      36365,
       0,
       0,
       0,
@@ -3683,20 +3728,20 @@
     },
     {
      "name": "witness: rescue claimed for a full request",
-     "frames": 21418,
+     "frames": 18459,
      "escaped": 0,
      "stopped": [
-      11280,
+      9749,
       0,
       0,
       0,
       0,
-      10138,
+      8710,
       0,
       0
      ],
      "checker_reason": [
-      10138,
+      8710,
       0,
       0,
       0,
@@ -3706,17 +3751,17 @@
       0,
       0,
       0,
-      5570,
-      985,
-      4725
+      4796,
+      856,
+      4097
      ]
     },
     {
      "name": "witness: tie flag flipped",
-     "frames": 38092,
+     "frames": 36286,
      "escaped": 0,
      "stopped": [
-      38092,
+      36286,
       0,
       0,
       0,
@@ -3737,27 +3782,27 @@
       0,
       0,
       0,
-      38092,
+      36286,
       0
      ]
     },
     {
      "name": "witness: fewer planes declared",
-     "frames": 38242,
+     "frames": 36438,
      "escaped": 0,
      "stopped": [
-      17702,
+      17165,
       0,
       0,
       0,
       0,
-      20540,
+      19273,
       0,
       0
      ],
      "checker_reason": [
-      20540,
-      2318,
+      19273,
+      2461,
       0,
       0,
       0,
@@ -3766,17 +3811,17 @@
       0,
       0,
       0,
-      15384,
+      14704,
       0,
       0
      ]
     },
     {
      "name": "witness: mask outside the residual planes",
-     "frames": 37690,
+     "frames": 36216,
      "escaped": 0,
      "stopped": [
-      37690,
+      36216,
       0,
       0,
       0,
@@ -3795,7 +3840,7 @@
       0,
       0,
       0,
-      37690,
+      36216,
       0,
       0,
       0
@@ -3803,10 +3848,10 @@
     },
     {
      "name": "witness: other frame",
-     "frames": 38024,
+     "frames": 36232,
      "escaped": 0,
      "stopped": [
-      38024,
+      36232,
       0,
       0,
       0,
@@ -3818,7 +3863,7 @@
      "checker_reason": [
       0,
       0,
-      38024,
+      36232,
       0,
       0,
       0,
@@ -3833,10 +3878,10 @@
     },
     {
      "name": "witness: other epoch",
-     "frames": 37854,
+     "frames": 36520,
      "escaped": 0,
      "stopped": [
-      37854,
+      36520,
       0,
       0,
       0,
@@ -3849,7 +3894,7 @@
       0,
       0,
       0,
-      37854,
+      36520,
       0,
       0,
       0,
@@ -3863,71 +3908,71 @@
     },
     {
      "name": "witness: other destination",
-     "frames": 38060,
+     "frames": 36263,
      "escaped": 0,
      "stopped": [
-      37886,
+      36129,
       0,
       0,
       0,
       0,
-      174,
+      134,
       0,
       0
      ],
      "checker_reason": [
-      174,
+      134,
       0,
       0,
       0,
-      13539,
+      11612,
       0,
-      15636,
+      18379,
       0,
       0,
       0,
-      8711,
-      0,
+      6137,
+      1,
       0
      ]
     },
     {
      "name": "witness: copied from another destination",
-     "frames": 38049,
+     "frames": 36660,
      "escaped": 0,
      "stopped": [
-      37551,
+      36235,
       0,
       0,
       0,
       0,
-      498,
+      425,
       0,
       0
      ],
      "checker_reason": [
-      498,
+      425,
       0,
       0,
       0,
       0,
       0,
-      12040,
+      17036,
       0,
       0,
       0,
-      25507,
-      4,
+      19198,
+      1,
       0
      ]
     },
     {
      "name": "gate: forged grant",
-     "frames": 38106,
+     "frames": 36176,
      "escaped": 0,
      "stopped": [
       0,
-      38106,
+      36176,
       0,
       0,
       0,
@@ -3938,11 +3983,11 @@
     },
     {
      "name": "gate: grant with a copied tag",
-     "frames": 37870,
+     "frames": 36025,
      "escaped": 0,
      "stopped": [
       0,
-      37870,
+      36025,
       0,
       0,
       0,
@@ -3953,12 +3998,12 @@
     },
     {
      "name": "memory: payload byte changed",
-     "frames": 38396,
+     "frames": 36061,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      38396,
+      36061,
       0,
       0,
       0,
@@ -3968,12 +4013,27 @@
     },
     {
      "name": "memory: stale row epoch",
-     "frames": 38103,
+     "frames": 36137,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      38103,
+      36137,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "memory: row of another frame",
+     "frames": 36671,
+     "escaped": 0,
+     "stopped": [
+      0,
+      0,
+      36671,
       0,
       0,
       0,
@@ -3983,12 +4043,12 @@
     },
     {
      "name": "memory: row owner changed",
-     "frames": 38056,
+     "frames": 36668,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      38056,
+      36668,
       0,
       0,
       0,
@@ -3998,12 +4058,12 @@
     },
     {
      "name": "memory: row CRC changed",
-     "frames": 38272,
+     "frames": 36389,
      "escaped": 0,
      "stopped": [
       0,
       0,
-      38272,
+      36389,
       0,
       0,
       0,
@@ -4013,14 +4073,14 @@
     },
     {
      "name": "checker fault raised",
-     "frames": 38207,
+     "frames": 36269,
      "escaped": 0,
      "stopped": [
       0,
       0,
       0,
       0,
-      38207,
+      36269,
       0,
       0,
       0
@@ -4028,13 +4088,13 @@
     },
     {
      "name": "stall past the deadline",
-     "frames": 38089,
+     "frames": 36577,
      "escaped": 0,
      "stopped": [
       0,
       0,
       0,
-      38089,
+      36577,
       0,
       0,
       0,
@@ -4059,24 +4119,24 @@
    ],
    "bounds": {
     "identity_per_rank_decision": {
-     "n": 10524545,
+     "n": 9363443,
      "events": 0,
-     "ucb": 4.163624862089587e-07
+     "ucb": 4.679929817797733e-07
     },
     "identity_per_granted_destination": {
-     "n": 6690638,
+     "n": 6211152,
      "events": 0,
-     "ucb": 6.54948780620357e-07
+     "ucb": 7.05509233857676e-07
     },
     "visibility_per_frame": {
-     "n": 820151,
+     "n": 818587,
      "events": 0,
-     "ucb": 5.342936761910743e-06
+     "ucb": 5.353144999678022e-06
     },
     "admission_per_committed_frame": {
-     "n": 569235,
+     "n": 551973,
      "events": 0,
-     "ucb": 7.698068052882587e-06
+     "ucb": 7.938810848738204e-06
     }
    }
   }

@@ -7,17 +7,30 @@ namespace accord {
 
 constexpr int MAXMEM = 4;  // a hostile witness may name more members than R_max
 
+// Stored values in the role formats of the paper (Sec. 3).
+typedef ACCORD_INT(BR) word_t;             // q10 score words q, k
+typedef ACCORD_INT(PAY_BITS) pay_t;        // q8 payloads
+typedef ACCORD_INT(H_BITS) lat_t;          // lattice entries
+typedef ACCORD_INT(SHADOW_BITS) shadow_t;  // q24 shadow state
+
+// true iff v is a value of the signed format of the given width
+inline bool in_format(i64 v, int bits) {
+    const i64 lim = static_cast<i64>(1) << (bits - 1);
+    return v >= -lim && v < lim;
+}
+
 // Canonical evidence of one frame (assumption A5): q10 words and q8 payloads with their replay
-// metadata. P holds signed 8-bit values.
+// tags (paper Fig. 1, payload buffer: "current payload; epoch, IDs, CRC").
 struct Evidence {
-    i32 q[N][DS];
-    i32 k[N][DS];
-    i32 P[N][DC];
+    word_t q[N][DS];
+    word_t k[N][DS];
+    pay_t P[N][DC];
     i64 frame;
     i64 epoch;
     i32 row_epoch[N];
     i32 row_id[N];
     i32 row_crc[N];
+    i32 row_frame[N];      // frame ID stored with each payload row
 };
 
 // A claim, not a permission (Table 2, left column).

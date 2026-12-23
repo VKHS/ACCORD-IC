@@ -22,6 +22,7 @@ _DEPTH = re.compile(r"^\s*#define\s+\w+?_DEPTH_(\w+)\s+(\d+)\b", re.M)
 _CONTROL = ("AP_CTRL", "GIE", "IER", "ISR")
 
 AP_START, AP_DONE, AP_IDLE, AP_READY = 0x1, 0x2, 0x4, 0x8
+AP_AUTORESTART = 0x80
 
 
 def parse_hw_header(text: str) -> dict:
@@ -89,8 +90,24 @@ class RegMap:
             if w > 32:
                 self.mmio.write(base + 4, (v >> 32) & 0xFFFFFFFF)
 
+    def read_array(self, name: str, count: int | None = None) -> list[int]:
+        """The first ``count`` elements (all by default) of an array argument, such as the counters of an IP."""
+        try:
+            a = self.m["arrays"][name.upper()]
+        except KeyError:
+            raise KeyError(f"no array register {name!r}; have {sorted(self.m['arrays'])}") from None
+        n = a["depth"] if count is None else count
+        if n > a["depth"]:
+            raise ValueError(f"{name}: {n} elements exceed depth {a['depth']}")
+        return [self.mmio.read(a["base"] + i * (a["width"] // 8)) for i in range(n)]
+
     def start(self) -> None:
         self.mmio.write(self.m["control"]["ap_ctrl"], AP_START)
+
+    def autostart(self) -> None:
+        """Start the IP and let it restart itself after every call (ap_start with auto_restart), which is how
+        an IP that runs from stream to stream is left running."""
+        self.mmio.write(self.m["control"]["ap_ctrl"], AP_START | AP_AUTORESTART)
 
     def wait_done(self, timeout_s: float = 1.0) -> None:
         """Poll ap_ctrl until ap_done is set (it clears on read, as in the generated drivers)."""

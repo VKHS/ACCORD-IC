@@ -1,116 +1,188 @@
-# Hardware flow
+# Hardware
 
-Nothing in this repository has been synthesised, placed, run on a board or measured. This file lists what is
-here for the hardware side, what is missing, the order in which the pieces are meant to be used, and where the
-model's trust assumptions need a hardware counterpart.
+The relation path runs in the programmable logic as the paper describes it: two HLS IPs, a producer and a
+checker, generated from one contract manifest, between AXI4-Stream queues, with the PS doing DMA and control
+only (paper Sec. 3, Fig. 1, Fig. 3a, Sec. 7). This file describes that design as it is in this repository, how
+to build it, and what has and has not been run. [CONFORMANCE.md](CONFORMANCE.md) maps the paper's statements to
+the code one by one.
 
-GNNACC, the separate graph-layer accelerator in `gnnacc/`, has its own overlay flow, with a timing check, in
-`gnnacc/ultra96_overlay/` (see `gnnacc/README.md`); this file is about the ACCORD-IC blocks.
+Nothing here has been synthesised, placed, run on a board or measured: the vendor tools and the board were not
+available. What was run is C simulation of the IPs (with plain integers and with `ap_int` word lengths), RTL
+simulation of the deadline timer, the build scripts under recording stand-ins for the tools, and the PS driver
+over a software model of the PL.
 
-## The three IPs
+GNNACC, the separate graph-layer accelerator in `gnnacc/`, has its own overlay flow in
+`gnnacc/ultra96_overlay/` (see `gnnacc/README.md`).
 
-The paper's system (Fig. 1) has a Stable Base Engine in the PL (FINN, 0.84M dense-equivalent parameters), and
-three blocks for the relation transaction: an untrusted sidecar, an independent checker and a trusted gate. The
-target is the Ultra96-V2 (Zynq UltraScale+ ZU3EG, 200 MHz). `hls/` holds the three blocks as Vitis HLS C++17
-top levels in separate translation units (`hls/include/accord_top.h`):
+## The two IPs
 
-| IP | Entry point | One call |
-|---|---|---|
-| Sidecar (untrusted) | `accord_sidecar_top(ev, dest, r_req, slack, scheduler, rescue_ok, witness, stats)` | CA-ARCS for one destination: evidence to witness |
-| Checker | `accord_checker_top(cmd, frame, epoch, zB, fault, ev, w, verdict)` | `CK_BEGIN` resets the frame state; `CK_CHECK` checks one witness against the evidence and gives a verdict, with a grant only if accepted |
-| Gate (trusted) | `accord_gate_top(cmd, frame, epoch, grant, zB, ev, cycles, checker_fault, allocated, outcome)` | `GT_BEGIN` resets the GCT; `GT_ALLOCATE` takes one grant; `GT_COMMIT` forms the visible result once. The requested degrees are derived from `zB` inside the gate |
+![block design](figures/hw_ips.svg)
 
-Record pointers (evidence, witness, grant, verdict, outcome, statistics) are AXI4 master ports on one bundle;
-the PS writes their base addresses into AXI4-Lite registers, and the scalars and `zB` are AXI4-Lite as well. The
-record layouts are defined in C++ (`accord_types.h`, `accord_gate.h`) and mirrored by `accord/hwlayout.py`.
-The checker and the gate keep their state in `static` objects, which Vitis HLS accepts, but this has not been
-synthesised.
+*The block design that `hw/pl/accord_overlay.tcl` builds, by trust layer.*
 
-![the three IPs](figures/hw_ips.svg)
+| IP | Top level | Reads | Writes | Holds |
+|---|---|---|---|---|
+| Producer (speculative, untrusted) | `accord_producer` in `hls/src/accord_producer_top.cpp` | its frame packets: a copy of the base logits and the lattice | the evidence queue and the witness queue | integer trunk, exit test and request rule, q6 proposal, CA-ARCS |
+| Checker (trusted gate) | `accord_checker` in `hls/src/accord_checker_top.cpp` | the Base FIFO, the evidence queue, the witness queue, the deadline timer's `expired` | the output stream, once per frame | frame-ID rule, independent checker, Graph Commit Table, payload buffer and replay, messages, shadow state, Commit |
 
-![record layouts](figures/record_layouts.svg)
+Both are free-running: the PS starts them once (`ap_start` with auto-restart) and each call serves one frame.
 
-*The three IP top levels with their ports, and the byte layout of the records they exchange
-(`accord.hwlayout.describe()` prints the same offsets).*
+**What keeps the layers apart.**
 
-## What the repository has for the board
+* The two IPs are separate Vitis HLS projects built from separate sources (`hls/scripts/run_hls.tcl`). The
+  producer is built without the checker, the gate, the grant token and the message kernels; the checker without
+  the producer's certification code. A test follows the include graph, and each IP links from its own sources
+  alone.
+* A grant has no port. The checker function mints it and the Graph Commit Table consumes it inside the checker
+  IP, so nothing outside can present one (assumption A2 of the paper).
+* The base path does not pass through the producer. The base packets go from their DMA channel through the Base
+  FIFO to the checker IP; the producer gets its own copy of the base logits on its own DMA channel. A producer
+  that stops therefore stops nothing on the base path: every frame still retires, with its base logits, at the
+  deadline.
+* The checker IP never blocks on the producer. It takes words from the evidence and witness queues as they
+  arrive, watches both queues while it waits for either, and drops every packet whose frame ID or epoch is not
+  the one it is serving. When the deadline timer reports that the frame is older than `T_max`, the frame retires
+  `z_B` at once and nothing more is taken.
+* No memory is shared between the layers. The payload rows travel in the evidence packet with their replay tags
+  (frame ID, epoch, owner, CRC; the paper's "epoch, IDs, CRC"). The checker IP keeps the packet as its payload
+  buffer and reads a row only for a granted entry; a row whose tags do not name the frame being committed fails
+  `ReplayOK`. A later frame therefore cannot change the payload of an earlier one, however far the producer
+  runs ahead.
+
+## Streams
+
+![stream packets](figures/record_layouts.svg)
+
+*Every packet word by word (`hls/include/accord_stream.h`; `accord/stream.py` produces the same words).*
+
+| Stream | From → to | Packet | Anchor size |
+|---|---|---|---|
+| base | PS → Base FIFO → checker | header, `z_B` | 11 words |
+| frame | PS → producer | copy of the base packet, lattice `H` | 523 words |
+| evidence | producer → checker | header, `q` and `k` as q10 words, 16 payload rows with tags | 385 words |
+| witness | producer → checker | one record per requested destination, then an end record | 8 words each |
+| output | checker → PS | header, flags, visible logits | 12 words |
+
+Base and frame packets have a fixed length and are counted, so one DMA transfer can carry a burst of frames.
+Evidence packets and witness records end with TLAST. The checker IP sets TLAST on every `burst`-th output
+packet (an AXI4-Lite register the driver writes), so that one receive transfer takes a whole burst.
+
+Queue depths follow the paper's Fig. 1, in packets: Base FIFO 4, proposal and witness 32, output 4. The
+evidence queue holds 4 packets. The depths in words and the timer parameters are generated from the contract
+(`contract/gen_contract.py --overlay-params`), so the design around the IPs comes from the same manifest as the
+IPs.
+
+## Deadline timer
+
+![deadline timer](figures/deadline_timer.svg)
+
+`hw/rtl/accord_deadline_timer.v` gives the checker IP its `DeadlineOK` input. Frames enter the Base FIFO and
+retire in the same order, so the timer keeps one saturating cycle counter per frame in the system, started by
+the header word of the base packet and released by the last word of the output packet; `expired` says that the
+oldest frame is older than `T_max` (80,000 cycles: 0.40 ms at 200 MHz). It observes the two handshakes and
+drives neither stream; the producer has no connection to it. If more frames were ever in the system than it
+has counters (the block design sizes it so that this cannot happen), `expired` stays high until reset, and the
+gate retires base logits only.
+
+`make -C hw/rtl test` simulates it with Icarus Verilog (25 checks); eight mutated timers are each caught by the
+testbench.
+
+## Word lengths
+
+![word lengths](figures/word_lengths.svg)
+
+Stored values carry the role formats of the paper: q10 score words, q8 payloads, 8-bit lattice entries, a q24
+shadow state (`ACCORD_INT` in `hls/include/accord_arith.h`). The accumulators between them get signed widths
+derived from those formats and the frozen tables (`accord/widths.py`), written into the kernel header as `W_*`
+constants; the kernels narrow each signal to its width (`ap_int<W>` in synthesis). `make -C hls csim-range`
+runs the testbench with every narrowed signal checked against its width, and `make -C hls csim-apint` with the
+stored words and datapaths passed through `ap_int`, as in synthesis; both reproduce the 64-bit reference bit for
+bit on both design points. A table whose entries leave their role format (gate q5, shift q4, basis entries) is
+refused by the header generator.
+
+## PS side
+
+`accord/driver.py` is the whole PS side: three DMA transfers per burst (base packets, frame packets, output
+packets), two control registers for the producer (scheduler, slack), one for the checker (burst), and the
+counters both IPs keep (requests, stopping depths, plane counts, verdict reasons, outcomes). It has no call that
+reaches a witness, a grant or a payload row. Frame IDs count modulo 2^12 and the epoch advances whenever they
+wrap, so a (frame ID, epoch) pair does not repeat for 2^28 frames.
+
+`accord/pl.py` is a software model of the PL (the two IPs and the two queues) that produces, word for word, the
+packets of the C++ top levels. The driver tests and the bring-up comparison run on it.
+
+## Building
+
+With Vitis HLS and Vivado (2022.2 or later) on `PATH`:
+
+```bash
+hw/pl/build_overlay.sh contract.json build/overlay
+```
+
+1. `contract/gen_contract.py` writes `accord_contract.h` and `overlay_params.tcl` from the manifest.
+2. `hls/scripts/run_hls.tcl` synthesises and exports the two IPs, one project each.
+3. `hw/pl/accord_overlay.tcl` builds the block design at 200 MHz for the Ultra96-V2 (xczu3eg) and implements it.
+   A routed design with negative slack stops the script: no bitstream is delivered.
+
+It writes `accord.bit`, `accord.hwh`, `timing.json` and `utilization_by_layer.rpt` (the hierarchy report from
+which ownership by trust layer, as in the paper's Table 4, is read).
+
+Before that, for the contract at hand:
+
+```bash
+make -C hls csim-manifest MANIFEST=contract.json                  # C simulation of kernels and top levels
+make -C hls csim-manifest MANIFEST=contract.json CHECK=range      # ... with every narrowed signal checked
+make -C hls csim-manifest MANIFEST=contract.json CHECK=apint AP_INCLUDE=$XILINX_HLS/include
+```
+
+On the board:
+
+```bash
+python -m accord.regmap xaccord_producer_hw.h > regmaps/producer.json      # likewise checker.json
+python hw/ps/bringup.py --bit accord.bit --contract contract.json --regmaps regmaps/ --frames calib.npz --n 1000
+python hw/measure/run_campaign.py --bit accord.bit --contract contract.json --regmaps regmaps/ \
+    --frames calib.npz --rails 5V --bursts 20 --burst-frames 64 --stratum 0 --out run0/
+python -m accord.measure.reduce --frames run0/frames.npz --rails run0/rails.npz --out report.json
+```
+
+`bringup.py` compares, frame by frame, the output packets of the board with those of the PL model, and at the
+end every counter of both IPs. A frame the board retires at its deadline is a legitimate outcome the model
+cannot predict; it must carry its base logits, is counted separately, and the model is told about it so that
+its queues stay in step. A run that should count as a measurement is recorded by adding an entry to `runs` in
+`ledger/measured.json`; nothing is added automatically.
+
+## What was run, and what was not
 
 | Piece | File | Status |
 |---|---|---|
-| Kernels with interface pragmas | `hls/src/accord_*_top.cpp` | C simulation only |
-| Vitis HLS script (csim, csynth, cosim, export; one project per IP) | `hls/scripts/run_hls.tcl` | not run |
-| Register maps from the generated `x<ip>_hw.h` headers; register-call protocol | `accord/regmap.py` | tested on a fake MMIO |
-| Record layouts and conversion | `accord/hwlayout.py` | offsets checked against the host C++ compiler |
-| `Engine` over the three IPs through PYNQ | `accord/pynq_engine.py` | tested on a software model of the IPs |
-| Frame driver (admission, sidecar, check, allocate, commit) | `accord/driver.py` | equal to the reference pipeline |
-| Hardware-in-the-loop equivalence check | `hw/ps/bringup.py` | not run (no board) |
-| Burst energy campaign | `hw/measure/run_campaign.py` | not run (no board) |
-| Reduction of board records to energy, latency tails, retirement | `accord/measure/` | tested on constructed traces |
+| Kernels and the two IP top levels | `hls/include`, `hls/src` | C simulation on two design points, bit for bit against the reference; with range checks; with `ap_int` word lengths |
+| The two IPs stream to stream | `hls/tb/tb_accord.cpp`, part 3 | every golden case; packets of other frames and epochs; a producer that stops, also inside a packet; a reused frame ID; a record flood; payload rows of another frame; output bursts |
+| C++ top levels against the PL model | `hls/tb/stream_dump.cpp`, `tests/test_stream.py` | identical evidence, witness and output words and counters |
+| Deadline timer | `hw/rtl/` | RTL simulation (Icarus Verilog), 8 mutants caught |
+| HLS script | `hls/scripts/run_hls.tcl` | run under a recording stand-in: two projects, disjoint sources, part, clock, export; **not run in Vitis HLS** |
+| Block design | `hw/pl/accord_overlay.tcl` | run under a recording stand-in: cells, queue depths, the separation of the layers, the timing gate; **not run in Vivado** |
+| Build script | `hw/pl/build_overlay.sh` | run with both stand-ins, including its error exits |
+| PS driver | `accord/driver.py` | on the PL model behind DMA and MMIO fakes; the receive channel ends at TLAST as an AXI DMA does |
+| Bring-up comparison, measurement reduction | `hw/ps/bringup.py`, `accord/measure/` | on the PL model and on constructed traces; **no board run** |
+| Stable Base Engine (FINN) | `accord/export/to_qonnx.py`, `accord/export/finn_build.py` | QONNX export runs and is checked; **the FINN build was not run**, and the overlay built here is the relation-path overlay, in which the PS streams base logits and lattices |
 
-## What is missing
+No synthesis report, initiation interval, resource count, timing or power figure comes from this repository.
+The interface pragmas, the IP port names the block design expects and the DMA settings are written to the
+tools' documented behaviour and have to be confirmed in the first real build. The paper's post-HLS proofs (SVA
+with PDR and BMC on generated RTL) and its board campaigns are not reproduced.
 
-* **Synthesis results.** No csynth report exists: no initiation interval, latency, resource or timing figure.
-* **Vivado block design and bitstream.** Connecting the FINN base engine, the three IPs, DMA, interconnect, the
-  200 MHz clock and the PS is not scripted, because it could not be checked here.
-* **The evidence producer and its boundary.** In the paper the integer trunk produces the q10 words, the q8
-  payloads and their replay metadata from the lattice `H`, and assumption A5 says that what the checker
-  consumes is what the frozen trunk produced for the current frame; the checker does not re-derive it. Here the
-  C++ trunk kernel (`accord_trunk.h`) is C-simulated against the reference but has no IP wrapper, and in
-  bring-up the evidence is computed in software (`accord.evidence.trunk`). How the A5 boundary is realised in
-  hardware is not specified in the paper and not built here.
-* **PL counters and sequencing.** The frame sequencer, the deadline counter for the gate, issue and retire
-  records, and counter-based energy estimates are not specified in the paper and not built here.
-* **A fast rail sensor.** `run_campaign.py` reads the selected rails through the board's sensors, whose polling
-  rate is limited.
+## Trust assumptions and their hardware counterpart
 
-## Order of use
-
-With a trained model and the tools:
-
-1. Train and export (README) to `contract.json`.
-2. `python contract/gen_contract.py --manifest contract.json --out <dir>/accord_contract.h`.
-3. C simulation for that contract:
-   `make -C hls csim-manifest MANIFEST=contract.json`. The suite was tuned on the two built-in contracts; read
-   `build/golden_manifest_stats.json` to see which frame classes the trained contract actually exercises
-   (for example, the tie frames give exact ties only if the contract's biases for the tie-group tokens coincide).
-4. `vitis_hls -f hls/scripts/run_hls.tcl -tclargs <dir> build/golden_manifest.txt csim csynth export`. Flow
-   options differ between Vitis releases; adjust the script. Check the reports for the initiation interval,
-   resources and timing, and that the generated interfaces are the ones described above.
-5. Build the block design and bitstream.
-6. Register maps, one per IP:
-   `python -m accord.regmap xaccord_sidecar_top_hw.h > regmaps/sidecar.json`, and likewise `checker.json`
-   and `gate.json`.
-7. Compare the record offsets and sizes in the generated driver headers with
-   `accord.hwlayout.describe(accord.hwlayout.dtypes()["Evidence"])` and the other records. The generated
-   headers and the synthesised interface are the authority; the tests compare against the host compiler's
-   layout, which may differ from the one the HLS flow produces.
-8. Equivalence on the board:
-   `python hw/ps/bringup.py --bit accord.bit --contract contract.json --regmaps regmaps/ --frames calib.npz --n 1000 --out bringup.json`.
-   It drives the same frames through the IPs and through the reference driver and compares the visible logits,
-   requested and committed degrees, committed sets and the checker's reasons. The exit status is 1 on any
-   difference.
-9. Measurement:
-   `python hw/measure/run_campaign.py --bit accord.bit --contract contract.json --regmaps regmaps/ --frames calib.npz --rails 5V --bursts 20 --burst-frames 50 --stratum 0 --out run0/`,
-   then `python -m accord.measure.reduce --frames run0/frames.npz --rails run0/rails.npz --out report.json`.
-   A run that should count as a measurement is recorded by adding an entry to `runs` in `ledger/measured.json`
-   (date, board, bitstream, contract digest, the report). Nothing is added automatically.
-
-## Where the model's assumptions need a hardware counterpart
-
-* **Gate cycle count.** `DeadlineOK` compares a cycle count with `T_max`. In the C model and in
-  `PynqEngine` that count is an argument of the gate (the contract's functional model unless a callable reading
-  a PL timer is supplied), so a driver that supplies it could defeat the check. In hardware the count must come
-  from a counter the gate owns and the PS cannot write.
-* **Checker fault flag and evidence.** `fault` and `checker_fault` are inputs in the model; the evidence the
-  gate reads for replay is whatever is in memory at the address it is given. Assumptions A3 and A5 are what
-  make these sound; their implementation is outside this repository.
-* **Grant token.** The tag is a keyed hash whose key is a constant in `accord_checker.cpp`, and a test checks
-  that no other source holds it. It models the checker being the only block wired to the allocate port (A2). It
-  is not a cryptographic design and not a netlist-level isolation argument; in the paper that property is
-  proved on generated RTL.
-* **Host latency.** The Python driver adds milliseconds per frame, far above the paper's reported tail
-  latencies. Use it for bring-up and for comparisons made under identical conditions, not for latency figures;
-  the paper's measurements need a PL-driven frame sequence.
-* **Proofs.** The SVA properties with PDR and BMC and the queue, service and arrival proofs of Theorem 2 need
-  RTL and the system's arrival model. They are not reproduced; `docs/VERIFICATION.md` shows which statements are
-  checked at the model level.
+* **A2, grant wire.** In the IP the grant goes from the checker function to the Graph Commit Table and has no
+  port. In the C++ kernels a grant also carries a keyed tag, so that the testbench can try forged and replayed
+  grants on the gate class directly; the tag stands for the wire and is not a cryptographic design.
+* **A5, canonical evidence.** The checker trusts the evidence packet as the frozen trunk's output for the
+  current frame; it cannot re-derive it. The trunk sits in the producer IP. What the checker IP enforces on
+  evidence is its format: the right length, the frame ID and epoch of the frame being served, every word inside
+  q10.
+* **A3, faults.** `fault_in` is the escalation input of an external fault monitor; the block design ties it low.
+  A reused frame ID is treated as a fault and fails closed.
+* **A4, envelope.** The stall bounds of the paper's Table 4 (AXI ≤ 256 cycles, bank conflict ≤ 4, output
+  arbitration ≤ 2) are assumptions of its retirement proof. They are recorded in `accord/config.py` and are not
+  enforced by logic here. A PS that reads output packets too slowly lets frames age in the Base FIFO; such
+  frames retire their base logits with `DeadlineOK` false, which is the fail-closed outcome.

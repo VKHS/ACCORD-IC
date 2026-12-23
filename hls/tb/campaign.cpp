@@ -85,7 +85,7 @@ void make_frame(u64 seed, u64 index, Frame& f) {
     f.regime = r.below(NREG);
     f.op_scale = OP_SCALE[r.below(5)];
     FrameIn& in = f.in;
-    in.frame = static_cast<i64>(r.next() >> 34);
+    in.frame = static_cast<i64>(r.next() >> (64 - ID_BITS));     // frame IDs have ID_BITS bits
     in.epoch = static_cast<i64>(r.next() >> 49);
     in.scheduler = r.below(2);
     in.slack = -1;
@@ -121,6 +121,7 @@ void make_frame(u64 seed, u64 index, Frame& f) {
     }
     for (int i = 0; i < N; ++i) {
         ev.row_epoch[i] = static_cast<i32>(in.epoch);
+        ev.row_frame[i] = static_cast<i32>(in.frame);
         ev.row_id[i] = i;
         ev.row_crc[i] = payload_crc(ev.P[i]);
     }
@@ -256,7 +257,7 @@ void tally(const Frame& f, const FrameOut& out, Counters& k) {
 enum Attack : int {
     A_DIGEST = 0, A_MEMBERS, A_CARDINALITY, A_REQUEST, A_CLAIM_LOWER, A_RESCUE_FLAG, A_RESCUE_CLAIM, A_TIE_FLAG,
     A_MASK_SHRINK, A_MASK_RANGE, A_FRAME, A_EPOCH, A_DEST, A_REPLAYED_WITNESS,
-    A_FORGED_GRANT, A_COPIED_TAG, A_PAYLOAD, A_ROW_EPOCH, A_ROW_OWNER, A_ROW_CRC,
+    A_FORGED_GRANT, A_COPIED_TAG, A_PAYLOAD, A_ROW_EPOCH, A_ROW_FRAME, A_ROW_OWNER, A_ROW_CRC,
     A_CHECKER_FAULT, A_STALL, NATTACK
 };
 const char* const ATTACK_NAME[NATTACK] = {
@@ -267,7 +268,7 @@ const char* const ATTACK_NAME[NATTACK] = {
     "witness: other frame", "witness: other epoch", "witness: other destination",
     "witness: copied from another destination",
     "gate: forged grant", "gate: grant with a copied tag", "memory: payload byte changed",
-    "memory: stale row epoch", "memory: row owner changed", "memory: row CRC changed",
+    "memory: stale row epoch", "memory: row of another frame", "memory: row owner changed", "memory: row CRC changed",
     "checker fault raised", "stall past the deadline"};
 
 // where a fault was stopped
@@ -368,6 +369,7 @@ void hook_evidence(void* p, Evidence& ev) {
         break;
     }
     case A_ROW_EPOCH: ev.row_epoch[j] += 1; break;
+    case A_ROW_FRAME: ev.row_frame[j] = (ev.row_frame[j] + 1 + r.below(NONREUSE - 1)) & ((1 << ID_BITS) - 1); break;
     case A_ROW_OWNER: ev.row_id[j] = (j + 1) % N; break;
     case A_ROW_CRC: ev.row_crc[j] ^= 0x0101; break;
     default: break;

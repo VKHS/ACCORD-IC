@@ -41,14 +41,14 @@ void known(i64 word, int mask, i64& lo, i64& unknown) {
 // Eq. (5) over the whole pool of destination i, written coordinate by coordinate from the evidence.
 void interval_bounds(const Evidence& ev, int i, const Witness& w, i64 L[NCAND], i64 U[NCAND]) {
     i64 ql[DS], qu[DS];
-    for (int c = 0; c < DS; ++c) known(ev.q[i][c], w.qmask, ql[c], qu[c]);
+    for (int c = 0; c < DS; ++c) known(static_cast<i64>(ev.q[i][c]), w.qmask, ql[c], qu[c]);
     int slot = 0;
     for (int j = 0; j < N; ++j) {
         if (j == i) continue;
         i64 lo = BIAS[i][j], hi = BIAS[i][j];
         for (int c = 0; c < DS; ++c) {
             i64 kl, ku;
-            known(ev.k[j][c], w.cmask[slot], kl, ku);
+            known(static_cast<i64>(ev.k[j][c]), w.cmask[slot], kl, ku);
             const i64 qh = ql[c] + qu[c], kh = kl + ku;
             const i64 prods[4] = {ql[c] * kl, ql[c] * kh, qh * kl, qh * kh};
             i64 mn = prods[0], mx = prods[0];
@@ -56,8 +56,10 @@ void interval_bounds(const Evidence& ev, int i, const Witness& w, i64 L[NCAND], 
             lo += mn;
             hi += mx;
         }
-        L[slot] = rne_shift(lo, SIGMA);
-        U[slot] = rne_shift(hi, SIGMA);
+        lo = ACCORD_W(lo, W_SCORE_ACC);
+        hi = ACCORD_W(hi, W_SCORE_ACC);
+        L[slot] = ACCORD_W(rne_shift(lo, SIGMA), W_SCORE);
+        U[slot] = ACCORD_W(rne_shift(hi, SIGMA), W_SCORE);
         ++slot;
     }
 }

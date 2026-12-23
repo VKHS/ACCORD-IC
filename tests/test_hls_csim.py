@@ -6,6 +6,10 @@ The kernels in hls/ are plain C++17. Here they are compiled with g++ for two des
 the testbench. The mutation tests then check that the suite can fail: each mutant is a small
 edit of a kernel (a rounding rule, a skipped check, an off-by-one) and must be caught.
 
+The same testbench also runs with every narrowed signal checked against the word length derived for it
+(-DACCORD_RANGE_CHECK), and with stored words and datapaths passed through ap_int<W> as in synthesis
+(-DACCORD_AP_INT; needs ap_int.h from ACCORD_AP_INCLUDE, GNNACC_AP_INCLUDE or $XILINX_HLS/include).
+
 Skipped when g++ is not installed. ACCORD_FULL_MUTATION=1 runs every mutant instead of a sample.
 """
 from __future__ import annotations
@@ -25,8 +29,8 @@ HLS = ROOT / "hls"
 GEN = ROOT / "contract" / "gen_contract.py"
 GOLDEN = ROOT / "scripts" / "make_golden.py"
 KINDS = ("test", "stress")
-KERNEL_SOURCES = ("accord_checker.cpp", "accord_gate.cpp", "accord_frame.cpp", "accord_sidecar_top.cpp",
-                  "accord_checker_top.cpp", "accord_gate_top.cpp")
+KERNEL_SOURCES = ("accord_checker.cpp", "accord_gate.cpp", "accord_frame.cpp", "accord_producer_top.cpp",
+                  "accord_checker_top.cpp")
 
 pytestmark = pytest.mark.skipif(shutil.which("g++") is None, reason="g++ not installed")
 
@@ -35,10 +39,33 @@ def sh(cmd, **kw):
     return subprocess.run([str(c) for c in cmd], capture_output=True, text=True, **kw)
 
 
-def compile_tb(hls_dir: Path, include_dir: Path, exe: Path, opt: str = "-O2"):
+def compile_tb(hls_dir: Path, include_dir: Path, exe: Path, opt: str = "-O2", extra=()):
     srcs = [hls_dir / "src" / s for s in KERNEL_SOURCES] + [hls_dir / "tb" / "tb_accord.cpp"]
-    return sh(["g++", "-std=c++17", opt, "-Wall", "-Wextra", "-Wno-unknown-pragmas", "-Wno-unused-label", f"-I{hls_dir / 'include'}",
-               f"-I{include_dir}", *srcs, "-o", exe])
+    return sh(["g++", "-std=c++17", opt, "-Wall", "-Wextra", "-Wno-unknown-pragmas", "-Wno-unused-label", *extra,
+               f"-I{hls_dir / 'include'}", f"-I{hls_dir / 'sim'}", f"-I{include_dir}", *srcs, "-o", exe])
+
+
+def ap_include() -> Path | None:
+    for cand in (os.environ.get("ACCORD_AP_INCLUDE"), os.environ.get("GNNACC_AP_INCLUDE"),
+                 os.path.join(os.environ["XILINX_HLS"], "include") if os.environ.get("XILINX_HLS") else None):
+        if cand and (Path(cand) / "ap_int.h").is_file():
+            return Path(cand)
+    return None
+
+
+AP = ap_include()
+AP_FLAGS = ("-DACCORD_AP_INT", "-Wno-unused-parameter", "-Wno-deprecated-declarations", f"-I{AP}")
+needs_ap = pytest.mark.skipif(AP is None, reason="ap_int.h needed (ACCORD_AP_INCLUDE, GNNACC_AP_INCLUDE or XILINX_HLS)")
+
+
+def narrowed_header(src: Path, dst: Path, name: str, bits: int) -> Path:
+    """A copy of the generated header in which one derived width is replaced by ``bits``."""
+    text = src.read_text()
+    new, n = re.subn(rf"constexpr int {name} = \d+;", f"constexpr int {name} = {bits};", text)
+    assert n == 1, name
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(new)
+    return dst.parent
 
 
 @pytest.fixture(scope="module")
@@ -87,28 +114,108 @@ def test_golden_suite_covers_every_outcome(csim, kind):
     assert st["max_cycles"] > 80_000                # a frame that overruns T_MAX is in the suite
 
 
+# ---------------------------------------------------------------------------- word lengths
+@pytest.mark.parametrize("kind", KINDS)
+def test_every_narrowed_signal_fits_its_derived_width(csim, tmp_path, kind):
+    exe = tmp_path / "tb_range"
+    r = compile_tb(HLS, csim / f"include_{kind}", exe, opt="-O1", extra=("-DACCORD_RANGE_CHECK",))
+    assert r.returncode == 0 and r.stderr == "", r.stderr
+    res = sh([exe, csim / f"golden_{kind}.txt"])
+    assert res.returncode == 0 and res.stdout.rstrip().endswith("PASS"), res.stdout[-2000:] + res.stderr
+    assert "ACCORD_W" not in res.stderr
+    assert re.search(r"golden checks: \d+, mismatches: 0", res.stdout)
+
+
+@pytest.mark.parametrize("name,bits", [("W_SCORE_ACC", 14), ("W_TRUNK_ACC", 9), ("W_MSG_SCALED", 10)])
+def test_the_range_check_stops_on_a_width_that_is_too_small(csim, tmp_path, name, bits):
+    inc = narrowed_header(csim / "include_test" / "accord_contract.h", tmp_path / "inc" / "accord_contract.h", name, bits)
+    exe = tmp_path / "tb_range"
+    r = compile_tb(HLS, inc, exe, opt="-O1", extra=("-DACCORD_RANGE_CHECK",))
+    assert r.returncode == 0, r.stderr
+    res = sh([exe, csim / "golden_test.txt"])
+    assert res.returncode != 0 and "does not fit" in res.stderr and f"{bits} bits" in res.stderr
+
+
+@needs_ap
+@pytest.mark.parametrize("kind", KINDS)
+def test_kernels_match_the_reference_with_ap_int_storage_and_datapaths(csim, tmp_path, kind):
+    """Stored words are ap_int<10> / ap_int<8> / ap_int<SHADOW_BITS> and every accumulator passes through
+    ap_int<W_*>, as in synthesis: the results are still those of the 64-bit reference."""
+    exe = tmp_path / "tb_ap"
+    r = compile_tb(HLS, csim / f"include_{kind}", exe, opt="-O1", extra=AP_FLAGS)
+    assert r.returncode == 0, r.stderr[-3000:]
+    res = sh([exe, csim / f"golden_{kind}.txt"])
+    assert res.returncode == 0 and res.stdout.rstrip().endswith("PASS"), res.stdout[-2000:] + res.stderr
+    assert re.search(r"golden checks: \d+, mismatches: 0", res.stdout)
+    assert re.search(r"top-level checks: \d+, failures: 0", res.stdout)
+
+
+@needs_ap
+def test_an_ap_int_width_that_is_too_small_changes_the_results(csim, tmp_path):
+    inc = narrowed_header(csim / "include_test" / "accord_contract.h", tmp_path / "inc" / "accord_contract.h", "W_SCORE_ACC", 14)
+    exe = tmp_path / "tb_ap"
+    r = compile_tb(HLS, inc, exe, opt="-O1", extra=AP_FLAGS)
+    assert r.returncode == 0, r.stderr[-3000:]
+    res = sh([exe, csim / "golden_test.txt"])
+    assert res.returncode == 1 and res.stdout.rstrip().endswith("FAIL")
+
+
 def test_vectors_for_another_contract_are_refused(csim):
     r = sh([csim / "tb_test", csim / "golden_stress.txt"])
     assert r.returncode == 2 and "kernels were built for" in r.stderr
 
 
-def test_checker_and_gate_share_no_certification_code_with_the_sidecar():
-    """The checker is a separate implementation: it must not include the producer's certification
-    kernels, and the gate trusts neither of them. Each IP top level pulls in only its own side."""
-    inc = re.compile(r'#include\s+"([^"]+)"')
+# ------------------------------------------------------------------- two IPs, physically separate
+PRODUCER_IP = ("src/accord_producer_top.cpp",)
+CHECKER_IP = ("src/accord_checker_top.cpp", "src/accord_checker.cpp", "src/accord_gate.cpp")
+_INC = re.compile(r'#include\s+"([^"]+)"')
 
-    def deps(sub, f):
-        return set(inc.findall((HLS / sub / f).read_text()))
-    sidecar_side = {"accord_certify.h"}
-    for sub, f in (("include", "accord_checker.h"), ("src", "accord_checker.cpp"), ("src", "accord_checker_top.cpp"),
-                   ("include", "accord_gate.h"), ("src", "accord_gate.cpp"), ("src", "accord_gate_top.cpp")):
-        assert not deps(sub, f) & sidecar_side, f
-    for sub, f in (("include", "accord_gate.h"), ("src", "accord_gate.cpp"), ("src", "accord_gate_top.cpp"),
-                   ("include", "accord_certify.h"), ("src", "accord_sidecar_top.cpp")):
-        assert "accord_checker.h" not in deps(sub, f), f            # the gate only sees accord_token.h
-    for sub, f in (("include", "accord_checker.h"), ("src", "accord_checker.cpp"), ("src", "accord_checker_top.cpp"),
-                   ("include", "accord_certify.h"), ("src", "accord_sidecar_top.cpp")):
-        assert "accord_gate.h" not in deps(sub, f), f
+
+def include_closure(files) -> set:
+    """Every project header the given sources pull in, directly or through other headers."""
+    seen, todo = set(), [HLS / f for f in files]
+    while todo:
+        for h in _INC.findall(todo.pop().read_text()):
+            if h not in seen and (HLS / "include" / h).is_file():
+                seen.add(h)
+                todo.append(HLS / "include" / h)
+    return seen
+
+
+def test_producer_and_checker_ips_share_no_certification_or_grant_code():
+    """Paper Sec. 3: producer and checker are distinct HLS IPs generated from the same manifest, so grant
+    authority and recomputation are physically separate. The producer IP is built without the checker, the
+    gate, the grant token and the message kernels; the checker IP without the producer's certification."""
+    producer, checker = include_closure(PRODUCER_IP), include_closure(CHECKER_IP)
+    assert not producer & {"accord_checker.h", "accord_gate.h", "accord_token.h", "accord_graph.h", "accord_frame.h"}
+    assert not checker & {"accord_certify.h", "accord_frame.h"}
+    assert "accord_certify.h" in producer and {"accord_checker.h", "accord_gate.h", "accord_token.h"} <= checker
+    # the HLS script builds each IP from exactly these sources, and no source belongs to both
+    tcl = (HLS / "scripts" / "run_hls.tcl").read_text()
+    m = re.search(r"producer \[list ([^\]]+)\].*?checker\s+\[list ([^\]]+)\]", tcl, re.S)
+    assert m and tuple(m.group(1).split()) == PRODUCER_IP and tuple(m.group(2).split()) == CHECKER_IP
+    assert not set(PRODUCER_IP) & set(CHECKER_IP)
+    # what both sides include is the generated contract and plain formats, nothing that decides a grant
+    shared = (producer & checker) - {"accord_contract.h"}
+    assert shared == {"accord_arith.h", "accord_types.h", "accord_witness.h", "accord_stream.h", "accord_top.h",
+                      "accord_policy.h", "accord_rescue.h", "accord_trunk.h", "hls_stream.h"} - {"hls_stream.h"}
+
+
+@pytest.mark.parametrize("name,files,call", [
+    ("producer", PRODUCER_IP, "accord_producer(a, a, a, 0, -1, pc);"),
+    ("checker", CHECKER_IP, "bool e = false; accord_checker(a, a, a, a, &e, false, 1, cc);"),
+])
+def test_each_ip_links_from_its_own_sources_alone(csim, tmp_path, name, files, call):
+    """Each IP is a complete program by itself: no symbol of the other side is needed to link it."""
+    main = tmp_path / "main.cpp"
+    main.write_text('#include "accord_top.h"\nusing namespace accord;\n'
+                    "int main(int argc, char**) {\n  static axis_stream a; static u32 pc[PC_COUNT], cc[CC_COUNT];\n"
+                    "  (void)argc; (void)pc; (void)cc;\n"
+                    f"  if (argc > 9) {{ {call} }}\n  return 0;\n}}\n")
+    r = sh(["g++", "-std=c++17", "-O1", "-Wall", "-Wextra", "-Wno-unknown-pragmas", "-Wno-unused-label", f"-I{HLS / 'include'}",
+            f"-I{HLS / 'sim'}", f"-I{csim / 'include_test'}", *[HLS / f for f in files], main, "-o", tmp_path / name])
+    assert r.returncode == 0, r.stderr[-3000:]
+    assert sh([tmp_path / name]).returncode == 0
 
 
 def test_only_the_checker_translation_unit_can_form_a_grant_tag():
@@ -136,6 +243,7 @@ MUTANTS = [
     ("gate skips the payload CRC", "src/accord_gate.cpp", "if (ev.row_crc[j] != static_cast<i32>(payload_crc(ev.P[j]))) return 3;", "", M),
     ("gate skips payload ownership", "src/accord_gate.cpp", "if (ev.row_id[j] != j) return 2;", "", M),
     ("gate skips the payload epoch", "src/accord_gate.cpp", "if (ev.row_epoch[j] != epoch) return 1;", "", M),
+    ("gate skips the payload frame ID", "src/accord_gate.cpp", "if (ev.row_frame[j] != frame) return 4;", "", M),
     ("GCT accepts any tag", "src/accord_gate.cpp", "&& checker_verify_token(g)", "", M),
     ("gate skips RangeOK", "src/accord_gate.cpp", "out.adm_ok && out.replay_ok && out.range_ok &&", "out.adm_ok && out.replay_ok &&", M),
     ("gate skips Adm_C", "src/accord_gate.cpp", "const bool ok = out.adm_ok && out.replay_ok", "const bool ok = out.replay_ok", M),
@@ -143,20 +251,52 @@ MUTANTS = [
     ("gap scheduler breaks ties to the last slot", "include/accord_certify.h", "g[c] > g[best])) best = c;", "g[c] >= g[best])) best = c;", M),
     ("q6 proposal ignored", "include/accord_certify.h", "if (W == 0) {", "if (false) {", M),
     ("omission bound loses one unit", "include/accord_rescue.h", "<< S_OUT) + 2", "<< S_OUT) + 1", M),
-    ("shadow saturation dropped", "include/accord_graph.h", "out[r] = sat(s[r], SHADOW_BITS);", "out[r] = s[r];", ("stress",)),
+    ("shadow saturation dropped", "include/accord_graph.h", "out[r] = static_cast<i32>(sat(s[r], SHADOW_BITS));", "out[r] = static_cast<i32>(s[r]);", ("stress",)),
     ("ReLU removed", "include/accord_graph.h", "act[r] = pooled > 0 ? pooled : 0;", "act[r] = pooled;", M),
     ("trunk rounds by truncation", "include/accord_trunk.h", "sat(rne_shift(aq, SQ), BR)", "sat(aq >> SQ, BR)", M),
     ("exit test is strict", "include/accord_policy.h", "return m >= THETA_EXIT;", "return m > THETA_EXIT;", M),
     ("rival ties go to the last class", "include/accord_policy.h", "if (c != a && z[c] > z[b]) b = c;", "if (c != a && z[c] >= z[b]) b = c;", M),
     ("checker cycles mis-counted", "src/accord_frame.cpp", "cycles += COST_CHECKER;", "cycles += COST_CHECKER + 1;", M),
     ("replay cycles dropped", "src/accord_frame.cpp", "cycles += static_cast<i64>(COST_REPLAY) * v.grant.nmem;", "", M),
+    # the two IP top levels (stream to stream)
+    ("checker IP takes records of another frame", "src/accord_checker_top.cpp",
+     "if (wn != WIT_WORDS || !head_is(wbuf[0], id, epoch)) {", "if (wn != WIT_WORDS) {", M),
+    ("checker IP takes evidence of another frame", "src/accord_checker_top.cpp",
+     "have = en == EVID_WORDS && head_is(ebuf[0], id, epoch) && unpack_evidence(ebuf, ev);",
+     "have = en == EVID_WORDS && unpack_evidence(ebuf, ev);", M),
+    ("packets of the same frame ID in another epoch pass", "include/accord_stream.h",
+     "& 0x0FFFFFFFu) == 0; }", "& static_cast<u32>(ID_MASK)) == 0; }", M),
+    ("checker IP ignores the non-reuse window", "src/accord_checker_top.cpp",
+     "if (recent[n] == static_cast<int>(id)) id_ok = false;", "", M),
+    ("checker IP keeps working past the deadline", "src/accord_checker_top.cpp",
+     "if (*deadline_expired) { stalled = true; break; }", "", M),
+    ("checker IP ignores the fault input", "src/accord_checker_top.cpp",
+     "checker.begin_frame(id, epoch, zB, fault_in || !id_ok);", "checker.begin_frame(id, epoch, zB, !id_ok);", M),
+    ("checker IP accepts evidence outside the q10 format", "src/accord_checker_top.cpp",
+     "&& unpack_evidence(ebuf, ev);", "&& (unpack_evidence(ebuf, ev), true);", M),
+    ("checker IP checks a record before its evidence", "src/accord_checker_top.cpp", "} else if (have) {", "} else if (true) {", M),
+    ("checker IP takes a flood without limit", "src/accord_checker_top.cpp",
+     "(ended || taken >= MAX_RECORDS))) {", "(ended || taken >= MAX_RECORDS + 100))) {", M),
+    ("checker IP closes every output packet", "src/accord_checker_top.cpp", "const bool close = out_count >= burst;",
+     "const bool close = true;", M),
+    ("replay reads a row of the wrong source", "src/accord_checker_top.cpp",
+     "unpack_payload_row(ebuf + EVID_ROWS_AT + j * PROW_WORDS, ev, j);",
+     "unpack_payload_row(ebuf + EVID_ROWS_AT + ((j + 1) % N) * PROW_WORDS, ev, j);", M),
+    ("producer IP sends packets for an exiting frame", "src/accord_producer_top.cpp", "if (exit_test(zB)) {", "if (false) {", M),
+    ("evidence words lose their sign on the wire", "include/accord_stream.h",
+     "const i32 v = sext((in[n + c / 2] >> (16 * (c % 2))) & 0xFFFFu, 16);\n            ok = ok && in_format(v, BR);\n            ev.q[i][c] = v;",
+     "const i32 v = static_cast<i32>((in[n + c / 2] >> (16 * (c % 2))) & 0xFFFFu);\n            ok = ok && in_format(v, BR);\n            ev.q[i][c] = v;", M),
 ]
 # Equivalent in practice, so not listed: the level scheduler's "minimum depth" filter. Over 25 711 level
 # steps (random and tie-heavy destinations) the ambiguous candidates were never at different depths.
 SAMPLE = {"rne tie-to-even flipped", "checker skips tie flag", "checker accepts the wrong tie order",
           "checker ignores the evidence epoch", "gate deadline off by one", "gate skips the payload CRC",
           "GCT accepts any tag", "omission bound loses one unit", "shadow saturation dropped",
-          "exit test is strict", "rival ties go to the last class", "q6 proposal ignored"}
+          "exit test is strict", "rival ties go to the last class", "q6 proposal ignored",
+          "gate skips the payload frame ID", "checker IP takes records of another frame",
+          "packets of the same frame ID in another epoch pass", "checker IP ignores the non-reuse window",
+          "checker IP keeps working past the deadline", "checker IP accepts evidence outside the q10 format",
+          "replay reads a row of the wrong source"}
 
 
 def _selected():
@@ -177,7 +317,8 @@ def test_mutant_is_caught(csim, tmp_path, name, rel, old, new, kinds):
         r = compile_tb(work, csim / f"include_{kind}", exe, opt="-O1")
         assert r.returncode == 0, r.stderr
         res = sh([exe, csim / f"golden_{kind}.txt"])
-        assert res.returncode == 1 and res.stdout.rstrip().endswith("FAIL"), \
+        # caught: the testbench reports FAIL, or stops because a packet it waits for never arrives
+        assert res.returncode != 0 and not res.stdout.rstrip().endswith("PASS"), \
             f"mutant {name!r} survived on the {kind} contract"
 
 
@@ -200,13 +341,13 @@ def test_generator_refuses_an_inconsistent_manifest(tmp_path):
     from accord.demo import hls_test_contract
     d = hls_test_contract().to_dict()
     bad = json.loads(json.dumps(d))
-    bad["tie_rank"][1] = bad["tie_rank"][0]                  # not a strict order
+    bad["tie_source"][1], bad["tie_coord"][1] = bad["tie_source"][0], bad["tie_coord"][0]    # not a strict order
     p = tmp_path / "bad.json"
     p.write_text(json.dumps(bad))
     r = sh([sys.executable, GEN, "--manifest", p, "--out", tmp_path / "x.h"])
-    assert r.returncode != 0 and "tie_rank" in r.stderr
+    assert r.returncode != 0 and "tie_source" in r.stderr
     bad = json.loads(json.dumps(d))
-    bad["lut"][0][0][0] = 3                                  # degree outside {0, 1, 2}
+    bad["lut"][0][0][0][0][0] = 3                            # degree outside {0, 1, 2}
     p.write_text(json.dumps(bad))
     r = sh([sys.executable, GEN, "--manifest", p, "--out", tmp_path / "x.h"])
     assert r.returncode != 0 and "lut" in r.stderr

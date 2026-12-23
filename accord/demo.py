@@ -93,8 +93,12 @@ STRESS_ANCHOR = Anchor(N=12, D=64, DC=16, DS=12, DM=16, BR=10, BP=5, SHADOW_BITS
 
 
 def hls_stress_contract(seed: int = 4049) -> Contract:
-    c = Contract.random(seed, a=STRESS_ANCHOR, ncls=7, sigma=0, ngroups=4, theta_exit=500_000,
+    c = Contract.random(seed, a=STRESS_ANCHOR, ncls=7, sigma=0, classes=(4, 1, 3), theta_exit=500_000,
                         s_msg=0, s_out=14, out_range=100)
+    # a tie order that is not the token order: three source keys, the coordinate decides within each
+    rng = np.random.default_rng(seed + 1)
+    c.tie_source = rng.permutation(c.a.N) % 3
+    c.tie_coord = rng.permutation(c.a.N)
     return _tie_bias(c)
 
 

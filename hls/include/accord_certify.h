@@ -20,16 +20,16 @@ inline void lo_hi(i64 x, int mask, i64& lo, i64& hi) {
 }
 
 // Eq. (5): [L_j, U_j] after tq query planes and tc[j] planes of candidate j.
-inline void bounds(const i32 q[DS], const i32 K[NCAND][DS], const i64 bias[NCAND], int tq,
+inline void bounds(const word_t q[DS], const word_t K[NCAND][DS], const i64 bias[NCAND], int tq,
                    const int tc[NCAND], i64 L[NCAND], i64 U[NCAND]) {
     i64 ql[DS], qh[DS];
-    for (int c = 0; c < DS; ++c) lo_hi(q[c], prefix_mask(tq), ql[c], qh[c]);
+    for (int c = 0; c < DS; ++c) lo_hi(static_cast<i64>(q[c]), prefix_mask(tq), ql[c], qh[c]);
     for (int j = 0; j < NCAND; ++j) {
         i64 lo = bias[j], hi = bias[j];
         const int cm = prefix_mask(tc[j]);
         for (int c = 0; c < DS; ++c) {
             i64 kl, kh;
-            lo_hi(K[j][c], cm, kl, kh);
+            lo_hi(static_cast<i64>(K[j][c]), cm, kl, kh);
             const i64 p1 = ql[c] * kl, p2 = ql[c] * kh, p3 = qh[c] * kl, p4 = qh[c] * kh;
             i64 mn = p1, mx = p1;
             if (p2 < mn) mn = p2;
@@ -41,16 +41,18 @@ inline void bounds(const i32 q[DS], const i32 K[NCAND][DS], const i64 bias[NCAND
             lo += mn;
             hi += mx;
         }
-        L[j] = rne_shift(lo, SIGMA);
-        U[j] = rne_shift(hi, SIGMA);
+        lo = ACCORD_W(lo, W_SCORE_ACC);
+        hi = ACCORD_W(hi, W_SCORE_ACC);
+        L[j] = ACCORD_W(rne_shift(lo, SIGMA), W_SCORE);
+        U[j] = ACCORD_W(rne_shift(hi, SIGMA), W_SCORE);
     }
 }
 
 // Proposal scores from the q6 codes only.
-inline void q6_scores(const i32 q[DS], const i32 K[NCAND][DS], const i64 bias[NCAND], i64 s[NCAND]) {
+inline void q6_scores(const word_t q[DS], const word_t K[NCAND][DS], const i64 bias[NCAND], i64 s[NCAND]) {
     for (int j = 0; j < NCAND; ++j) {
         i64 acc = 0;
-        for (int c = 0; c < DS; ++c) acc += static_cast<i64>(q[c] >> DB) * (K[j][c] >> DB);
+        for (int c = 0; c < DS; ++c) acc += (static_cast<i64>(q[c]) >> DB) * (static_cast<i64>(K[j][c]) >> DB);   // q6 codes
         s[j] = rne_shift(acc * (static_cast<i64>(1) << (2 * DB)) + bias[j], SIGMA);
     }
 }
@@ -147,7 +149,7 @@ struct ArcsResult {
 };
 
 // Algorithm 1 for one destination. slack < 0: unlimited candidate-plane transactions.
-inline ArcsResult ca_arcs(const i32 q[DS], const i32 K[NCAND][DS], const i64 bias[NCAND], const i32 tie[NCAND],
+inline ArcsResult ca_arcs(const word_t q[DS], const word_t K[NCAND][DS], const i64 bias[NCAND], const i32 tie[NCAND],
                           int R, i64 slack, int scheduler, bool rescue_ok) {
     ArcsResult res{};
     int tc[NCAND] = {0};

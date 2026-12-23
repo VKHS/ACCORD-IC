@@ -29,7 +29,7 @@ a trained model.
 ## 2. Evidence and the reference identity
 
 `accord/evidence.py` turns the lattice `H` into canonical evidence (assumption A5): the q10 words `q`, `k`, the
-q8 payloads `P`, and per-row replay metadata (epoch, owner, CRC-16). The reference set of destination `i` is the
+q8 payloads `P`, and per-row replay tags (frame ID, epoch, owner, CRC-16). The reference set of destination `i` is the
 Top-`R` of `s_ij = RNE_σ(q_i·k_j + b_ij)` over its 15 candidates, ordered by score descending and then by the
 contract's tie rank (`certify.scores`, `certify.reference_order`). Everything the protocol certifies is
 identity with that set.
@@ -78,14 +78,15 @@ is not a hardware design of that wire.
 
 `accord/gate.py` is the trusted side: the Graph Commit Table (`GCT`) accepts only grants of this frame and
 epoch whose token verifies and whose destination is not yet allocated; replay (`row_fault`) checks that every
-granted payload row is current, owned by its source and CRC-valid; `Gate.commit` evaluates
+granted payload row carries the frame ID and the epoch of this frame, is owned by its source and is CRC-valid
+(the paper's "current payload; epoch, IDs, CRC"); `Gate.commit` evaluates
 
 ```
 c = Adm_C ∧ ReplayOK ∧ RangeOK ∧ DeadlineOK ∧ ¬checker fault
 z = z_B + c·Δz_G          (otherwise z_B is retired unchanged)
 ```
 
-once per frame. `Adm_C` is evaluated from `z_B`, the requested degrees (the gate IP derives them from `z_B` itself) and the
+once per frame. `Adm_C` is evaluated from `z_B`, the requested degrees (the checker IP derives them from `z_B` itself) and the
 grants the GCT holds, so it does not rely on what the driver claims. The shadow messages and the correction are `accord/graph_int.py` (Eq. (3)):
 
 ```
@@ -150,17 +151,29 @@ range (`calibrate.py`), writes the manifest, and exports the base engine to QONN
 
 ![training and export](figures/training_export.svg)
 
-## 8. Kernels and the board
+## 8. Kernels, the two IPs and the board
 
-`hls/` re-implements the sidecar, the checker and the gate as plain C++17 kernels in separate translation
-units; a test checks that the checker and gate sources do not include the sidecar's certification code, that
-the gate sees only the token header of the checker, and that only the checker source holds the grant secret.
-`tests/test_hls_csim.py` compiles the kernels for two design points and runs a testbench that (1) replays golden
-vectors written by the Python reference and compares every output bit for bit, (2) attacks the trusted side
-with what a vector cannot express (modified and replayed grants, a second grant for one destination, evidence
-of another frame or epoch, a second Commit, a gate whose `z_B` differs from the one the grants were minted
-under), and (3) runs the three IP top levels against the frame function. A mutation suite edits the kernel
-sources and requires the testbench to fail for each mutant (`docs/VERIFICATION.md`).
-`accord/driver.py` is the PS-side control flow over an `Engine` interface; the
-Python reference is one engine, the three IPs through PYNQ (`accord/pynq_engine.py`) another. See
-`docs/HARDWARE.md`.
+`hls/` holds the method as plain C++17 kernels and, on top of them, the two HLS IPs of the paper: the producer
+(`accord_producer`: trunk, admission, proposal, CA-ARCS) and the checker (`accord_checker`: independent checker,
+Graph Commit Table, payload buffer and replay, messages, shadow state, Commit). They are separate translation
+units built into separate IPs; a test follows their include graphs (the producer is built without the checker,
+the gate and the grant token, the checker without the producer's certification code) and links each IP from its
+own sources alone.
+
+`tests/test_hls_csim.py` compiles everything for two design points and runs a testbench that
+
+1. replays golden vectors written by the Python reference through the kernels and compares every output bit;
+2. attacks the trusted side with what a vector cannot express (modified and replayed grants, a second grant for
+   one destination, evidence of another frame or epoch, a second Commit, a gate whose `z_B` differs from the one
+   the grants were minted under);
+3. replays every golden case through the two IPs stream to stream, and adds what happens between them: packets
+   of other frames and epochs, a producer that stops (also inside a packet), a reused frame ID, a flood of
+   records, payload rows of another frame, an expired deadline, output bursts.
+
+A mutation suite edits the sources and requires the testbench to fail for each mutant, and the same testbench
+runs with every narrowed signal range-checked and with `ap_int` word lengths ([VERIFICATION.md](VERIFICATION.md)).
+
+Around the two IPs, `hw/` has the deadline timer in RTL, the block design (`hw/pl/accord_overlay.tcl`), whose
+parameters are generated from the contract manifest, and the board scripts. `accord/driver.py` is the PS side:
+DMA and control, nothing else. `accord/pl.py` models the PL word for word, so the driver and the bring-up
+comparison run without a board. See [HARDWARE.md](HARDWARE.md) and [CONFORMANCE.md](CONFORMANCE.md).

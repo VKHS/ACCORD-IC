@@ -1,7 +1,6 @@
 """Closed forms of Sec. 5 against the numbers the paper states (Lemmas 2-3, Prop. 1, Cor. 1)."""
 import math
 
-import numpy as np
 import pytest
 
 from accord import theory

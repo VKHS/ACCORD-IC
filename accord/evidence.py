@@ -1,8 +1,9 @@
 """Integer trunk and canonical evidence (assumption A5).
 
 The frozen trunk turns the lattice H into the q10 words q, k and the q8 payloads P that the
-checker certifies rank identity over. Every payload row carries the frame epoch, its source id
-and a CRC so that replay can detect stale or corrupted payloads.
+checker certifies rank identity over. Every payload row carries the frame epoch, the frame ID, its
+source id and a CRC (paper Fig. 1, payload buffer: "current payload; epoch, IDs, CRC"), so that replay
+can detect payload that is stale, belongs to another frame or source, or is corrupted.
 """
 from __future__ import annotations
 
@@ -24,10 +25,15 @@ class Evidence:
     row_epoch: np.ndarray   # (N,) epoch stored with each payload row
     row_id: np.ndarray      # (N,) source id stored with each payload row
     row_crc: np.ndarray     # (N,) CRC-16 of each payload row
+    row_frame: np.ndarray | None = None   # (N,) frame ID stored with each payload row
+
+    def __post_init__(self):
+        if self.row_frame is None:
+            self.row_frame = np.full(len(self.row_id), self.frame, dtype=np.int64)
 
     def copy(self) -> "Evidence":
         return Evidence(self.q.copy(), self.k.copy(), self.P.copy(), self.frame, self.epoch,
-                        self.row_epoch.copy(), self.row_id.copy(), self.row_crc.copy())
+                        self.row_epoch.copy(), self.row_id.copy(), self.row_crc.copy(), self.row_frame.copy())
 
 
 def payload_crc(row) -> int:
@@ -42,7 +48,8 @@ def make_evidence(c: Contract, q, k, P, frame: int = 0, epoch: int = 0) -> Evide
     N = c.a.N
     return Evidence(q, k, P, frame, epoch, np.full(N, epoch, dtype=np.int64),
                     np.arange(N, dtype=np.int64),
-                    np.array([payload_crc(P[j]) for j in range(N)], dtype=np.int64))
+                    np.array([payload_crc(P[j]) for j in range(N)], dtype=np.int64),
+                    np.full(N, frame, dtype=np.int64))
 
 
 def trunk(c: Contract, H, frame: int = 0, epoch: int = 0) -> Evidence:

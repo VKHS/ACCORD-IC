@@ -21,8 +21,8 @@ import numpy as np
 from .arith import ceil_div
 from .config import ANCHOR, Anchor
 
-_ARRAYS = ("bias", "tie_rank", "Wq", "Wk", "Wp", "gate", "kappa", "beta", "Bmat", "Wg",
-           "lut", "dest_group", "omega", "omega_bar")
+_ARRAYS = ("bias", "tie_source", "tie_coord", "Wq", "Wk", "Wp", "gate", "kappa", "beta", "Bmat", "Wg",
+           "lut", "gamma", "pi", "tau", "omega", "omega_bar")
 _INTS = ("ncls", "sigma", "sq", "sk", "sp", "s_msg", "s_out", "out_range", "theta_exit",
          "slack", "L_rho", "t_max", "cost_plane", "cost_checker", "cost_replay", "cost_commit")
 
@@ -33,7 +33,8 @@ class Contract:
     ncls: int
     sigma: int                 # score rounding shift; 0 means scores are the raw accumulators
     bias: np.ndarray           # (N, N) accumulator-domain bias b_ij of Eq. (1)
-    tie_rank: np.ndarray       # (N,) tie-order key of every source token (score, source, coordinate)
+    tie_source: np.ndarray     # (N,) source key of every token: second key of the tie order (score, source, coordinate)
+    tie_coord: np.ndarray      # (N,) coordinate key of every token: third key of the tie order
     Wq: np.ndarray             # (D, DS) integer trunk weights
     Wk: np.ndarray             # (D, DS)
     Wp: np.ndarray             # (D, DC)
@@ -49,8 +50,10 @@ class Contract:
     s_out: int                 # RNE shift of Q_out
     out_range: int             # RangeOK: |dz_G| <= out_range
     theta_exit: int            # exit test threshold on the winner-rival margin
-    lut: np.ndarray            # (ncls, ncls, NG) degree LUT, entries in {0, 1, 2}
-    dest_group: np.ndarray     # (N,) destination class code (gamma, pi, tau folded into one id)
+    lut: np.ndarray            # (ncls, ncls, NGAMMA, NPI, NTAU) request rule L(a, b*, gamma, pi, tau), entries in {0, 1, 2}
+    gamma: np.ndarray          # (N,) candidate group gamma_i of every destination
+    pi: np.ndarray             # (N,) packet class pi_i
+    tau: np.ndarray            # (N,) service class tau_i
     slack: int = -1            # plane transactions allowed per destination (-1: unlimited)
     L_rho: int = 1             # Lipschitz constant of the activation (ReLU)
     omega: np.ndarray | None = None      # (N,) bound of one omitted relation message
@@ -66,8 +69,39 @@ class Contract:
         """Candidate pool C_i: every other token."""
         return np.array([j for j in range(self.a.N) if j != i], dtype=np.int64)
 
+    @property
+    def tie_rank(self) -> np.ndarray:
+        """Rank 0..N-1 of every token in the contract's tie order: among equal scores the token with the
+        smaller source key comes first, then the one with the smaller coordinate key. The pairs
+        (source, coordinate) must be distinct, so the order is strict."""
+        src = np.asarray(self.tie_source, dtype=np.int64)
+        co = np.asarray(self.tie_coord, dtype=np.int64)
+        key = (src.tobytes(), co.tobytes())
+        if getattr(self, "_tie_key", None) != key:
+            if len({(int(s), int(c)) for s, c in zip(src, co)}) != len(src):
+                raise ValueError("tie order: the (source, coordinate) keys of two tokens coincide")
+            order = np.lexsort((co, src))                      # by source, then coordinate
+            rank = np.empty(len(src), dtype=np.int64)
+            rank[order] = np.arange(len(src))
+            self._tie_key, self._tie_rank = key, rank
+        return self._tie_rank
+
+    @tie_rank.setter
+    def tie_rank(self, key) -> None:
+        """Set the tie order from one strict key per token: the key becomes the source key and the token
+        index the coordinate key."""
+        self.tie_source = np.asarray(key, dtype=np.int64).copy()
+        self.tie_coord = np.arange(len(self.tie_source), dtype=np.int64)
+
     def tie_of(self, i: int) -> np.ndarray:
         return self.tie_rank[self.cand(i)]
+
+    def classes(self, i: int) -> tuple[int, int, int]:
+        """(gamma_i, pi_i, tau_i): candidate group, packet class and service class of destination i."""
+        return int(self.gamma[i]), int(self.pi[i]), int(self.tau[i])
+
+    def class_shape(self) -> tuple[int, int, int]:
+        return tuple(int(x) for x in np.asarray(self.lut).shape[2:])
 
     def derive_bounds(self) -> "Contract":
         """Compute omega and omega_bar from the message path (compiler-side bound).
@@ -126,16 +160,19 @@ class Contract:
     # ------------------------------------------------------------ test contracts
     @classmethod
     def random(cls, seed: int = 0, *, a: Anchor = ANCHOR, ncls: int = 10, sigma: int = 0,
-               slack: int = -1, ngroups: int = 3, theta_exit: int = 40, s_msg: int = 8,
+               slack: int = -1, classes: tuple = (3, 2, 2), theta_exit: int = 40, s_msg: int = 8,
                s_out: int = 6, out_range: int = 1 << 15) -> "Contract":
         """A self-consistent contract with random tables. For tests and C simulation only;
-        it is not a trained model and says nothing about accuracy."""
+        it is not a trained model and says nothing about accuracy. ``classes`` gives the number of
+        candidate groups, packet classes and service classes."""
         rng = np.random.default_rng(seed)
         N = a.N
+        ng, npi, nt = classes
         c = cls(
             a=a, ncls=ncls, sigma=sigma,
             bias=rng.integers(-2000, 2001, (N, N)),
-            tie_rank=np.arange(N),
+            tie_source=np.arange(N) // 4,          # four tokens share a source key: the coordinate decides among them
+            tie_coord=np.arange(N),
             Wq=rng.integers(-3, 4, (a.D, a.DS)), Wk=rng.integers(-3, 4, (a.D, a.DS)),
             Wp=rng.integers(-2, 3, (a.D, a.DC)), sq=3, sk=3, sp=5,
             gate=rng.integers(0, 1 << (a.GATE_BITS - 1), (N, N)),
@@ -146,8 +183,8 @@ class Contract:
             s_msg=s_msg,
             Wg=rng.integers(-8, 8, (ncls, a.DM)), s_out=s_out, out_range=out_range,
             theta_exit=theta_exit,
-            lut=rng.choice([0, 1, 2], size=(ncls, ncls, ngroups), p=[0.3, 0.3, 0.4]).astype(np.int64),
-            dest_group=rng.integers(0, ngroups, N),
+            lut=rng.choice([0, 1, 2], size=(ncls, ncls, ng, npi, nt), p=[0.3, 0.3, 0.4]).astype(np.int64),
+            gamma=rng.integers(0, ng, N), pi=rng.integers(0, npi, N), tau=rng.integers(0, nt, N),
             slack=slack,
         )
         return c.derive_bounds()

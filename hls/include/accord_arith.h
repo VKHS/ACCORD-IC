@@ -3,6 +3,40 @@
 #pragma once
 #include <cstdint>
 
+// Word lengths. The paper fixes the role formats (q10 score words, q8 payloads, q6 proposal codes, q5 gates,
+// q4 shifts, a q24 shadow state); the accumulators between them get the widths the contract generator derives
+// from those formats and the frozen tables (the W_* constants; accord/widths.py).
+//
+// ACCORD_INT(W)   a stored signed W-bit value: the element type of the memories and registers
+// ACCORD_W(x, W)  signal x narrowed to its signed width W
+//
+//   synthesis            both are ap_int<W>, so memories and datapaths are W bits wide
+//   ACCORD_AP_INT        the same in C simulation, with the ap_int headers on the include path
+//   ACCORD_RANGE_CHECK   32-bit storage; every narrowed signal is checked to fit W bits and the simulation
+//                        stops if one does not
+//   otherwise            32-bit storage and the value unchanged
+#if defined(__SYNTHESIS__) || defined(ACCORD_AP_INT)
+#include <ap_int.h>
+#define ACCORD_INT(W) ap_int<W>
+#define ACCORD_W(x, W) (static_cast<std::int64_t>(ap_int<W>(x)))
+#elif defined(ACCORD_RANGE_CHECK)
+#define ACCORD_INT(W) std::int32_t
+#include <cstdio>
+#include <cstdlib>
+inline std::int64_t accord_fits(std::int64_t x, int w, const char* what, const char* file, int line) {
+    const std::int64_t lim = static_cast<std::int64_t>(1) << (w - 1);
+    if (x < -lim || x >= lim) {
+        std::fprintf(stderr, "ACCORD_W: %s = %lld does not fit %d bits (%s:%d)\n", what, static_cast<long long>(x), w, file, line);
+        std::abort();
+    }
+    return x;
+}
+#define ACCORD_W(x, W) (accord_fits((x), (W), #x, __FILE__, __LINE__))
+#else
+#define ACCORD_INT(W) std::int32_t
+#define ACCORD_W(x, W) (x)
+#endif
+
 namespace accord {
 
 using i32 = std::int32_t;

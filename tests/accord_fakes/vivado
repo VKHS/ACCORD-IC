@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Stand-in for `vivado -mode batch -source X -tclargs ...`, used only by tests/test_overlay_flow.py. It runs X
+# under tclsh with the recording commands of vivado_recorder.tcl. It does not model Vivado: it records which
+# cells, properties and connections the script asks for, so that the structure of the design can be checked.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SRC=""; TCLARGS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -mode|-log|-journal) shift 2 ;;
+    -source) SRC="$2"; shift 2 ;;
+    -tclargs) shift; TCLARGS=("$@"); break ;;
+    *) shift ;;
+  esac
+done
+WRAP="$(mktemp)"
+trap 'rm -f "$WRAP"' EXIT
+cat > "$WRAP" <<TCL
+source {$HERE/vivado_recorder.tcl}
+set ::argv0 {$SRC}
+info script {$SRC}
+source {$SRC}
+TCL
+tclsh "$WRAP" "${TCLARGS[@]}"

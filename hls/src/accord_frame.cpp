@@ -29,7 +29,7 @@ void run_frame(const FrameIn& in, const Hooks& hooks, FrameOut& out) {
 
     for (int i = 0; i < N; ++i) {
         if (out.R[i] == 0) continue;
-        i32 K[NCAND][DS];
+        word_t K[NCAND][DS];
         i64 bias[NCAND];
         i32 tie[NCAND];
         int slot = 0;

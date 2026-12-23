@@ -55,7 +55,7 @@ SCHED = {"gap": 0, "level": 1}
 # witness tamper op codes (kept in step with hls/tb/tb_accord.cpp)
 W_MEMBERS, W_QMASK, W_CMASK, W_FRAME, W_EPOCH, W_DEST, W_RREQ, W_RCLAIM, W_TIE, W_RESCUE, W_DIGEST = range(1, 12)
 # evidence corruption op codes
-E_ROW_EPOCH, E_ROW_ID, E_ROW_CRC, E_PAYLOAD = range(1, 5)
+E_ROW_EPOCH, E_ROW_ID, E_ROW_CRC, E_PAYLOAD, E_ROW_FRAME = range(1, 6)
 
 
 @dataclass
@@ -122,6 +122,8 @@ def apply_evidence_ops(ev, ops):
             ev.row_crc[j] = v
         elif code == E_PAYLOAD:
             ev.P[j, c] = v          # payload changes, stored CRC does not
+        elif code == E_ROW_FRAME:
+            ev.row_frame[j] = v     # a row that belongs to another frame
     return ev
 
 
@@ -167,10 +169,18 @@ class Gen:
     def __init__(self, c, seed: int):
         self.c, self.rng, self.a = c, np.random.default_rng(seed), c.a
         self.n_frames = 0
+        self.recent: list[int] = []
 
     def ids(self):
+        """A frame ID of ID_BITS bits that none of the last 16 frames used (the hardware forbids reuse within
+        NONREUSE frames) and that can be incremented without wrapping, and a 15-bit epoch."""
         self.n_frames += 1
-        return int(self.rng.integers(0, 1 << 30)), int(self.rng.integers(0, 1 << 15))
+        while True:
+            frame = int(self.rng.integers(0, (1 << self.a.ID_BITS) - 1))
+            if frame not in self.recent and frame + 1 not in self.recent:
+                break
+        self.recent = (self.recent + [frame])[-16:]
+        return frame, int(self.rng.integers(0, 1 << 15))
 
     def evidence(self, op_scale: float, frame: int, epoch: int):
         a, rng = self.a, self.rng
@@ -388,11 +398,14 @@ def build_cases(c, seed: int, scale: float) -> list[Case]:
             continue
         need = int(resc.omega_bound(c, a_cls, int(c.omega[probe["rescued"][0]]))[b_cls])
         for delta in (-1, 0, 1, 2):
-            cases.append(replace(base, zB=zfor(all_b + need + delta), tag=f"rescue_boundary:{delta}"))
+            frame, epoch = g.ids()                      # the same evidence as a frame of its own
+            ev = make_evidence(c, base.ev.q, base.ev.k, base.ev.P, frame, epoch)
+            cases.append(replace(base, frame=frame, epoch=epoch, ev=ev, zB=zfor(all_b + need + delta),
+                                 tag=f"rescue_boundary:{delta}"))
         done += 1
 
     # 7. payload rows corrupted after the checker ran
-    for k in range(n(24)):
+    for k in range(n(32)):
         while True:
             case = g.random_case("evidence_corrupt", slack=-1)
             probe = run_reference(c, case)
@@ -401,8 +414,13 @@ def build_cases(c, seed: int, scale: float) -> list[Case]:
                 break
         srcs = sorted({int(j) for m in committed.values() for j in m})
         j = int(rng.choice(srcs))
-        kind = k % 6
-        if kind == 0:
+        kind = k % 8
+        if kind == 6:                                     # a valid row of another frame of the non-reuse window
+            case.evops = [(E_ROW_FRAME, j, 0, (int(case.frame) + 1 + k % 3) % (1 << a.ID_BITS))]
+        elif kind == 7:                                   # ... in a row nobody was granted: replay never reads it
+            free = [x for x in range(a.N) if x not in srcs]
+            case.evops = [(E_ROW_FRAME, int(rng.choice(free)), 0, (int(case.frame) + 1) % (1 << a.ID_BITS))] if free else []
+        elif kind == 0:
             case.evops = [(E_ROW_EPOCH, j, 0, int(case.epoch) + 1)]
         elif kind == 1:
             case.evops = [(E_ROW_ID, j, 0, (j + 1) % a.N)]
@@ -477,7 +495,7 @@ def write(path: Path, c, cases: list[Case]) -> dict:
         put(0 if case.H is None else 1)
         if case.H is not None:
             put(case.H)
-        put(case.ev.q, case.ev.k, case.ev.P, case.ev.row_epoch, case.ev.row_id, case.ev.row_crc)
+        put(case.ev.q, case.ev.k, case.ev.P, case.ev.row_epoch, case.ev.row_id, case.ev.row_crc, case.ev.row_frame)
         put_kw("WIT"); put(len(case.wit))
         for dest, reseal, ops in case.wit:
             put(dest, int(reseal), len(ops))

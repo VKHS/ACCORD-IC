@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from accord import certify, graph_int
-from accord.config import ANCHOR, Anchor
+from accord.config import Anchor
 from accord.contract import Contract
 from accord.evidence import trunk
 from accord.export.calibrate import reference_members
@@ -38,7 +38,7 @@ def contracts():
         c = Contract.random(seed, **kw)
         c.tie_rank = np.random.default_rng(seed).permutation(c.a.N) * 3 + 7        # a non-dense strict order
         out.append(c)
-    c = Contract.random(4, a=STRESS, ncls=7, sigma=0, s_msg=0, s_out=5, ngroups=4)
+    c = Contract.random(4, a=STRESS, ncls=7, sigma=0, s_msg=0, s_out=5, classes=(4, 2, 1))
     c.tie_rank = np.random.default_rng(4).permutation(c.a.N)
     out.append(c)
     return out
@@ -136,3 +136,39 @@ def test_saturating_regime_matches_the_reference():
         np.testing.assert_array_equal(out["k"][b], ev.k)
         np.testing.assert_array_equal(out["P"][b], ev.P)
         np.testing.assert_array_equal(out["dz"][b], dz)
+
+
+def test_protective_masking_is_off_in_the_integer_path_and_follows_the_selection_count():
+    """Graph-aware quantization: without noise the path is the contract's; with noise a source is protected
+    with a probability that is linear in the number of destinations selecting it, and a protected source
+    sends its payload and messages at full precision."""
+    from accord.model.functional import protect_probability
+    spec, rng = RelationSpec(protect_min=0.1, protect_max=0.9), np.random.default_rng(3)
+    W = init_latents(rng, spec, ncls=12)
+    H = rng.integers(-40, 41, (6, 16, 128))
+    tie = np.arange(16)
+    ref = relation_forward(OPS, W, H, spec, tie)
+    assert ref["protect"] is None and ref["degree"] is None
+    # noise of one: nobody is protected, the result is the integer path
+    none = relation_forward(OPS, W, H, spec, tie, protect_noise=np.ones((6, 16)))
+    assert not none["protect"].any()
+    for key in ("msg", "m", "pooled", "dz"):
+        np.testing.assert_array_equal(none[key], ref[key], err_msg=key)
+    # the selection count of a source is the number of destinations whose Top-R holds it
+    np.testing.assert_array_equal(none["degree"], ref["sel"].sum(1))
+    assert none["degree"].sum() == 6 * 16 * spec.topr
+    # noise of zero: everybody is protected; messages come from the payload before rounding, unrounded
+    full = relation_forward(OPS, W, H, spec, tie, protect_noise=np.zeros((6, 16)))
+    assert full["protect"].all()
+    Bm = np.round(np.clip(W["Bmat"], -32, 31))
+    beta = np.eye(spec.anchor.NBASIS)[W["beta_logits"].argmax(-1)]
+    scale = np.round(np.clip(W["gate"], 0, 15)) * 2.0 ** np.round(np.clip(W["kappa"], 0, spec.kappa_max))
+    raw = np.einsum("ijt,bjtr->bijr", beta, np.einsum("trc,bjc->bjtr", Bm, ref["p_pre"]))
+    np.testing.assert_allclose(full["msg"], raw * scale[None, :, :, None] / (1 << spec.s_msg), rtol=0, atol=1e-9)
+    assert np.abs(full["msg"] - ref["msg"]).max() > 0                      # and that differs from the rounded path
+    # a threshold between the two ends protects exactly the sources whose probability exceeds it
+    u = np.full((6, 16), 0.3)
+    part = relation_forward(OPS, W, H, spec, tie, protect_noise=u)
+    np.testing.assert_array_equal(part["protect"], (protect_probability(ref["sel"].sum(1), spec) > 0.3).astype(float))
+    assert 0 < part["protect"].mean() < 1
+    assert protect_probability(0, spec) == pytest.approx(0.1) and protect_probability(15, spec) == pytest.approx(0.9)

@@ -3,7 +3,8 @@
 The paper fixes the arithmetic, the pool, the tie order, the request rule, replay ownership and the Commit
 rule. It does not state everything an implementation needs. This file lists each place where this repository
 had to choose, what the paper says, what was chosen, and where to change it. Nothing below is presented as a
-result of the paper.
+result of the paper. [CONFORMANCE.md](CONFORMANCE.md) is the other direction: every statement of the paper and
+where the code realises it.
 
 ## Arithmetic and contract
 
@@ -14,18 +15,27 @@ result of the paper.
 | Shadow state overflow | a q24 shadow state | saturate at 24 bits (`Sat_wa`) | `accord/graph_int.py::dest_message` |
 | Correction word | `RangeOK` bounds `Δz_G` | saturate at 32 bits; `out_range` refuses anything near it. No test vector reaches the 32-bit saturation | `accord/graph_int.py::OUT_BITS` |
 | Message-basis entry width | not given | 6-bit signed (`BASIS_BITS`) | `accord/config.py` |
-| Lattice entry width | not given | 8-bit signed (`H_BITS`) | `accord/config.py` |
+| Lattice entry width | not given | 8-bit signed (`H_BITS`); the stream formats carry lattice entries and payloads as bytes | `accord/config.py`, `hls/include/accord_stream.h` |
 | Trunk and head weight widths | not given | `Wq, Wk, Wp` 4-bit signed, `W_G` 6-bit signed | `accord/model/spec.py`, `accord/export/qparams.py` |
-| Destination class code | `R_i = L(a, b*, γ_i, π_i, τ_i)`, candidate group, packet class, service class | one id per destination (`dest_group`) folds the three; the default for the 4 × 4 token grid is corner / edge / interior | `accord/contract.py`, `accord/export/qparams.py::grid_dest_groups` |
-| Tie order | `(score, source, coordinate)` | a strict total order on tokens, `tie_rank`; the trained model uses token index | `accord/contract.py`, `accord/model/relation.py` |
+| Class codes of a destination | `R_i = L(a, b*, γ_i, π_i, τ_i)`: candidate group, packet class, service class; their values are not given | three tables `gamma`, `pi`, `tau` and a five-axis LUT, as in the paper. The values exported for the 4 × 4 token grid: candidate group = corner / edge / interior, one packet class, one service class | `accord/contract.py`, `accord/export/qparams.py::grid_classes` |
+| Tie keys | a deterministic order `(score, source, coordinate)`; the keys of a token are not given | two keys per token, `tie_source` and `tie_coord`, whose pairs must be distinct; the trained model uses the token index for both | `accord/contract.py`, `accord/model/relation.py` |
 | q6 proposal score | q6 proposes | `RNE_σ(2^{2Δb} q6·k6 + b)` | `accord/certify.py::q6_scores` |
 | Query-plane accounting | demand ledger `W_i` | a candidate plane request also reveals that plane of the query if hidden; `WQ` counts first reveals of query planes | `accord/certify.py::ca_arcs` |
 | Omission bound `ω`, cap `ω̄` | Eqs. (12)–(13) | `ω_i` from the message path norms (`‖B_β‖`, gate, shift, payload range, rounding), `ω̄_i = min(R_max·ω_i, shadow cap)` | `accord/contract.py::derive_bounds` |
 | Arithmetic term of `Ω` | made explicit in the paper's proof | +1 on the pooled bound (one RNE step) and +2 on the logit gap (one per logit) | `accord/rescue.py::omega_bound` |
 | Functional cycle model | measured latencies | constants `cost_plane = 1`, `cost_checker = 4`, `cost_replay = 2`, `cost_commit = 8`; used to exercise `DeadlineOK`, never reported as a latency | `Contract`, `accord/pipeline.py` |
 | Grant token | checker is the only block wired to the GCT (A2) | a keyed MAC in Python and a keyed 64-bit hash in C++; a model of the wire, not a cryptographic or RTL design | `accord/checker.py`, `hls/include/accord_token.h` |
-| Kernel integer width | ap_int widths per signal | the C++ kernels use 64-bit integers throughout; no `ap_int` narrowing was done, so no resource or timing statement follows | `hls/include/` |
-| Cycle count at the gate | a PL deadline counter | an input of the gate function in the C model; an implementation needs a counter owned by the gate | `hls/src/accord_gate_top.cpp` |
+| Accumulator widths | the role formats (q10, q8, q6, q5, q4, q24) | every accumulator between two role formats gets the smallest signed width that holds its worst case, derived from the formats and the frozen tables | `accord/widths.py`, the `W_*` constants of the generated header |
+| Deadline counter | `DeadlineOK`: retirement by `T_max` | one saturating age counter per frame in the system, in RTL beside the checker IP; frames are told apart by counting the words of base and output packets | `hw/rtl/accord_deadline_timer.v` |
+| Past the deadline | a failed obligation retires `z_B` | the checker IP stops taking packets and retires `z_B` at once; the obligations it did not evaluate are reported as met, `DeadlineOK` as false | `hls/src/accord_checker_top.cpp`, `Gate.retire_base` |
+| Stream formats | AXI4-Stream between the blocks | 32-bit words; header with 12-bit frame ID, 16-bit epoch and a 4-bit kind; packet layouts as in `docs/figures/record_layouts.svg` | `hls/include/accord_stream.h`, `accord/stream.py` |
+| Payload buffer | in the speculative layer, "q8; guarded read port"; replay of the "current payload; epoch, IDs, CRC" | the payload rows travel in the evidence packet with their four tags and stay in the checker IP's packet buffer, which is read for granted entries only; no memory is shared between the layers. The placement differs from Fig. 1, which draws the buffer in the speculative layer | `hls/src/accord_checker_top.cpp` |
+| The producer's copy of the base logits | the sidecar uses the margins of `z_B` | a copy of the base packet in front of the lattice, on the producer's own stream, so that the base path does not pass through the producer. The checker recomputes every request from its own `z_B` | `accord_stream.h::write_frame` |
+| Evidence queue | not in Fig. 1 | 4 packets, the length of the non-reuse window | `contract/gen_contract.py::overlay_params` |
+| Stages of the gate with a queue in Fig. 1 (checker 8, GCT 32, replay 16, shadow 3) | queue depths and maximum occupancies | the checker IP serves one frame and one record at a time, so these are loops; the GCT holds the grants of one frame | `hls/src/accord_checker_top.cpp` |
+| Output bursts | not given | TLAST on every `burst`-th output packet (a register), so that one DMA transfer receives a burst | `hls/src/accord_checker_top.cpp`, `accord/driver.py` |
+| Frame IDs and epochs from the PS | 12-bit IDs, 4-frame non-reuse | IDs count modulo 2^12; the epoch advances when they wrap | `accord/driver.py` |
+| Record limit per frame | not given | the checker IP takes at most `4 N` witness records for one frame | `MAX_RECORDS` in `accord_stream.h` |
 
 ## Training (paper Sec. 7)
 
@@ -39,7 +49,7 @@ result of the paper.
 | Base engine layout | 0.84M dense-equivalent parameters at 1.44 storage-equivalent bits; q3–q6 roles | seven 3 × 3 convolutions and a linear head with 843,104 dense-equivalent parameters and 3–6-bit weights (mean about 3.5 dense bits). The sparsity and storage packing behind 1.44 bits are not modelled | `accord/model/spec.py::SBESpec` |
 | Clipping and step-size QAT | cited | Brevitas' default learned per-tensor scales and statistics-initialised clipping; no separate implementation | `accord/model/sbe.py` |
 | Sensitivity-aware bit allocation | cited | greedy allocation on the surrogate `Σ Ω_l 4^{-b_l}` per stored bit, with `Ω_l` the loss increase when layer `l` is rounded to 3 bits; hidden layers only | `accord/train/bitalloc.py`, `accord/train/loop.py` |
-| Graph-aware quantization | cited (degree-aware protective masking) | **not implemented**: the relation path trains with the integer-faithful forward at all times and there are no protective masks | — |
+| Graph-aware quantization | cited (degree-aware protective masking) | in a training step a source token is protected with a probability that grows linearly with the number of destinations selecting it, from 0 (selected by none) to 0.2 (selected by every other token); a protected source sends its payload and its messages at full precision in that step. Evaluation and export use the integer path only | `accord/model/functional.py`, `accord/model/spec.py` (`protect_min`, `protect_max`) |
 | Top-`R` selection in training | not stated | hard in the forward pass, softmax-weighted (temperature 32768) in the backward pass | `accord/model/relation.py` |
 | Training-time shifts and ranges | not stated | `s_msg = 4`, `s_out = 2`, shift exponent `κ ≤ 3`, base logits in units of `2^{-8}` | `accord/model/spec.py::RelationSpec` |
 | Input pipeline | not stated | per-channel normalisation from the training part of the split, random crop (4-pixel padding) and horizontal flip | `accord/train/data.py` |
@@ -89,10 +99,12 @@ Every number in the calibration report is a held-out statistic and is labelled `
 
 * The level scheduler's "minimum depth" filter could not be told from its mutation on any input tried: over
   25,711 level steps (random and tie-heavy destinations) the ambiguous candidates were never at different
-  depths. It is treated as an equivalent mutant and is not among the 28 listed mutants (comment in
+  depths. It is treated as an equivalent mutant and is not among the listed mutants (comment in
   `tests/test_hls_csim.py`).
 * The post-HLS RTL proofs (checker, replay, shadow isolation, Commit; SVA with PDR and BMC) and the queue and
-  service proofs of Theorem 2 are not reproduced: there is no RTL here. `docs/VERIFICATION.md` lists the
-  model-level checks that mirror their statements.
-* The HLS interface pragmas and `hls/scripts/run_hls.tcl` have not been run; no synthesis, timing or area
-  figure comes from this repository.
+  service proofs of Theorem 2 are not reproduced: the only RTL here is the deadline timer. `docs/VERIFICATION.md`
+  lists the model-level checks that mirror their statements.
+* `hls/scripts/run_hls.tcl`, `hw/pl/accord_overlay.tcl` and the interface pragmas have run under recording
+  stand-ins only, not in Vitis HLS or Vivado; no synthesis, timing or area figure comes from this repository.
+* The PL model (`accord/pl.py`) has no clock. What happens when the producer runs ahead of the checker, falls
+  behind it or stops is exercised by ordering the calls and by the deadline input, not by simulated time.

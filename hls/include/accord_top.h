@@ -1,35 +1,52 @@
-// Top-level functions of the three IPs (paper Fig. 1). They are separate translation units so
-// that the checker IP contains none of the sidecar's code, and the gate IP contains neither:
+// Top-level functions of the two HLS IPs. In the paper (Sec. 3, Fig. 3a) producer and checker are "distinct
+// HLS IPs generated from the same manifest", so that grant authority and recomputation are physically apart.
 //
-//   src/accord_sidecar_top.cpp   untrusted NRE / CA-ARCS: evidence -> witness
-//   src/accord_checker_top.cpp   independent checker: witness + evidence -> verdict, the only
-//                                block that can mint a grant (assumption A2)
-//   src/accord_gate_top.cpp      trusted gate: GCT, replay, shadow state, the single Commit
+//   src/accord_producer_top.cpp   speculative layer: integer trunk, admission, NRE and CA-ARCS. Reads its
+//                                 copy of the base logits and the lattice, writes the canonical evidence
+//                                 (score words and payload rows) and one witness record per requested
+//                                 destination.
+//   src/accord_checker_top.cpp    trusted gate: the independent checker, the Graph Commit Table, the payload
+//                                 buffer and replay, messages, shadow state and the single Commit. Reads the
+//                                 base logits from the Base FIFO, the evidence and the witness records; reads
+//                                 a payload row only for a granted entry; writes the visible logits once per
+//                                 frame.
 //
-// The interface pragmas make every record pointer (evidence, witness, grant, verdict, outcome, statistics)
-// an AXI4 master port whose base address the PS writes into an AXI4-Lite register, and keep the scalars
-// and the z_B array on AXI4-Lite. The records are laid out as accord/hwlayout.py describes. None of this
-// has been synthesised in the repository's development environment.
+// The two translation units share no certification code: the checker IP is built without accord_certify.h
+// and the producer IP without the checker or the gate. A grant never leaves the checker IP: it goes from
+// the checker function to the GCT inside it, so no port exists on which a grant could be presented
+// (assumption A2). Both run in the PL from stream to stream; the PS starts them once and reads counters.
 #pragma once
-#include "accord_types.h"
-#include "accord_gate.h"
+#include "accord_stream.h"
 
 namespace accord {
 
-struct SidecarStats {
-    i64 W, WQ;
-    int tq, steps;
+// Counters of the producer (the demand ledger and the stopping depths the hardware records).
+enum ProducerCounter : int {
+    PC_FRAMES = 0, PC_EXIT, PC_REQ_R1, PC_REQ_R2, PC_REFUSED, PC_RESCUE, PC_W, PC_WQ,
+    PC_STOP0,                               // PC_STOP0 + t: destinations that stopped at depth t = 0..DB
+    PC_COUNT = PC_STOP0 + 9
 };
+// Counters of the checker IP.
+enum CheckerCounter : int {
+    CC_FRAMES = 0, CC_EXIT, CC_COMMIT, CC_FAIL_ADM, CC_FAIL_REPLAY, CC_FAIL_RANGE, CC_FAIL_DEADLINE, CC_FAIL_FAULT,
+    CC_ID_REUSE, CC_GRANTS, CC_RESCUES, CC_DROPPED, CC_RFRAME0, CC_RFRAME1, CC_RFRAME2,
+    CC_REASON0,                             // CC_REASON0 + r: verdicts with checker reason r (accord_types.h)
+    CC_COUNT = CC_REASON0 + 13
+};
+static_assert(DB + 1 <= 9, "stop-depth counters");
 
-void accord_sidecar_top(const Evidence* ev, int dest, int r_req, i64 slack, int scheduler, bool rescue_ok,
-                        Witness* witness, SidecarStats* stats);
+// Certification stage of the producer for one frame whose evidence is given (the trunk output).
+void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Evidence& ev, int scheduler, i64 slack,
+                      axis_stream& m_witness, u32 counters[PC_COUNT]);
 
-enum CheckerCmd : int { CK_BEGIN = 0, CK_CHECK = 1 };
-void accord_checker_top(int cmd, i64 frame, i64 epoch, const i64 zB[NCLS], bool fault, const Evidence* ev,
-                        const Witness* w, Verdict* verdict);
+void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream& m_witness, int scheduler, i64 slack,
+                     u32 counters[PC_COUNT]);
 
-enum GateCmd : int { GT_BEGIN = 0, GT_ALLOCATE = 1, GT_COMMIT = 2 };
-void accord_gate_top(int cmd, i64 frame, i64 epoch, const Grant* grant, const i64 zB[NCLS], const Evidence* ev,
-                     i64 cycles, bool checker_fault, bool* allocated, Outcome* outcome);
+// deadline_expired comes from the deadline timer (hw/rtl/accord_deadline_timer.v): the oldest frame in the
+// system, which is the one being served, has been there for more than T_max cycles. fault_in is the
+// escalation input of an external fault monitor. burst is the number of output packets after which TLAST is
+// set (0 or 1: every packet), so that one DMA transfer can receive a burst of frames.
+void accord_checker(axis_stream& s_base, axis_stream& s_evidence, axis_stream& s_witness, axis_stream& m_out,
+                    volatile const bool* deadline_expired, bool fault_in, u32 burst, u32 counters[CC_COUNT]);
 
 }  // namespace accord

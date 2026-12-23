@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="508" viewBox="0 0 960 508" role="img" aria-labelledby="t d">
+<title id="t">The deadline timer of the trusted layer (hw/rtl/accord_deadline_timer.v)</title>
+<desc id="d">Frames enter the Base FIFO and retire from the checker IP in the same order, so the timer keeps a queue of saturating cycle counters, one per frame in the system. A counter starts when the header word of a base packet enters the Base FIFO and is released when the last word of an output packet leaves the checker IP. The head of the queue is the oldest frame; the checker IP is told when that frame is older than T_max.</desc>
+<defs><marker id="ah0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="at0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker></defs>
+<rect width="960" height="508" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="940.0" height="342.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">accord_deadline_timer</text>
+<text x="938.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">T_MAX = 80,000 cycles · DEPTH = 16 counters</text>
+<rect x="26.0" y="62.0" width="250.0" height="96.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="151.0" y="88.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">base packet entering</text>
+<text x="151.0" y="106.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tvalid ∧ tready on the stream</text>
+<text x="151.0" y="123.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">into the Base FIFO;</text>
+<text x="151.0" y="140.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">word 0 of every BASE_WORDS</text>
+<rect x="26.0" y="196.0" width="250.0" height="96.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="151.0" y="222.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">output packet leaving</text>
+<text x="151.0" y="240.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tvalid ∧ tready on the checker&#x27;s</text>
+<text x="151.0" y="257.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">output stream; the last word</text>
+<text x="151.0" y="274.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">of every OUT_WORDS</text>
+<rect x="334.0" y="108.0" width="104.0" height="112.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="386.0" y="134.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">head</text>
+<text x="386.0" y="151.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">oldest</text>
+<text x="386.0" y="168.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre"></text>
+<text x="386.0" y="185.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">age[31:0]</text>
+<text x="386.0" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">+1 per clock</text>
+<rect x="452.0" y="108.0" width="104.0" height="112.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="504.0" y="134.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold"> </text>
+<text x="504.0" y="151.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">next</text>
+<text x="504.0" y="168.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre"></text>
+<text x="504.0" y="185.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">age[31:0]</text>
+<text x="504.0" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">+1 per clock</text>
+<rect x="570.0" y="108.0" width="104.0" height="112.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="622.0" y="134.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold"> </text>
+<text x="622.0" y="151.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">…</text>
+<text x="622.0" y="168.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre"></text>
+<text x="622.0" y="185.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">age[31:0]</text>
+<text x="622.0" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">+1 per clock</text>
+<rect x="688.0" y="108.0" width="104.0" height="112.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="740.0" y="134.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">tail</text>
+<text x="740.0" y="151.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">newest</text>
+<text x="740.0" y="168.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre"></text>
+<text x="740.0" y="185.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">age[31:0]</text>
+<text x="740.0" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">+1 per clock</text>
+<path d="M276.0,110.0 L304.0,110.0 L304.0,88.0 L740.0,88.0 L740.0,108.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<rect x="415.0" y="69.7" width="209.9" height="16.2" fill="#F1FAF8" fill-opacity="0.94" stroke="none"/>
+<text x="520.0" y="82.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">push: a new counter starts at 0</text>
+<path d="M276.0,244.0 L322.0,244.0 L386.0,244.0 L386.0,220.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<rect x="409.4" y="239.7" width="221.1" height="16.2" fill="#F1FAF8" fill-opacity="0.94" stroke="none"/>
+<text x="520.0" y="252.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre">pop: the oldest frame has retired</text>
+<rect x="820.0" y="108.0" width="118.0" height="112.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="879.0" y="142.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">compare</text>
+<text x="879.0" y="160.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">age of the</text>
+<text x="879.0" y="177.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">head</text>
+<text x="879.0" y="194.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">&gt; T_MAX</text>
+<path d="M406.0,220.0 L406.0,232.0 L810.0,232.0 L810.0,164.0 L820.0,164.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<text x="26.0" y="314.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Packets are told apart by counting words, not by TLAST, so a DMA burst is timed frame by frame. The timer drives neither</text>
+<text x="26.0" y="332.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">stream. If a frame ever finds no free counter, expired stays high until reset: the gate then retires base logits only.</text>
+<rect x="10.0" y="366.0" width="940.0" height="60.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="480.0" y="392.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Checker IP</text>
+<text x="480.0" y="409.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">samples expired while it serves a frame: past T_max the frame retires z_B and nothing more is taken from the producer</text>
+<path d="M879.0,220.0 L879.0,366.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<rect x="816.4" y="283.6" width="54.6" height="16.2" fill="#F1FAF8" fill-opacity="0.94" stroke="none"/>
+<text x="868.0" y="296.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#0B6155" xml:space="preserve" style="white-space:pre">expired</text>
+<rect x="10.0" y="440.0" width="940.0" height="58.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<text x="20.0" y="465.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">DeadlineOK of Eq. (2) is false for a frame that has been in the system for more than T_max cycles. The producer has no</text>
+<text x="20.0" y="482.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">connection to the timer. Simulated with Icarus Verilog (make -C hw/rtl test); eight mutated timers are caught by the testbench.</text>
+</svg>

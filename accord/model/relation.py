@@ -61,21 +61,30 @@ class TorchOps:
         soft = torch.softmax(logits, dim=-1)
         return hard + (soft - soft.detach())
 
+    def detach(self, x):
+        return x.detach()
+
+    def step(self, x):
+        return (x > 0).to(torch.float64)
+
 
 class RelationHead(nn.Module):
-    def __init__(self, spec: RelationSpec = RelationSpec(), ncls: int = 100, dest_group=None):
+    def __init__(self, spec: RelationSpec = RelationSpec(), ncls: int = 100, classes=None):
         super().__init__()
-        from ..export.qparams import grid_dest_groups
+        from ..export.qparams import grid_classes
         self.spec, self.ncls = spec, ncls
         rng = np.random.default_rng(torch.initial_seed() % (1 << 32))
         self.latents = nn.ParameterDict(
             {k: nn.Parameter(torch.as_tensor(v, dtype=torch.float32))
              for k, v in init_latents(rng, spec, ncls).items()})
         n = spec.anchor.N
-        self._tie = np.arange(n)                                       # [choice] token order breaks ties
+        # [choice] tie order (score, source, coordinate) with source = token index, coordinate = raster position
+        self._tie_source, self._tie_coord = np.arange(n), np.arange(n)
+        self._tie = np.arange(n)                                       # the rank this order gives
         side = int(round(n ** 0.5))
-        self._dest = (np.asarray(dest_group) if dest_group is not None
-                      else grid_dest_groups(side) if side * side == n else np.zeros(n, dtype=np.int64))
+        zero = np.zeros(n, dtype=np.int64)
+        self._classes = (dict(classes) if classes is not None
+                         else grid_classes(side) if side * side == n else dict(gamma=zero, pi=zero, tau=zero))
         bank = torch.zeros(n, spec.banks)
         bank[torch.arange(n), torch.arange(n) % spec.banks] = 1.0      # [choice] source j in bank j mod banks
         self.register_buffer("bank_onehot", bank)
@@ -83,7 +92,12 @@ class RelationHead(nn.Module):
     def forward(self, H):
         """H: (B, N, D) lattice (integer-valued). Returns the dict of ``relation_forward``; ``dz`` is the graph
         correction (B, ncls) in the units of the base logits."""
-        return relation_forward(TorchOps(H.device), dict(self.latents.items()), H, self.spec, self._tie)
+        noise = None
+        if self.training and self.spec.protect_max > 0:
+            # graph-aware quantization: protective masks are drawn per step and per source token
+            noise = torch.rand(H.shape[0], self.spec.anchor.N, device=H.device, dtype=torch.float64)
+        return relation_forward(TorchOps(H.device), dict(self.latents.items()), H, self.spec, self._tie,
+                                protect_noise=noise)
 
     def representation_errors(self):
         """(w - Q(w)) in step units for the quantized tables, for the representation penalty."""
@@ -99,4 +113,4 @@ class RelationHead(nn.Module):
     def qparams(self) -> dict:
         """Integer tables of the trained path (accord.export.qparams)."""
         W = {k: v.detach().cpu().double().numpy() for k, v in self.latents.items()}
-        return export_qparams(W, self.spec, self._tie, self._dest)
+        return export_qparams(W, self.spec, (self._tie_source, self._tie_coord), self._classes)

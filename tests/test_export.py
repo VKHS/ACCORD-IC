@@ -6,12 +6,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from accord import policy
 from accord.config import ANCHOR
 from accord.contract import Contract
 from accord.evidence import trunk
 from accord.export import calibrate
-from accord.export.qparams import contract_from_qparams, grid_dest_groups, load_qparams, save_qparams, validate
+from accord.export.qparams import contract_from_qparams, grid_classes, grid_dest_groups, load_qparams, save_qparams, validate
 from accord.pipeline import run_frame
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def qp_of(c: Contract, *, tables=True) -> dict:
     qp = dict(Wq=c.Wq, Wk=c.Wk, Wp=c.Wp, bias=c.bias, gate=c.gate, kappa=c.kappa, beta=c.beta, Bmat=c.Bmat,
-              Wg=c.Wg, tie_rank=c.tie_rank, dest_group=c.dest_group, sq=c.sq, sk=c.sk, sp=c.sp,
+              Wg=c.Wg, tie_source=c.tie_source, tie_coord=c.tie_coord, gamma=c.gamma, pi=c.pi, tau=c.tau, sq=c.sq, sk=c.sk, sp=c.sp,
               s_msg=c.s_msg, s_out=c.s_out, sigma=c.sigma)
     if tables:
         qp.update(lut=c.lut, out_range=c.out_range, theta_exit=c.theta_exit)
@@ -48,7 +47,7 @@ def test_defaults_serve_everything_and_never_exit():
     (lambda q: q.update(Wg=q["Wg"] * 9), "Wg"),
     (lambda q: q.update(Bmat=q["Bmat"] * 9), "Bmat"),
     (lambda q: q.update(bias=q["bias"].astype(float)), "integer"),
-    (lambda q: q.update(tie_rank=np.zeros_like(q["tie_rank"])), "tie_rank"),
+    (lambda q: q.update(tie_source=np.zeros_like(q["tie_source"]), tie_coord=np.zeros_like(q["tie_coord"])), "tie_source"),
     (lambda q: q.update(s_out=77), "s_out"),
 ])
 def test_validation_rejects(edit, msg):
@@ -62,6 +61,8 @@ def test_grid_groups():
     g = grid_dest_groups(4)
     assert [int((g == k).sum()) for k in (0, 1, 2)] == [4, 8, 4]
     assert g[0] == 0 and g[1] == 1 and g[5] == 2
+    cls = grid_classes(4)
+    assert set(cls) == {"gamma", "pi", "tau"} and (cls["gamma"] == g).all() and not cls["pi"].any() and not cls["tau"].any()
 
 
 def test_fit_exit_threshold():
@@ -108,7 +109,7 @@ def test_lut_gains_shapes_and_values():
     g = calibrate.lut_gains(c, H, zB, y)
     assert len(g["winner"]) == 6 * c.a.N
     assert set(np.unique(g["gain1"])) <= {-1, 0, 1} and set(np.unique(g["gain2"])) <= {-1, 0, 1}
-    assert g["group"].max() < 3
+    assert g["gamma"].max() < 3 and g["pi"].max() < 2 and g["tau"].max() < 2
 
 
 def test_build_contract_fits_tables_and_reports_the_calibration_split():
@@ -117,7 +118,7 @@ def test_build_contract_fits_tables_and_reports_the_calibration_split():
     c, rep = calibrate.build_contract(qp_of(c0, tables=False), H, zB, y, target_precision=0.0)
     assert rep["split"] == "calibration" and rep["frames"] == 24
     assert 0.0 <= rep["exit_rate"] <= 1.0
-    assert sum(rep["lut_degree_counts"].values()) == c.ncls * c.ncls * 3
+    assert sum(rep["lut_degree_counts"].values()) == c.ncls * c.ncls * int(np.prod(c.class_shape()))
     assert rep["contract_digest"] == c.digest()
     assert c.theta_exit < (1 << 40) and c.out_range >= 1
     sys.path.insert(0, str(ROOT))

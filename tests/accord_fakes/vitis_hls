@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Stand-in for `vitis_hls -f X -tclargs ...`, used only by tests/test_overlay_flow.py. It runs X under tclsh
+# with the recording commands of hls_recorder.tcl. It does not model Vitis HLS: it records which projects,
+# tops, sources and steps the script asks for. FAKE_HLS_ARGV=full passes the whole command line as argv, the
+# way some releases do.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ALL=("$@")
+SRC=""; TCLARGS=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -f) SRC="$2"; shift 2 ;;
+    -tclargs) shift; TCLARGS=("$@"); break ;;
+    *) shift ;;
+  esac
+done
+[[ "${FAKE_HLS_ARGV:-}" == "full" ]] && TCLARGS=("${ALL[@]}")
+WRAP="$(mktemp)"
+trap 'rm -f "$WRAP"' EXIT
+cat > "$WRAP" <<TCL
+source {$HERE/hls_recorder.tcl}
+info script {$SRC}
+source {$SRC}
+TCL
+tclsh "$WRAP" "${TCLARGS[@]}"

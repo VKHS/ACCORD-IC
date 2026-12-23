@@ -5,6 +5,11 @@
     python contract/gen_contract.py --test-contract --out build/include/accord_contract.h
     python contract/gen_contract.py --stress-contract --out build/include_stress/accord_contract.h
     python contract/gen_contract.py --manifest contract.json --out ... --check     # header up to date?
+    python contract/gen_contract.py --manifest contract.json --overlay-params build/overlay_params.tcl
+
+``--overlay-params`` writes the parameters of the block design (packet sizes, queue depths, deadline, depth
+of the deadline timer) as a Tcl file for hw/pl/accord_overlay.tcl, so the design around the two IPs comes
+from the same manifest as the IPs themselves.
 
 The manifest is ``Contract.to_json()`` (see accord/contract.py). The producer (sidecar), the
 independent checker and the gate are separate IPs that all include the one generated header, so
@@ -23,7 +28,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from accord.config import ENVELOPE  # noqa: E402
 from accord.contract import Contract  # noqa: E402
+from accord.widths import signal_widths  # noqa: E402
 
 INT32 = (-(1 << 31), (1 << 31) - 1)
 
@@ -54,29 +61,35 @@ def _ctype(a: np.ndarray) -> str:
 def validate(c: Contract) -> None:
     a, n = c.a, c.a.N
     shapes = {
-        "bias": (n, n), "tie_rank": (n,), "Wq": (a.D, a.DS), "Wk": (a.D, a.DS), "Wp": (a.D, a.DC),
+        "bias": (n, n), "tie_source": (n,), "tie_coord": (n,), "Wq": (a.D, a.DS), "Wk": (a.D, a.DS), "Wp": (a.D, a.DC),
         "gate": (n, n), "kappa": (n, n), "beta": (n, n), "Bmat": (a.NBASIS, a.DM, a.DC),
-        "Wg": (c.ncls, a.DM), "dest_group": (n,), "omega": (n,), "omega_bar": (n,),
+        "Wg": (c.ncls, a.DM), "gamma": (n,), "pi": (n,), "tau": (n,), "omega": (n,), "omega_bar": (n,),
     }
     for name, shp in shapes.items():
         got = np.asarray(getattr(c, name)).shape
         if got != shp:
             raise ValueError(f"{name}: shape {got}, expected {shp}")
-    if np.asarray(c.lut).shape[:2] != (c.ncls, c.ncls):
-        raise ValueError("lut: first two axes must be (ncls, ncls)")
+    if np.asarray(c.lut).ndim != 5 or np.asarray(c.lut).shape[:2] != (c.ncls, c.ncls):
+        raise ValueError("lut: axes must be (ncls, ncls, gamma, pi, tau)")
     if not set(np.unique(c.lut)) <= {0, 1, 2}:
         raise ValueError("lut entries must lie in {0, 1, 2}")
-    if len(set(int(x) for x in c.tie_rank)) != n:
-        raise ValueError("tie_rank must be a strict total order on the tokens")
+    if len({(int(s), int(k)) for s, k in zip(c.tie_source, c.tie_coord)}) != n:
+        raise ValueError("tie_source, tie_coord: the (source, coordinate) keys must give a strict total order on the tokens")
     if c.beta.min() < 0 or c.beta.max() >= a.NBASIS:
         raise ValueError("beta index out of range")
     if c.kappa.min() < 0 or c.kappa.max() >= (1 << a.SHIFT_BITS):
         raise ValueError("kappa outside the q4 shift format")
+    if c.gate.min() < 0 or c.gate.max() >= (1 << (a.GATE_BITS - 1)):
+        raise ValueError("gate outside the q5 gate format")
+    if a.H_BITS != 8 or a.PAY_BITS != 8 or a.BR > 16:
+        raise ValueError("the stream formats carry lattice entries and payloads as bytes and score words in 16-bit fields")
     lim = 1 << (a.BASIS_BITS - 1)
     if c.Bmat.min() < -lim or c.Bmat.max() >= lim:
         raise ValueError("Bmat entry outside the basis format")
-    if c.dest_group.min() < 0 or c.dest_group.max() >= np.asarray(c.lut).shape[2]:
-        raise ValueError("dest_group index out of range")
+    for axis, name in enumerate(("gamma", "pi", "tau"), start=2):
+        t = np.asarray(getattr(c, name))
+        if t.min() < 0 or t.max() >= np.asarray(c.lut).shape[axis]:
+            raise ValueError(f"{name}: class code outside the lut")
     for name in ("sigma", "sq", "sk", "sp", "s_msg", "s_out"):
         if not (0 <= getattr(c, name) <= 40):
             raise ValueError(f"{name} must lie in [0, 40]")
@@ -93,21 +106,32 @@ def render(c: Contract, origin: str) -> str:
         "N": a.N, "D": a.D, "DC": a.DC, "DS": a.DS, "DM": a.DM, "BR": a.BR, "BP": a.BP, "DB": a.DB,
         "NCAND": a.NCAND, "RMAX": a.RMAX, "NBASIS": a.NBASIS, "PAY_BITS": a.PAY_BITS,
         "GATE_BITS": a.GATE_BITS, "SHIFT_BITS": a.SHIFT_BITS, "SHADOW_BITS": a.SHADOW_BITS,
-        "NCLS": c.ncls, "NGROUPS": int(np.asarray(c.lut).shape[2]),
+        "BASIS_BITS": a.BASIS_BITS, "H_BITS": a.H_BITS,
+        "NCLS": c.ncls, "NGAMMA": int(np.asarray(c.lut).shape[2]), "NPI": int(np.asarray(c.lut).shape[3]),
+        "NTAU": int(np.asarray(c.lut).shape[4]),
         "SIGMA": c.sigma, "SQ": c.sq, "SK": c.sk, "SP": c.sp, "S_MSG": c.s_msg, "S_OUT": c.s_out,
         "L_RHO": c.L_rho, "COST_PLANE": c.cost_plane, "COST_CHECKER": c.cost_checker,
         "COST_REPLAY": c.cost_replay, "COST_COMMIT": c.cost_commit,
+        "ID_BITS": a.ID_BITS, "NONREUSE": a.NONREUSE,
+        "Q_BASE": ENVELOPE.q_base, "Q_WITNESS": ENVELOPE.q_witness, "Q_CHECKER": ENVELOPE.q_checker, "Q_GCT": ENVELOPE.q_gct,
+        "Q_REPLAY": ENVELOPE.q_replay, "Q_SHADOW": ENVELOPE.q_shadow, "Q_OUT": ENVELOPE.q_out,
     }
+    # signed word length of every accumulator, derived from the formats and the tables (accord/widths.py)
+    ints.update({f"W_{name}": w["bits"] for name, w in signal_widths(c).items()})
     wide = {"OUT_RANGE": c.out_range, "THETA_EXIT": c.theta_exit, "T_MAX": c.t_max}
     arrays = [
         ("BIAS", c.bias, "b_ij of Eq. (1), accumulator domain"),
-        ("TIE_RANK", c.tie_rank, "tie-order key of every source token"),
+        ("TIE_SOURCE", c.tie_source, "tie order (score, source, coordinate): source key of every token"),
+        ("TIE_COORD", c.tie_coord, "tie order: coordinate key of every token"),
+        ("TIE_RANK", c.tie_rank, "rank of every token in that order (derived from the two keys)"),
         ("TW_Q", c.Wq, "integer trunk weights, query"), ("TW_K", c.Wk, "integer trunk weights, key"),
         ("TW_P", c.Wp, "integer trunk weights, payload"),
         ("GATE", c.gate, "gate g_ij"), ("KAPPA", c.kappa, "shift exponent, alpha_ij = 2^kappa_ij"),
         ("BETA", c.beta, "basis index beta_ij"), ("BMAT", c.Bmat, "message bases B_beta"),
-        ("WG", c.Wg, "graph head W_G"), ("LUT", c.lut, "degree LUT [winner][rival][group]"),
-        ("DEST_GROUP", c.dest_group, "destination class code"),
+        ("WG", c.Wg, "graph head W_G"),
+        ("LUT", c.lut, "request rule L(a, b*, gamma, pi, tau): [winner][rival][group][packet class][service class]"),
+        ("GAMMA", c.gamma, "candidate group gamma_i of every destination"),
+        ("PI_CLASS", c.pi, "packet class pi_i"), ("TAU", c.tau, "service class tau_i"),
         ("OMEGA", c.omega, "bound of one omitted relation message"),
         ("OMEGA_BAR", c.omega_bar, "cap on a committed message"),
     ]
@@ -138,6 +162,34 @@ def render(c: Contract, origin: str) -> str:
     return "\n".join(out)
 
 
+def overlay_params(c: Contract) -> dict:
+    """Parameters of the block design around the two IPs (hw/pl/accord_overlay.tcl), from the contract."""
+    from accord import stream as st
+    a = c.a
+    size = st.sizes(a, c.ncls)
+    def pow2(n: int) -> int:
+        d = 16
+        while d < n:
+            d *= 2
+        return d
+    # frames that can be in the system at once: those the Base FIFO holds, one entering and one being served
+    in_system = pow2(ENVELOPE.q_base * size["base"]) // size["base"] + 2
+    return {
+        "words_base": size["base"], "words_frame": size["frame"], "words_evidence": size["evidence"],
+        "words_witness": size["witness"], "words_out": size["out"],
+        "depth_base": ENVELOPE.q_base, "depth_evidence": a.NONREUSE, "depth_witness": ENVELOPE.q_witness, "depth_out": ENVELOPE.q_out,
+        "t_max": c.t_max, "timer_depth": pow2(in_system), "clock_mhz": ENVELOPE.clock_mhz,
+    }
+
+
+def render_overlay_params(c: Contract, origin: str) -> str:
+    validate(c)
+    body = " ".join(f"{k} {v}" for k, v in overlay_params(c).items())
+    return ("# Generated by contract/gen_contract.py --overlay-params. Do not edit.\n"
+            f"# Source: {origin}; contract digest {c.digest()}\n"
+            f"array set P {{{body}}}\n")
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     src = ap.add_mutually_exclusive_group(required=True)
@@ -145,7 +197,8 @@ def main(argv=None) -> int:
     src.add_argument("--test-contract", action="store_true", help="the random C-simulation contract")
     src.add_argument("--stress-contract", action="store_true",
                      help="the second C-simulation contract (other dimensions, sigma = 0, s_msg = 0)")
-    ap.add_argument("--out", type=Path, required=True, help="header to write")
+    ap.add_argument("--out", type=Path, help="header to write")
+    ap.add_argument("--overlay-params", type=Path, help="Tcl parameter file of the block design to write")
     ap.add_argument("--check", action="store_true", help="fail if the header on disk differs")
     args = ap.parse_args(argv)
 
@@ -155,6 +208,14 @@ def main(argv=None) -> int:
         c, origin = CONTRACTS[kind](), f"accord.demo.hls_{kind}_contract()"
     else:
         c, origin = Contract.from_json(args.manifest.read_text()), args.manifest.name
+    if args.out is None and args.overlay_params is None:
+        ap.error("give --out, --overlay-params, or both")
+    if args.overlay_params is not None:
+        args.overlay_params.parent.mkdir(parents=True, exist_ok=True)
+        args.overlay_params.write_text(render_overlay_params(c, origin))
+        print(f"wrote {args.overlay_params}  (contract {c.digest()})")
+        if args.out is None:
+            return 0
     text = render(c, origin)
     if args.check:
         if not args.out.exists() or args.out.read_text() != text:

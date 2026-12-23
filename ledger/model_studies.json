@@ -717,7 +717,7 @@
   "rescue_bound": {
    "frames_per_mode": 200,
    "seed": 14,
-   "contract": "8980a67f7c361e14",
+   "contract": "3778a9059c65beba",
    "ratio_bin_edges": [
     0.0,
     0.0001,
@@ -1477,7 +1477,7 @@
   "rescue_bound": {
    "frames_per_mode": 6000,
    "seed": 14,
-   "contract": "8980a67f7c361e14",
+   "contract": "3778a9059c65beba",
    "ratio_bin_edges": [
     0.0,
     0.0001,

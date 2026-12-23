@@ -11,9 +11,10 @@ import numpy as np
 import pytest
 from helpers import (honest_witness, make_ev, reference_members, request_everything)
 
-from accord import graph_int, policy
+from accord import graph_int
 from accord.checker import Checker, Grant
 from accord.contract import Contract
+from accord.evidence import trunk
 from accord.gate import Gate
 from accord.pipeline import Faults, run_frame
 from accord.witness import make_witness
@@ -127,6 +128,7 @@ def test_forged_and_replayed_grants_never_reach_the_gct():
     (lambda e: _flip_payload(e), "crc"),
     (lambda e: _stale_epoch(e), "epoch"),
     (lambda e: _wrong_owner(e), "owner"),
+    (lambda e: _other_frame(e), "frame"),
 ])
 def test_payload_faults_retire_the_base_logits(corrupt, why):
     c, ev, zB, _ = build(2)
@@ -151,6 +153,26 @@ def _stale_epoch(e):
 def _wrong_owner(e):
     e.row_id[:] = np.roll(e.row_id, 1)
     return e
+
+
+def _other_frame(e):
+    e.row_frame[:] = e.row_frame + 1                    # valid rows, same epoch, but of the next frame
+    return e
+
+
+def test_a_valid_payload_row_of_another_frame_is_not_replayed():
+    """Paper Fig. 1, payload buffer: "current payload; epoch, IDs, CRC". A row with a valid CRC, the right
+    owner and the same epoch still fails replay when its frame ID is not the frame being committed."""
+    c, ev, zB, _ = build(2)
+    assert (ev.row_frame == ev.frame).all()
+    other = trunk(c, np.random.default_rng(9).integers(-60, 61, (c.a.N, c.a.D)), ev.frame + 1, ev.epoch)
+
+    def swap(e):                                        # every row replaced by the same row of another frame
+        e.P[:], e.row_crc[:], e.row_frame[:] = other.P, other.row_crc, other.row_frame
+        return e
+    r = run_frame(c, zB, ev, faults=Faults(evidence_after_check=swap))
+    assert r.c_commit == 0 and not r.outcome.replay_ok and np.array_equal(r.z, zB)
+    assert all(x.endswith(":frame") for x in r.outcome.reasons if x.startswith("replay"))
 
 
 def test_deadline_checker_fault_and_exit():

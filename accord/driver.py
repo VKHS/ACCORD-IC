@@ -1,125 +1,130 @@
-"""PS-side frame control (paper Sec. 7: "the PS only does DMA and control").
+"""PS side: DMA and control. In the paper (Sec. 7) inference runs in the PL at 200 MHz and "the PS only does DMA
+and control".
 
-``run_frame`` drives one frame over an ``Engine``, the set of operations the three IPs offer: begin the
-frame, run the sidecar for a destination, ask the checker, allocate a grant in the GCT, commit. Two engines
-implement it:
+The driver starts the two IPs once, streams frames in through DMA channels, reads the output packets back
+and reads the counters the IPs keep. It never touches a witness, a grant or a payload row: those exist only
+in the PL.
 
-* ``SoftEngine`` (here): the Python reference model behind the same interface. It exists so that the control
-  flow below is tested against ``accord.pipeline.run_frame`` frame by frame, with no hardware.
-* ``PynqEngine`` (hw/ps/pynq_engine.py): the same operations through the IPs' AXI-Lite registers and
-  shared buffers on the board. Not run in the environment this repository was written in.
+Per burst of F frames it makes three DMA transfers:
 
-The driver is untrusted. It computes the requested degrees only to know which destinations to send to the
-sidecar; the checker recomputes them from z_B (verdict reason ``request``) and the gate re-derives
-admissibility from the grants it holds, so a wrong or hostile driver can at worst cost a refusal.
+    base channel       F base packets (frame ID, epoch, z_B) into the Base FIFO of the checker IP
+    producer channel   F frame packets (a copy of the base packet, then the lattice) into the producer IP
+    output channel     F output packets back; the checker IP sets TLAST on the F-th one (its ``burst``
+                       register), so the receive transfer ends exactly with the burst
+
+The base channel shares nothing with the producer channel: if the producer stops, the base packets still
+reach the checker IP, which retires their base logits at the deadline.
+
+Two overlays use it:
+
+    relation-path overlay   the PS streams the base logits and the lattice of every frame; the Stable Base
+                            Engine is not in the bitstream. This is the overlay hw/pl/accord_overlay.tcl builds.
+    full overlay            the PS streams images; the FINN-built base engine in the PL produces the lattice
+                            and the base logits.
+
+``AccordDriver`` works with anything that offers the PYNQ calls it uses: DMA channels with ``transfer`` and
+``wait``, buffers from ``allocate``, and MMIO objects with ``read`` and ``write``. tests/test_driver.py gives it
+a software PL (accord.pl) behind those calls.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Protocol
-
 import numpy as np
 
-from . import policy
-from .certify import DestProblem, ca_arcs, to_witness
-from .checker import Checker, Grant, Verdict
+from . import stream as st
 from .contract import Contract
-from .evidence import Evidence
-from .gate import GCT, Gate, Outcome
-from .rescue import RescueBudget
-from .witness import Witness
+from .regmap import RegMap
+
+SCHEDULERS = {"gap": 0, "level": 1}
 
 
-class Engine(Protocol):
-    def begin(self, frame: int, epoch: int, zB, fault: bool) -> None: ...
-    def sidecar(self, ev: Evidence, dest: int, r_req: int, *, slack: int, scheduler: str,
-                rescue_ok: bool) -> Witness: ...
-    def check(self, ev: Evidence, w: Witness) -> Verdict: ...
-    def allocate(self, grant: Grant) -> bool: ...
-    def commit(self, zB, ev: Evidence, *, checker_fault: bool) -> Outcome: ...
-    def cycles(self) -> int: ...
+class AccordDriver:
+    def __init__(self, c: Contract, *, send_base, send_frame, recv_out, allocate, producer: RegMap | None = None,
+                 checker: RegMap | None = None, epoch: int = 0):
+        self.c, self.a = c, c.a
+        self.size = st.sizes(c.a, c.ncls)
+        self.send_base, self.send_frame, self.recv_out = send_base, send_frame, recv_out
+        self.allocate = allocate
+        self.producer, self.checker = producer, checker
+        self.next_id = 0
+        self.epoch = int(epoch) & 0xFFFF
+
+    # ------------------------------------------------------------------ control
+    def start(self, scheduler: str = "gap", slack: int = -1) -> None:
+        """Write the scheduler and the slack and let both IPs restart themselves after every frame."""
+        if self.producer is not None:
+            self.producer.write("scheduler", SCHEDULERS[scheduler])
+            self.producer.write("slack", slack)
+            self.producer.autostart()
+        if self.checker is not None:
+            self.checker.write("burst", 1)
+            self.checker.autostart()
+
+    def counters(self) -> dict:
+        """The counters of both IPs by name: the demand ledger and stopping depths of the producer, the
+        outcomes and verdict reasons of the checker."""
+        out = {}
+        if self.producer is not None:
+            raw = self.producer.read_array("counters", st.PC_COUNT)
+            out["producer"] = {k: raw[i] for k, i in st.PC.items() if k != "stop0"}
+            out["producer"]["stop_depth"] = raw[st.PC["stop0"]:st.PC["stop0"] + self.a.DB + 1]
+        if self.checker is not None:
+            raw = self.checker.read_array("counters", st.CC_COUNT)
+            out["checker"] = {k: raw[i] for k, i in st.CC.items() if k != "reason0"}
+            out["checker"]["reasons"] = dict(zip(st.REASONS, raw[st.CC["reason0"]:]))
+        return out
+
+    # ------------------------------------------------------------------ data
+    def frame_id(self) -> tuple[int, int]:
+        """(frame ID, epoch) of the next frame. The ID counts modulo 2**ID_BITS, so it never repeats within
+        the non-reuse window; the epoch advances whenever the ID wraps, so the pair does not repeat for
+        2**(ID_BITS + 16) frames and a packet left over from an earlier pass of the IDs is told apart."""
+        fid, epoch = self.next_id, self.epoch
+        self.next_id += 1
+        if self.next_id == 1 << self.a.ID_BITS:
+            self.next_id = 0
+            self.epoch = (self.epoch + 1) & 0xFFFF
+        return fid, epoch
+
+    def infer(self, zB, H) -> list[dict]:
+        """Serve one burst: zB (F, classes) base logits and H (F, N, D) lattices. Returns one dict per frame
+        with the visible logits ``z`` and the flags of the output packet."""
+        zB = np.asarray(zB, dtype=np.int64).reshape(-1, self.c.ncls)
+        H = np.asarray(H, dtype=np.int64).reshape(len(zB), self.a.N, self.a.D)
+        F = len(zB)
+        if F == 0:
+            return []
+        tags = [self.frame_id() for _ in range(F)]
+        nb, nf, no = self.size["base"], self.size["frame"], self.size["out"]
+        base = self.allocate(shape=(F * nb,), dtype=np.uint32)
+        frames = self.allocate(shape=(F * nf,), dtype=np.uint32)
+        out = self.allocate(shape=(F * no,), dtype=np.uint32)
+        for f, (fid, epoch) in enumerate(tags):
+            base[f * nb:(f + 1) * nb] = st.pack_base(self.a, fid, epoch, zB[f])
+            frames[f * nf:(f + 1) * nf] = st.pack_frame(self.a, fid, epoch, zB[f], H[f])
+        if self.checker is not None:
+            self.checker.write("burst", F)             # TLAST on the F-th output packet ends the receive transfer
+        self.recv_out.transfer(out)
+        self.send_base.transfer(base)
+        self.send_frame.transfer(frames)
+        self.send_base.wait()
+        self.send_frame.wait()
+        self.recv_out.wait()
+        res = []
+        for f, (fid, epoch) in enumerate(tags):
+            r = st.unpack_out(self.a, [int(w) for w in out[f * no:(f + 1) * no]])
+            if (r["frame"], r["epoch"]) != (fid, epoch):
+                raise RuntimeError(f"output packet {f} carries frame ID {r['frame']} in epoch {r['epoch']}, "
+                                   f"expected {fid} in epoch {epoch}")
+            res.append(r)
+        return res
 
 
-@dataclass
-class FrameRecord:
-    z: np.ndarray
-    R: np.ndarray
-    exit: bool
-    c_commit: int
-    Rhat: np.ndarray
-    committed: dict
-    verdicts: dict = field(default_factory=dict)
-    rescued: tuple = ()
-    cycles: int = 0
-    outcome: Outcome | None = None
+def from_overlay(c: Contract, overlay, regmaps: dict) -> AccordDriver:
+    """Bind the driver to a loaded PYNQ overlay built by hw/pl/accord_overlay.tcl. ``regmaps`` holds the parsed
+    register maps of the two IPs (accord.regmap.parse_hw_header)."""
+    from pynq import allocate
 
-
-class SoftEngine:
-    """The reference model behind the ``Engine`` interface (functional cycle model of the contract)."""
-
-    def __init__(self, c: Contract, checker: Checker | None = None):
-        self.c = c
-        self.checker = checker or Checker(c)
-        self._cycles = 0
-        self.gct = None
-
-    def begin(self, frame, epoch, zB, fault):
-        self.checker.begin_frame(frame, epoch, zB, fault=fault)
-        self.gct = GCT(self.checker.verify_token, frame, epoch)
-        self._cycles = 0
-
-    def sidecar(self, ev, dest, r_req, *, slack, scheduler, rescue_ok):
-        c, a = self.c, self.c.a
-        cand = c.cand(dest)
-        p = DestProblem(ev.q[dest], ev.k[cand], c.bias[dest, cand], c.tie_rank[cand])
-        res = ca_arcs(p, r_req, db=a.DB, sigma=c.sigma, slack=slack, scheduler=scheduler, rescue_ok=rescue_ok)
-        self._cycles += c.cost_plane * int(res.W + res.WQ)
-        return to_witness(ev.frame, ev.epoch, dest, r_req, res, a.DB, a.RMAX)
-
-    def check(self, ev, w):
-        self._cycles += self.c.cost_checker
-        return self.checker.check(ev, w)
-
-    def allocate(self, grant):
-        ok = self.gct.allocate(grant)
-        self._cycles += self.c.cost_replay * len(grant.members)
-        return ok
-
-    def commit(self, zB, ev, *, checker_fault):
-        self._cycles += self.c.cost_commit
-        R = policy.requests(self.c, zB)
-        return Gate(self.c).commit(zB, R, self.gct, ev, cycles=self._cycles, checker_fault=checker_fault)
-
-    def cycles(self):
-        return self._cycles
-
-
-def run_frame(engine: Engine, c: Contract, zB, ev: Evidence, *, scheduler: str = "gap",
-              slack: int | None = None, checker_fault: bool = False) -> FrameRecord:
-    """One frame: exit through the base engine, or request, certify, allocate and Commit."""
-    a = c.a
-    zB = np.asarray(zB, dtype=np.int64)
-    slack = c.slack if slack is None else slack
-    R = policy.requests(c, zB)
-    if policy.exit_test(c, zB):                     # no relation work: z_B retires as it is
-        return FrameRecord(zB.copy(), R, True, 0, np.zeros(a.N, dtype=np.int64), {})
-
-    engine.begin(ev.frame, ev.epoch, zB, checker_fault)
-    budget = RescueBudget(c, zB)                    # the sidecar's own view of the omission budget
-    verdicts, rescued = {}, []
-    for i in range(a.N):
-        if R[i] == 0:
-            continue
-        w = engine.sidecar(ev, i, int(R[i]), slack=slack, scheduler=scheduler,
-                           rescue_ok=bool(R[i] == 2 and budget.would_admit(i)))
-        if w.rescue:
-            budget.admit(i)
-        v = engine.check(ev, w)
-        verdicts[i] = v.reason
-        if v.grant is not None:
-            engine.allocate(v.grant)
-            if v.grant.rescue:
-                rescued.append(i)
-    out = engine.commit(zB, ev, checker_fault=checker_fault)
-    return FrameRecord(out.z, R, False, out.c_commit, out.Rhat, out.committed, verdicts, tuple(rescued),
-                       engine.cycles(), out)
+    return AccordDriver(c, send_base=overlay.dma_base.sendchannel, send_frame=overlay.dma_producer.sendchannel,
+                        recv_out=overlay.dma_base.recvchannel, allocate=allocate,
+                        producer=RegMap(overlay.accord_producer.mmio, regmaps["producer"]),
+                        checker=RegMap(overlay.accord_checker.mmio, regmaps["checker"]))

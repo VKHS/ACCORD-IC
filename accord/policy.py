@@ -30,34 +30,37 @@ def exit_test(c: Contract, zB) -> bool:
 
 
 def requests(c: Contract, zB) -> np.ndarray:
-    """Requested degree vector R (N,) in {0, 1, 2}; all zeros for an exiting frame."""
+    """Requested degree vector R (N,) in {0, 1, 2}: R_i = L(a, b*, gamma_i, pi_i, tau_i) from the winner, the
+    rival and the destination's candidate group, packet class and service class; all zeros for an exiting
+    frame."""
     if exit_test(c, zB):
         return np.zeros(c.a.N, dtype=np.int64)
     a, b, _ = winner_rival(zB)
-    return np.array([int(c.lut[a, b, int(c.dest_group[i])]) for i in range(c.a.N)],
-                    dtype=np.int64)
+    return np.array([int(c.lut[(a, b, *c.classes(i))]) for i in range(c.a.N)], dtype=np.int64)
 
 
-def fit_degree_lut(ncls: int, ngroups: int, winner, rival, group, gain1, gain2,
+def fit_degree_lut(ncls: int, class_shape, winner, rival, classes, gain1, gain2,
                    *, min_gain1: float = 0.02, min_gain2: float = 0.02, prior: float = 1.0):
-    """Fit a degree LUT from calibration samples.
+    """Fit the request rule from calibration samples.
 
-    winner, rival, group: integer arrays (one entry per calibration destination).
+    class_shape: (NGAMMA, NPI, NTAU). winner, rival: integer arrays, one entry per calibration destination;
+    classes: three integer arrays (gamma, pi, tau) of the same length.
     gain1, gain2: change in correctness (+1 / 0 / -1) when the frame is served at degree 1 / 2
     instead of degree 0. A cell gets degree 2 if its smoothed mean gain at degree 2 exceeds
     ``min_gain2`` and is at least that of degree 1, degree 1 if its smoothed mean gain exceeds
     ``min_gain1``, and degree 0 otherwise. Laplace-style smoothing ``prior`` pulls empty cells
     to degree 0.
     """
-    winner = np.asarray(winner); rival = np.asarray(rival); group = np.asarray(group)
+    shape = (ncls, ncls, *(int(x) for x in class_shape))
+    idx = (np.asarray(winner), np.asarray(rival), *(np.asarray(k) for k in classes))
     g1 = np.asarray(gain1, dtype=float); g2 = np.asarray(gain2, dtype=float)
-    n = np.zeros((ncls, ncls, ngroups)); s1 = np.zeros_like(n); s2 = np.zeros_like(n)
-    np.add.at(n, (winner, rival, group), 1.0)
-    np.add.at(s1, (winner, rival, group), g1)
-    np.add.at(s2, (winner, rival, group), g2)
+    n = np.zeros(shape); s1 = np.zeros_like(n); s2 = np.zeros_like(n)
+    np.add.at(n, idx, 1.0)
+    np.add.at(s1, idx, g1)
+    np.add.at(s2, idx, g2)
     m1 = s1 / (n + prior)
     m2 = s2 / (n + prior)
-    lut = np.zeros((ncls, ncls, ngroups), dtype=np.int64)
+    lut = np.zeros(shape, dtype=np.int64)
     lut[m1 > min_gain1] = 1
     lut[(m2 > min_gain2) & (m2 >= m1)] = 2
     return lut

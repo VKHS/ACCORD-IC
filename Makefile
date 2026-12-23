@@ -1,8 +1,11 @@
 # Entry points for development. Python 3.10 or newer; run `pip install -e ".[dev]"` first.
 #
 #   make test       the test suite (integer model, statistics, export, C simulation; needs g++)
-#   make csim       C simulation of the kernels on both design points, full vector suites
-#   make mutation   the complete mutation suite (all 28 kernel mutants; slower than `make test`)
+#   make csim       C simulation of the kernels and the two IP top levels on both design points, full vector suites
+#   make csim-widths   the same with every narrowed signal range-checked and, if ap_int.h is found, with ap_int
+#                   word lengths (ACCORD_AP_INCLUDE=<dir>, or XILINX_HLS set)
+#   make rtl        RTL simulation of the deadline timer (needs Icarus Verilog)
+#   make mutation   the complete mutation suite (every mutant of the kernels and top levels; slower than `make test`)
 #   make numbers    recompute the paper's derived numbers from ledger/paper_reported.json
 #   make tables     rewrite docs/TABLES.md (the paper's tables with the derived columns recomputed)
 #   make campaign   rerun the smoke campaigns of the C++ kernels and compare them with ledger/model_campaign.json
@@ -21,8 +24,9 @@
 
 PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
+ACCORD_AP_INCLUDE ?= $(GNNACC_AP_INCLUDE)
 
-.PHONY: test csim mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: test csim csim-widths rtl mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -30,8 +34,17 @@ test:
 csim:
 	$(MAKE) -C hls csim PYTHON=$(PYTHON)
 
+csim-widths:
+	$(MAKE) -C hls csim-range PYTHON=$(PYTHON)
+ifneq ($(ACCORD_AP_INCLUDE),)
+	$(MAKE) -C hls csim-apint PYTHON=$(PYTHON) AP_INCLUDE=$(ACCORD_AP_INCLUDE)
+endif
+
+rtl:
+	$(MAKE) -C hw/rtl test
+
 mutation:
-	ACCORD_FULL_MUTATION=1 $(PYTHON) -m pytest tests/test_hls_csim.py
+	ACCORD_FULL_MUTATION=1 $(PYTHON) -m pytest tests/test_hls_csim.py tests/test_overlay_flow.py
 
 numbers:
 	$(PYTHON) scripts/regenerate_numbers.py --json outputs/derived_numbers.json

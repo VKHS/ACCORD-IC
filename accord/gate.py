@@ -45,8 +45,11 @@ class GCT:
         return ok
 
 
-def row_fault(ev: Evidence, j: int, epoch: int) -> str:
-    """'' if payload row j is current, owned by j and passes its CRC; else the failing check."""
+def row_fault(ev: Evidence, j: int, epoch: int, frame: int) -> str:
+    """'' if payload row j belongs to this frame and epoch, is owned by j and passes its CRC; else the
+    failing check (paper Fig. 1: "current payload; epoch, IDs, CRC")."""
+    if int(ev.row_frame[j]) != int(frame):
+        return "frame"
     if int(ev.row_epoch[j]) != int(epoch):
         return "epoch"
     if int(ev.row_id[j]) != int(j):
@@ -97,6 +100,17 @@ class Gate:
             ok = False
         return ok, Rhat
 
+    def retire_base(self, zB, *, checker_fault: bool) -> Outcome:
+        """Retire z_B for a frame whose deadline has passed, without computing anything more: DeadlineOK is
+        false, c = 0, and the obligations that were not evaluated are reported as met."""
+        if self._retired:
+            raise RuntimeError("frame already retired")
+        self._retired = True
+        zB = np.asarray(zB, dtype=np.int64)
+        zero = np.zeros(self.c.a.N, dtype=np.int64)
+        reasons = ["deadline"] + (["checker_fault"] if checker_fault else [])
+        return Outcome(zB.copy(), 0, zero, {}, np.zeros_like(zB), True, True, True, False, not checker_fault, reasons)
+
     def commit(self, zB, R, gct: GCT, ev: Evidence, *, cycles: int, checker_fault: bool) -> Outcome:
         if self._retired:
             raise RuntimeError("frame already retired")
@@ -109,9 +123,9 @@ class Gate:
         if not adm_ok:
             reasons.append("adm")
 
-        # replay: current-frame payload with valid epoch, ownership and CRC
+        # replay: current-frame payload with valid epoch, frame ID, ownership and CRC
         bad = [(d, j, r) for d, g in sorted(gct.entries.items()) for j in g.members
-               if (r := row_fault(ev, j, gct.epoch))]
+               if (r := row_fault(ev, j, gct.epoch, gct.frame))]
         replay_ok = not bad
         if not replay_ok:
             reasons += [f"replay:{d}<-{j}:{r}" for d, j, r in bad]

@@ -27,6 +27,8 @@ class Anchor:
     BASIS_BITS: int = 6    # [choice] width of message-basis entries
     H_BITS: int = 8        # [choice] width of lattice entries
     T_MAX: int = 80_000    # [paper] retirement deadline in cycles (0.40 ms at 200 MHz)
+    ID_BITS: int = 12      # [paper] width of a frame ID (Table 4)
+    NONREUSE: int = 4      # [paper] frames within which an ID is not reused (Table 4)
 
     @property
     def DB(self) -> int:
@@ -45,3 +47,22 @@ class Anchor:
 
 
 ANCHOR = Anchor()
+
+
+@dataclass(frozen=True)
+class Envelope:
+    """Queue, service and clock envelope of the implementation (paper Fig. 1 and Table 4; all [paper])."""
+    clock_mhz: int = 200
+    q_base: int = 4            # Base FIFO, strict priority
+    q_witness: int = 32        # proposal and witness records, producer to checker
+    q_checker: int = 8
+    q_gct: int = 32            # Graph Commit Table entries
+    q_replay: int = 16
+    q_shadow: int = 3
+    q_out: int = 4
+    axi_stall: int = 256       # stall bounds in cycles
+    bank_conflict: int = 4
+    output_arbitration: int = 2
+
+
+ENVELOPE = Envelope()

@@ -20,14 +20,14 @@ DeadlineOK. It is not a timing measurement of any hardware.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Callable
 
 import numpy as np
 
 from . import policy
 from .certify import DestProblem, ca_arcs, to_witness
-from .checker import Checker, Grant
+from .checker import Checker
 from .contract import Contract
 from .evidence import Evidence
 from .gate import GCT, Gate, Outcome

@@ -1,9 +1,9 @@
 import numpy as np
 import pytest
 
-from accord import policy
+from accord import certify, policy
 from accord.contract import Contract
-from accord.evidence import make_evidence, payload_crc, trunk
+from accord.evidence import payload_crc, trunk
 
 
 def test_contract_is_deterministic_and_round_trips():
@@ -43,17 +43,38 @@ def test_requests_follow_the_lut():
     z = np.array([0, 9, 0, 3] + [0] * 6)                          # winner 1, rival 3
     a, b, _ = policy.winner_rival(z)
     R = policy.requests(c, z)
-    assert [int(c.lut[a, b, int(c.dest_group[i])]) for i in range(c.a.N)] == list(R)
+    assert [int(c.lut[a, b, int(c.gamma[i]), int(c.pi[i]), int(c.tau[i])]) for i in range(c.a.N)] == list(R)
     assert set(R.tolist()) <= {0, 1, 2}
 
 
 def test_fit_degree_lut_prefers_cells_with_gain():
-    ncls, ng = 3, 2
-    win = np.array([0] * 40 + [1] * 40); riv = np.array([1] * 40 + [2] * 40); grp = np.zeros(80, dtype=int)
-    g1 = np.array([0.3] * 40 + [0.0] * 40); g2 = np.array([0.6] * 40 + [0.0] * 40)
-    lut = policy.fit_degree_lut(ncls, ng, win, riv, grp, g1, g2)
-    assert lut[0, 1, 0] == 2 and lut[1, 2, 0] == 0 and lut.shape == (3, 3, 2)
-    assert (lut[:, :, 1] == 0).all()                              # unseen cells stay at degree 0
+    ncls, shape = 3, (2, 2, 3)                                    # candidate groups, packet classes, service classes
+    win = np.array([0] * 40 + [1] * 40); riv = np.array([1] * 40 + [2] * 40)
+    gam = np.zeros(80, dtype=int); pi = np.array([0] * 20 + [1] * 20 + [0] * 40); tau = np.full(80, 2)
+    g1 = np.array([0.3] * 20 + [0.5] * 20 + [0.0] * 40); g2 = np.array([0.6] * 20 + [0.1] * 20 + [0.0] * 40)
+    lut = policy.fit_degree_lut(ncls, shape, win, riv, (gam, pi, tau), g1, g2)
+    assert lut.shape == (3, 3, 2, 2, 3)
+    assert lut[0, 1, 0, 0, 2] == 2 and lut[0, 1, 0, 1, 2] == 1 and lut[1, 2, 0, 0, 2] == 0
+    assert (lut[:, :, 1] == 0).all() and (lut[..., 0] == 0).all()  # unseen cells stay at degree 0
+
+
+def test_tie_order_is_score_then_source_then_coordinate():
+    c = Contract.random(0)
+    c.tie_source = np.array([2, 0, 1, 0] * 4)
+    c.tie_coord = np.array([5, 9, 0, 3, 1, 8, 2, 7, 4, 6, 10, 11, 12, 13, 14, 15])
+    order = sorted(range(c.a.N), key=lambda j: (int(c.tie_source[j]), int(c.tie_coord[j])))
+    assert list(np.argsort(c.tie_rank)) == order and sorted(c.tie_rank) == list(range(c.a.N))
+    # equal scores resolve by the smaller source key, then by the smaller coordinate key
+    cand = c.cand(0)
+    s = np.zeros(len(cand), dtype=np.int64)
+    top2 = certify.reference_topr(s, c.tie_of(0), 2)
+    assert [int(cand[k]) for k in top2] == [j for j in order if j != 0][:2]
+    # the manifest carries the two keys and the order survives a round trip
+    d = Contract.from_json(c.to_json())
+    assert list(d.tie_rank) == list(c.tie_rank) and "tie_source" in c.to_dict() and "tie_rank" not in c.to_dict()
+    c.tie_coord = np.zeros(c.a.N, dtype=np.int64)                 # two tokens with the same (source, coordinate)
+    with pytest.raises(ValueError, match="coincide"):
+        c.tie_rank
 
 
 def test_evidence_integrity_fields():

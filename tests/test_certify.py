@@ -4,7 +4,6 @@ The Monte-Carlo checks mirror the paper's argument: containment of the reference
 contraction of Lemma 2, closure implies the reference identity (Lemma 1), separation implies
 closure (Lemma 3) and the closed form Eq. (8). Every violation counter must be exactly zero.
 """
-import math
 
 import numpy as np
 import pytest
