@@ -5,15 +5,21 @@ module tb_deadline_timer;
     reg clk = 0, rst_n = 0;
     reg in_tvalid = 0, in_tready = 1;
     reg out_tvalid = 0, out_tready = 1;
-    wire expired, overflow;
+    wire expired, overflow, retire_strobe;
     wire [31:0] elapsed, frames, retired;
     integer errors = 0, checks = 0;
+    integer strobes = 0, last_age = 0;      // retirement strobes seen, and `elapsed` at the last one
 
     accord_deadline_timer #(.T_MAX(T_MAX), .BASE_WORDS(BASE_WORDS), .OUT_WORDS(OUT_WORDS), .DEPTH(DEPTH)) dut (
         .clk(clk), .rst_n(rst_n), .in_tvalid(in_tvalid), .in_tready(in_tready), .out_tvalid(out_tvalid),
-        .out_tready(out_tready), .expired(expired), .elapsed(elapsed), .frames(frames), .retired(retired), .overflow(overflow));
+        .out_tready(out_tready), .expired(expired), .elapsed(elapsed), .frames(frames), .retired(retired),
+        .retire_strobe(retire_strobe), .overflow(overflow));
 
     always #1 clk = ~clk;
+    always @(posedge clk) if (rst_n && retire_strobe) begin
+        strobes  = strobes + 1;
+        last_age = elapsed;
+    end
 
     task check(input cond, input [8*56-1:0] what);
         begin
@@ -46,7 +52,7 @@ module tb_deadline_timer;
         begin for (i = 0; i < n; i = i + 1) @(negedge clk); end
     endtask
 
-    integer e0, r0;
+    integer e0, r0, s0;
     initial begin
         wait_cycles(3); rst_n = 1; wait_cycles(1);
         check(frames == 0 && !expired && elapsed == 0 && retired == 0, "idle after reset");
@@ -66,6 +72,7 @@ module tb_deadline_timer;
         @(negedge clk); out_tvalid = 1; @(negedge clk); out_tvalid = 0;
         check(frames == 0 && !expired && elapsed == 0, "retired: nothing left");
         check(retired == 1, "the retired count moves with the last word");
+        check(strobes == 1 && last_age > 14 && last_age < T_MAX, "one strobe, with the frame's time in the system");
 
         // one frame that is not retired: expired exactly after T_MAX cycles
         base_packet;
@@ -128,8 +135,11 @@ module tb_deadline_timer;
 
         // an output packet with no frame in the system frees no counter; it is still an output packet
         r0 = retired;
+        s0 = strobes;
+        check(s0 == retired, "one strobe per retired frame so far");
         out_packet;
         check(frames == 0 && !expired && !overflow, "a stray output packet is ignored");
+        check(strobes == s0, "and gives no strobe");
         check(retired == r0 + 1, "the retired count follows every output packet");
 
         // more frames than counters: overflow latches and the gate is told to retire base logits only

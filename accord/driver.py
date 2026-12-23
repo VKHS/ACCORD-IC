@@ -2,7 +2,7 @@
 and control".
 
 The driver starts the two IPs once, streams frames in through DMA channels, reads the output packets back
-and reads the counters the IPs keep. It never touches a witness, a grant or a payload row: those exist only
+and reads the counters the IPs keep and the probe of the shell. It never touches a witness, a grant or a payload row: those exist only
 in the PL.
 
 Per burst of F frames it makes three DMA transfers:
@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import shell as sh
 from . import stream as st
 from .contract import Contract
 from .regmap import RegMap
@@ -39,12 +40,13 @@ SCHEDULERS = {"gap": 0, "level": 1}
 
 class AccordDriver:
     def __init__(self, c: Contract, *, send_base, send_frame, recv_out, allocate, producer: RegMap | None = None,
-                 checker: RegMap | None = None, epoch: int = 0):
+                 checker: RegMap | None = None, shell=None, epoch: int = 0):
         self.c, self.a = c, c.a
         self.size = st.sizes(c.a, c.ncls)
         self.send_base, self.send_frame, self.recv_out = send_base, send_frame, recv_out
         self.allocate = allocate
         self.producer, self.checker = producer, checker
+        self.shell = shell                              # MMIO of the shell's probe, if the PS can reach it
         self.next_id = 0
         self.epoch = int(epoch) & 0xFFFF
 
@@ -72,6 +74,18 @@ class AccordDriver:
             out["checker"] = {k: raw[i] for k, i in st.CC.items() if k != "reason0"}
             out["checker"]["reasons"] = dict(zip(st.REASONS, raw[st.CC["reason0"]:]))
         return out
+
+    def probe(self) -> dict | None:
+        """The registers of the shell's probe (accord.shell): frames retired and in the system, how often the
+        deadline expired, the time the last and the slowest frame spent in the system with a histogram of all
+        of them, words written to and read from the payload buffer, and the occupancy of the four queues, now
+        and at its highest. None when the driver was given no access to the probe."""
+        return None if self.shell is None else sh.read_probe(self.shell.read)
+
+    def clear_probe(self) -> None:
+        """Clear the probe's statistics (the count of retired frames stays)."""
+        if self.shell is not None:
+            sh.clear_probe(self.shell.write)
 
     # ------------------------------------------------------------------ data
     def frame_id(self) -> tuple[int, int]:
@@ -127,4 +141,5 @@ def from_overlay(c: Contract, overlay, regmaps: dict) -> AccordDriver:
     return AccordDriver(c, send_base=overlay.dma_base.sendchannel, send_frame=overlay.dma_producer.sendchannel,
                         recv_out=overlay.dma_base.recvchannel, allocate=allocate,
                         producer=RegMap(overlay.accord_producer.mmio, regmaps["producer"]),
-                        checker=RegMap(overlay.accord_checker.mmio, regmaps["checker"]))
+                        checker=RegMap(overlay.accord_checker.mmio, regmaps["checker"]),
+                        shell=overlay.shell.mmio if "shell" in overlay.ip_dict else None)

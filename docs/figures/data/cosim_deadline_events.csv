@@ -1,0 +1,39 @@
+activity,frame,first_cycle,last_cycle
+base packet,0,2,13
+frame packet,0,0,523
+trunk,0,523,2571
+payload rows,0,2571,2699
+evidence,0,2699,2956
+witness records,0,2956,3163
+evidence and records,0,13,3171
+replay,0,3171,3314
+commit,0,3314,3322
+output packet,0,3322,3334
+base packet,1,3338,3349
+frame packet,1,3336,3859
+wait to the deadline,1,3349,83119
+output packet,1,83119,83131
+base packet,2,83135,83146
+trunk,1,3859,95907
+payload rows,1,95907,96035
+evidence,1,96035,96292
+witness records,1,96292,96489
+frame packet,2,96489,97012
+trunk,2,97012,99060
+payload rows,2,99060,99188
+evidence,2,99188,99445
+witness records,2,99445,99658
+evidence and records,2,83146,99664
+replay,2,99664,99807
+commit,2,99807,99815
+output packet,2,99815,99827
+base packet,3,99831,99842
+frame packet,3,99829,100352
+trunk,3,100352,102400
+payload rows,3,102400,102528
+evidence,3,102528,102785
+witness records,3,102785,102909
+evidence and records,3,99842,102915
+replay,3,102915,103003
+commit,3,103003,103011
+output packet,3,103011,103023

@@ -1,10 +1,11 @@
-"""The hardware build flow: the two HLS projects, the block design around the two IPs, and the deadline timer.
+"""The hardware build flow: the two HLS projects, the block design around the two IPs and the shell, and the deadline timer.
 
 The real scripts (hls/scripts/run_hls.tcl, hw/pl/accord_overlay.tcl, hw/pl/build_overlay.sh) run under tclsh
 against recording stand-ins for the Vitis HLS and Vivado commands (tests/accord_fakes); the tests then read the
 recorded projects, cells, properties and connections. This checks what the scripts ask the tools for, above
-all the separation the paper's guarantees rest on; it does not run Vitis HLS or Vivado. The timer test runs the
-Verilog testbench under Icarus Verilog. Tests are skipped when their tool is missing.
+all the separation the paper's guarantees rest on; it does not run Vitis HLS or Vivado. Inside the shell the
+separation is checked on its netlist (tests/test_formal.py). The timer test runs the Verilog testbench under
+Icarus Verilog. Tests are skipped when their tool is missing.
 """
 import json
 import os
@@ -16,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from accord import stream as st
+from accord import shell, stream as st
 from accord.config import ANCHOR, ENVELOPE
 from accord.demo import hls_stress_contract, hls_test_contract
 
@@ -35,65 +36,92 @@ def build(tmp_path, *extra, **env):
     return r, out, rec
 
 
+SHELL_FILES = ["accord_axis_fifo.v", "accord_tdp_ram.v", "accord_deadline_timer.v", "accord_probe.v", "accord_pl_shell.v"]
+
+
 @needs_tcl
-def test_overlay_holds_two_hls_ips_and_keeps_the_layers_apart(tmp_path):
+def test_overlay_holds_two_hls_ips_and_the_shell_and_keeps_the_layers_apart(tmp_path):
     r, out, rec = build(tmp_path)
     assert r.returncode == 0, r.stdout + r.stderr
     cells = {x[1]: x[2] for x in rec if x[0] == "cell"}
     hls = {n: v for n, v in cells.items() if v.startswith("accord:hls:")}
     assert set(hls) == {"accord_producer", "accord_checker"}                 # the paper's two HLS IPs, nothing else from HLS
-    assert cells["deadline_timer"] == "accord_deadline_timer"
-    assert set(cells) == {"ps", "rst", "accord_producer", "accord_checker", "deadline_timer", "fault_none", "dma_base",
-                          "dma_producer", "base_fifo", "evidence_fifo", "witness_fifo", "out_fifo", "payload_buffer"}
+    # everything between the PS and the two IPs is the RTL shell, the same files hw/sim simulates and hw/formal checks
+    assert cells["shell"] == "accord_pl_shell"
+    assert set(cells) == {"ps", "rst", "accord_producer", "accord_checker", "shell", "fault_none", "dma_base", "dma_producer"}
+    assert sorted(Path(x[1]).name for x in rec if x[0] == "file" and "wrapper" not in x[1]) == sorted(SHELL_FILES)
+    assert not any("blk_mem" in v or "fifo" in v for v in cells.values())    # no queue and no memory beside the shell's
     intf = {(x[1], x[2]) for x in rec if x[0] == "intf"}
     nets = {(x[1], x[2]) for x in rec if x[0] == "net"}
-    # the payload buffer is the one memory of the design: the producer holds its write port, the checker its read
-    # port, and nothing else reaches it (not the PS either)
-    assert [n for n, v in cells.items() if "blk_mem" in v or "bram" in v.lower()] == ["payload_buffer"]
-    assert {(a, b) for a, b in intf if "payload_buffer/" in a + b} == {("accord_producer/payload_PORTA", "payload_buffer/BRAM_PORTA"),
-                                                                    ("accord_checker/payload_PORTA", "payload_buffer/BRAM_PORTB")}
-    assert not any("payload_buffer" in a + b for a, b in nets)
-    # the base logits reach the checker through the Base FIFO alone
-    assert ("dma_base/M_AXIS_MM2S", "base_fifo/S_AXIS") in intf and ("base_fifo/M_AXIS", "accord_checker/s_base") in intf
+    # the base logits reach the checker through the Base FIFO of the shell alone
+    assert ("dma_base/M_AXIS_MM2S", "shell/s_base") in intf and ("shell/m_base", "accord_checker/s_base") in intf
     # the producer is fed by its own DMA channel and by nothing of the base path, so it cannot stall that path
-    into_producer = {a for a, b in intf if b.startswith("accord_producer/")}
-    assert into_producer == {"dma_producer/M_AXIS_MM2S"}
-    base_path = {"dma_base", "base_fifo", "out_fifo"}
-    for a, b in intf:
-        ends = {a.split("/")[0], b.split("/")[0]}
-        assert not (ends & base_path and ends & {"accord_producer", "dma_producer", "evidence_fifo", "witness_fifo"}), (a, b)
-    # the producer talks to the checker through the evidence and witness queues; payload goes into the payload
-    # buffer and nowhere else
-    from_producer = {b for a, b in intf if a.startswith("accord_producer/")}
-    assert from_producer == {"evidence_fifo/S_AXIS", "witness_fifo/S_AXIS", "payload_buffer/BRAM_PORTA"}
-    assert {a for a, b in intf if b.startswith("accord_checker/")} == {"base_fifo/M_AXIS", "evidence_fifo/M_AXIS", "witness_fifo/M_AXIS"}
-    assert {b for a, b in intf if a.startswith("accord_checker/")} == {"out_fifo/S_AXIS", "payload_buffer/BRAM_PORTB"}
-    # nothing of the speculative layer drives a pin of the checker, the timer or the output path; the one signal
-    # into the speculative layer is the timer's count of retired frames, for the producer's frame window
-    spec = ("accord_producer/", "dma_producer/", "evidence_fifo/", "witness_fifo/", "payload_buffer/")
+    assert {a for a, b in intf if b.startswith("accord_producer/")} == {"dma_producer/M_AXIS_MM2S"}
+    assert {b for a, b in intf if a.startswith("dma_producer/")} == {"accord_producer/s_frame"}
+    # the producer talks to the checker through the evidence and witness queues of the shell and no other stream
+    assert {b for a, b in intf if a.startswith("accord_producer/")} == {"shell/s_evidence", "shell/s_witness"}
+    assert {a for a, b in intf if b.startswith("accord_checker/")} == {"shell/m_base", "shell/m_evidence", "shell/m_witness"}
+    assert {b for a, b in intf if a.startswith("accord_checker/")} == {"shell/s_out"}
+    assert not any({a.split("/")[0], b.split("/")[0]} == {"accord_producer", "accord_checker"} for a, b in intf | nets)
+    # the only writer of the output stream is the checker; it goes to the PS through the output queue
+    assert [a for a, b in intf if b == "shell/s_out"] == ["accord_checker/m_out"] and ("shell/m_out", "dma_base/S_AXIS_S2MM") in intf
+    # the payload buffer: the producer drives the write port, the checker the read port, which has no pin to write with
+    port_a = {b: a for a, b in nets if b.startswith("shell/pa_")}
+    assert port_a == {"shell/pa_addr": "accord_producer/payload_Addr_A", "shell/pa_en": "accord_producer/payload_EN_A",
+                      "shell/pa_we": "accord_producer/payload_WEN_A", "shell/pa_din": "accord_producer/payload_Din_A"}
+    port_b = {b: a for a, b in nets if b.startswith("shell/pb_")}
+    assert port_b == {"shell/pb_addr": "accord_checker/payload_Addr_A", "shell/pb_en": "accord_checker/payload_EN_A"}
+    assert ("shell/pa_dout", "accord_producer/payload_Dout_A") in nets and ("shell/pb_dout", "accord_checker/payload_Dout_A") in nets
+    assert not any(a in ("accord_checker/payload_WEN_A", "accord_checker/payload_Din_A") for a, b in nets)
+    # nothing of the speculative layer drives a pin of the checker; the one signal into the speculative layer
+    # is the timer's count of retired frames, for the producer's frame window
+    spec = ("accord_producer/", "dma_producer/")
     for a, b in nets:                                       # (driver, load)
-        assert not a.startswith(spec), (a, b)
+        if a.startswith(spec):
+            assert b.startswith("shell/pa_"), (a, b)
         if b.startswith(spec):
-            assert a in ("ps/pl_clk0", "rst/peripheral_aresetn") or (a, b) == ("deadline_timer/retired", "accord_producer/retired"), (a, b)
-    assert ("deadline_timer/retired", "accord_producer/retired") in nets
-    # the only writer of the output stream is the checker; it goes to the PS through the output FIFO
-    assert ("accord_checker/m_out", "out_fifo/S_AXIS") in intf and ("out_fifo/M_AXIS", "dma_base/S_AXIS_S2MM") in intf
-    assert [a for a, b in intf if b == "out_fifo/S_AXIS"] == ["accord_checker/m_out"]
+            assert a in ("ps/pl_clk0", "rst/peripheral_aresetn", "shell/pa_dout") or (a, b) == ("shell/retired", "accord_producer/retired"), (a, b)
+    assert ("shell/retired", "accord_producer/retired") in nets
+    into_checker = {b: a for a, b in nets if b.startswith("accord_checker/")}
+    assert into_checker == {"accord_checker/deadline_expired": "shell/expired", "accord_checker/fault_in": "fault_none/dout",
+                            "accord_checker/payload_Dout_A": "shell/pb_dout", "accord_checker/ap_clk": "ps/pl_clk0",
+                            "accord_checker/ap_rst_n": "rst/peripheral_aresetn"}
     # no port or net carries a grant
     assert not any("grant" in " ".join(x).lower() for x in rec if x[0] in ("intf", "net", "cell"))
-    # the deadline timer watches the base packets entering the Base FIFO and the checker's output packets
-    timer_in = {b: a for a, b in nets if b.startswith("deadline_timer/")}
-    assert timer_in["deadline_timer/in_tvalid"] == "dma_base/m_axis_mm2s_tvalid" and timer_in["deadline_timer/in_tready"] == "base_fifo/s_axis_tready"
-    assert timer_in["deadline_timer/out_tvalid"] == "accord_checker/m_out_TVALID" and timer_in["deadline_timer/out_tready"] == "out_fifo/s_axis_tready"
-    assert set(timer_in) - {"deadline_timer/clk", "deadline_timer/rst_n"} == {f"deadline_timer/{p}" for p in ("in_tvalid", "in_tready", "out_tvalid", "out_tready")}
-    assert ("deadline_timer/expired", "accord_checker/deadline_expired") in nets
-    assert ("fault_none/dout", "accord_checker/fault_in") in nets
-    # the PS reaches the PL through the two DMAs and the control registers of the IPs
+    # the PS reaches the PL through the two DMAs, the control registers of the IPs and the probe of the shell
     auto = {(x[1], x[2]) for x in rec if x[0] == "auto"}
-    assert {a for a, m in auto if m == "/ps/M_AXI_HPM0_FPD"} == {"dma_base/S_AXI_LITE", "dma_producer/S_AXI_LITE",
+    assert {a for a, m in auto if m == "/ps/M_AXI_HPM0_FPD"} == {"dma_base/S_AXI_LITE", "dma_producer/S_AXI_LITE", "shell/s_axi",
                                                                    "accord_producer/s_axi_control", "accord_checker/s_axi_control"}
     assert json.loads((out / "timing.json").read_text()) == {"clock_mhz": 200, "wns_ns": 0.42, "timing_met": True}
     assert (out / "accord.bit").is_file() and (out / "accord.hwh").is_file() and (out / "utilization_by_layer.rpt").is_file()
+
+
+def shell_ports() -> dict:
+    """Port name -> direction, from the source of the shell."""
+    src = (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
+    head = src[src.index("module accord_pl_shell"):src.index(");", src.index(") ("))]
+    return {m.group(2): m.group(1) for m in re.finditer(r"^\s*(input|output)\s+wire\s*(?:\[[^\]]*\])?\s*(\w+)", head, re.M)}
+
+
+@needs_tcl
+def test_every_pin_the_block_design_names_exists_on_the_shell_with_that_direction(tmp_path):
+    r, out, rec = build(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    ports = shell_ports()
+    for kind, a, b in [(x[0], x[1], x[2]) for x in rec if x[0] == "net"]:
+        if a.startswith("shell/"):
+            assert ports.get(a.split("/")[1]) == "output", a                # a driver is an output of the shell
+        if b.startswith("shell/"):
+            assert ports.get(b.split("/")[1]) == "input", b
+    for kind, a, b in [(x[0], x[1], x[2]) for x in rec if x[0] == "intf"]:
+        for end, master in ((a, True), (b, False)):                         # (master, slave) of a stream
+            if end.startswith("shell/"):
+                name = end.split("/")[1]
+                assert name.startswith("m_" if master else "s_") and ports[f"{name}_tvalid"] == ("output" if master else "input"), end
+    assert ports["s_axi_awaddr"] == "input" and ports["s_axi_rdata"] == "output"
+    used = {x.split("/")[1] for x in sum(([x[1], x[2]] for x in rec if x[0] == "net"), []) if x.startswith("shell/")}
+    plain = {p for p in ports if not re.match(r"[sm]_(base|out|evidence|witness|axi)_", p)}
+    assert used == plain                                                     # and every plain pin of the shell is connected
 
 
 @needs_tcl
@@ -102,37 +130,35 @@ def test_overlay_uses_the_papers_clock_deadline_and_queue_depths(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     prop = {(x[1], x[2]): x[3] for x in rec if x[0] == "prop"}
     assert int(prop[("ps", "CONFIG.PSU__CRL_APB__PL0_REF_CTRL__FREQMHZ")]) == ENVELOPE.clock_mhz == 200
-    assert int(prop[("deadline_timer", "CONFIG.T_MAX")]) == ANCHOR.T_MAX == 80_000
+    assert int(prop[("shell", "CONFIG.T_MAX")]) == ANCHOR.T_MAX == 80_000
     c = hls_test_contract()
-    size = st.sizes(c.a, c.ncls)
-    assert int(prop[("deadline_timer", "CONFIG.BASE_WORDS")]) == size["base"] and int(prop[("deadline_timer", "CONFIG.OUT_WORDS")]) == size["out"]
-    check_queues(prop, c)
-    check_payload_buffer(prop, c)
-    # every frame that can be in the system has a counter in the timer
-    depth = int(prop[("deadline_timer", "CONFIG.DEPTH")])
-    assert depth & (depth - 1) == 0 and depth >= int(prop[("base_fifo", "CONFIG.FIFO_DEPTH")]) // size["base"] + 2
+    check_shell(prop, c)
+    # the shell's own defaults are the anchor's, so a simulation without parameters is a simulation of this design
+    src = (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
+    defaults = {k: int(v) for k, v in re.findall(r"parameter integer (\w+)\s*=\s*(\d+)", src)}
+    assert defaults == shell.parameters(c)
 
 
-def check_queues(prop, c):
-    """FIFO depths in words hold the paper's depths in packets (Fig. 1) for the packet sizes of contract c."""
+def check_shell(prop, c):
+    """The block design gives the shell the parameters accord.shell.parameters derives for contract c: queues
+    that hold the paper's depths in packets (Fig. 1), a memory of NONREUSE frame slots, the deadline with its
+    guard band, and a timer counter for every frame that can be in the system."""
     size = st.sizes(c.a, c.ncls)
-    need = {"base": ENVELOPE.q_base * size["base"], "witness": ENVELOPE.q_witness * size["witness"], "out": ENVELOPE.q_out * size["out"],
-            "evidence": c.a.NONREUSE * size["evidence"]}
+    got = {k.split(".")[1]: int(v) for (cell, k), v in prop.items() if cell == "shell"}
+    assert got == shell.parameters(c)
+    need = {"BASE": ENVELOPE.q_base * size["base"], "WITNESS": ENVELOPE.q_witness * size["witness"], "OUT": ENVELOPE.q_out * size["out"],
+            "EVIDENCE": c.a.NONREUSE * size["evidence"]}
     assert (ENVELOPE.q_base, ENVELOPE.q_witness, ENVELOPE.q_out) == (4, 32, 4)
     for q, words in need.items():
-        depth = int(prop[(f"{q}_fifo", "CONFIG.FIFO_DEPTH")])
-        assert words <= depth < 2 * max(words, 16) and depth & (depth - 1) == 0, (q, depth, words)
-        assert (f"{q}_fifo", "CONFIG.FIFO_MODE") not in prop                    # plain FIFOs: the IPs take words as they come
-
-
-def check_payload_buffer(prop, c):
-    """The block memory holds NONREUSE frame slots of tagged rows and is addressed as the HLS bram interfaces do."""
-    size = st.sizes(c.a, c.ncls)
-    depth = int(prop[("payload_buffer", "CONFIG.Write_Depth_A")])
-    assert size["payload"] == c.a.NONREUSE * c.a.N * (c.a.DC // 4 + 2) <= depth < 2 * max(size["payload"], 16)
-    assert prop[("payload_buffer", "CONFIG.Memory_Type")] == "True_Dual_Port_RAM"
-    assert prop[("payload_buffer", "CONFIG.Enable_32bit_Address")] == "true" and prop[("payload_buffer", "CONFIG.use_bram_block")] == "Stand_Alone"
-    assert {int(prop[("payload_buffer", f"CONFIG.{k}")]) for k in ("Write_Width_A", "Read_Width_A", "Write_Width_B", "Read_Width_B")} == {32}
+        depth = 1 << got[f"AW_{q}"]
+        assert words <= depth < 2 * max(words, 16), (q, depth, words)
+    assert size["payload"] == c.a.NONREUSE * c.a.N * (c.a.DC // 4 + 2) <= 1 << got["AW_PAYLOAD"] < 2 * max(size["payload"], 16)
+    assert (got["BASE_WORDS"], got["OUT_WORDS"]) == (size["base"], size["out"])
+    depth = got["TIMER_DEPTH"]
+    assert depth & (depth - 1) == 0 and depth >= ((1 << got["AW_BASE"]) + 1) // size["base"] + 3
+    # the guard band covers replay of every row, Commit and the output packet in the functional cost model
+    assert got["T_GUARD"] == shell.guard(c) >= c.a.N * (size["payload_row"] + 1) + size["out"] and got["T_GUARD"] < got["T_MAX"] // 100
+    assert (shell.PROBE_BINS << got["HIST_SHIFT"]) >= got["T_MAX"] * 3 // 2
 
 
 def gen_params(tmp_path, kind):
@@ -159,12 +185,12 @@ def test_block_design_parameters_come_from_the_manifest(tmp_path):
     r, out, rec = build(tmp_path, ACCORD_OVERLAY_PARAMS=p)
     assert r.returncode == 0, r.stdout + r.stderr
     prop = {(x[1], x[2]): x[3] for x in rec if x[0] == "prop"}
-    check_queues(prop, hls_stress_contract())
-    check_payload_buffer(prop, hls_stress_contract())
+    check_shell(prop, hls_stress_contract())
     assert stress["words_payload"] != anchor["words_payload"] == 512
     with pytest.raises(AssertionError):
-        check_queues(prop, hls_test_contract())
-    assert int(prop[("deadline_timer", "CONFIG.BASE_WORDS")]) == stress["words_base"] != anchor["words_base"]
+        check_shell(prop, hls_test_contract())
+    assert int(prop[("shell", "CONFIG.BASE_WORDS")]) == stress["words_base"] != anchor["words_base"]
+    assert int(prop[("shell", "CONFIG.T_GUARD")]) == stress["t_guard"] != anchor["t_guard"] == 220
     r, _, _ = build(tmp_path, ACCORD_OVERLAY_PARAMS=tmp_path / "missing.tcl")
     assert r.returncode == 1 and "not found" in r.stdout
     # a timer too shallow for the frames the Base FIFO can hold is refused
@@ -260,7 +286,7 @@ def test_build_script_goes_from_a_manifest_to_a_checked_bitstream(tmp_path):
               "overlay/accord.hwh", "overlay/timing.json"):
         assert (out / f).is_file(), f
     rec = [ln.split("\t") for ln in (tmp_path / "rec.tsv").read_text().splitlines()]
-    check_queues({(x[1], x[2]): x[3] for x in rec if x[0] == "prop"}, hls_stress_contract())   # the design got this contract's sizes
+    check_shell({(x[1], x[2]): x[3] for x in rec if x[0] == "prop"}, hls_stress_contract())    # the design got this contract's sizes
     repos = next(x[3] for x in rec if x[0] == "prop" and x[2] == "ip_repo_paths")
     assert str(out / "ip_repo") in repos
 
@@ -310,23 +336,25 @@ RTL = ROOT / "hw" / "rtl"
 def test_deadline_timer_rtl_passes_its_testbench(tmp_path):
     r = subprocess.run(["make", "-C", str(RTL), "test", f"BUILD={tmp_path}"], capture_output=True, text=True)
     assert r.returncode == 0 and "PASS" in r.stdout and "FAIL" not in r.stdout, r.stdout + r.stderr
-    assert int(re.search(r"PASS (\d+) checks", r.stdout).group(1)) >= 27
+    assert int(re.search(r"PASS (\d+) checks", r.stdout).group(1)) >= 32
 
 
 # (what the edit breaks, text in the RTL, replacement)
 TIMER_MUTANTS = [
-    ("expires one cycle early", "age[head] > T_MAX", "age[head] >= T_MAX"),
+    ("expires one cycle early", "head_age > T_MAX", "head_age >= T_MAX"),
     ("starts at the second word of a packet", "(in_word == 16'd0)", "(in_word == 16'd1)"),
     ("a retired frame keeps its counter", "head <= head + 1'b1;", "head <= head;"),
     ("a frame without a counter goes unnoticed", "if (push & ~push_ok) overflow <= 1'b1;", ""),
     ("a stalled word counts", "wire in_beat   = in_tvalid & in_tready;", "wire in_beat   = in_tvalid;"),
     ("retires one word early", "(out_word == OUT_WORDS - 1) & (count != 0)", "(out_word == OUT_WORDS - 2) & (count != 0)"),
-    ("a new frame inherits an old age", "age[tail]  <= 32'd0;", "age[tail]  <= age[tail];"),
+    ("a new frame inherits an old age", "age[tail]  <= {AGE_BITS{1'b0}};", "age[tail]  <= age[tail];"),
     ("a stray output packet frees a counter", "(out_word == OUT_WORDS - 1) & (count != 0)", "(out_word == OUT_WORDS - 1)"),
     ("every output word counts as a retired frame", "wire out_last  = out_beat & (out_word == OUT_WORDS - 1);", "wire out_last  = out_beat;"),
     ("a stalled output word counts as retired", "wire out_beat  = out_tvalid & out_tready;", "wire out_beat  = out_tvalid;"),
     ("the retired count survives a reset", "retired <= 32'd0;", ""),
     ("the retired count stops while no frame is tracked", "if (out_last) retired <= retired + 32'd1;", "if (pop) retired <= retired + 32'd1;"),
+    ("a stray output packet gives a retirement strobe", "assign retire_strobe = pop;", "assign retire_strobe = out_last;"),
+    ("no retirement strobe", "assign retire_strobe = pop;", "assign retire_strobe = 1'b0;"),
 ]
 
 

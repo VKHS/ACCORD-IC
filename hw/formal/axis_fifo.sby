@@ -1,0 +1,28 @@
+# accord_axis_fifo: capacity, data integrity and order of one arbitrary word, stability of the master side.
+# Proved for the three sizes the shell instantiates at the anchor parameters (accord/shell.py; a test compares
+# them); the covers use a small queue, because they are traces that fill it.
+[tasks]
+base     prove
+witness  prove
+evidence prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal accord_axis_fifo.v
+base:     chparam -set AW 6 -set DW 32 accord_axis_fifo
+witness:  chparam -set AW 8 -set DW 32 accord_axis_fifo
+evidence: chparam -set AW 11 -set DW 32 accord_axis_fifo
+cover:    chparam -set AW 2 -set DW 4 accord_axis_fifo
+prep -top accord_axis_fifo
+
+[files]
+../rtl/accord_axis_fifo.v

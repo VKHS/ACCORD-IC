@@ -16,6 +16,16 @@ The frames file holds ``H`` (frames, N, D) and ``zB`` (frames, classes), the ``c
 
     python hw/ps/bringup.py --bit accord.bit --contract contract.json --regmaps regmaps/ \
         --frames calib.npz --n 1000 --out bringup.json
+
+Without a board the same script runs on the virtual board (accord.virtual), which answers the driver's calls
+with the software PL. That rehearses the session, the file formats and the report; it compares the model with
+itself and therefore proves nothing about hardware:
+
+    python hw/ps/bringup.py --virtual --test-contract --synthetic 200
+
+The report also carries the probe of the shell when the PS can reach it: frames retired, how often the
+deadline expired, the slowest frame in cycles with the histogram of all frames, words through the two ports
+of the payload buffer, and the highest occupancy of each queue.
 """
 from __future__ import annotations
 
@@ -26,9 +36,13 @@ from pathlib import Path
 
 import numpy as np
 
+try:
+    import accord  # noqa: F401
+except ImportError:                                     # run from a checkout that is not installed
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from accord import stream as st
 from accord.contract import Contract
-from accord.driver import from_overlay
 from accord.pl import PL
 
 
@@ -84,24 +98,49 @@ def replay(pl: PL, got: list[dict], zB, H) -> list[dict]:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--bit", required=True)
-    ap.add_argument("--contract", required=True)
-    ap.add_argument("--regmaps", required=True, help="directory with producer.json and checker.json")
-    ap.add_argument("--frames", required=True)
+    ap.add_argument("--bit", default=None, help="bitstream of the overlay (on the board)")
+    ap.add_argument("--virtual", action="store_true", help="no board: run the driver on the virtual board")
+    ap.add_argument("--contract", default=None, help="contract manifest")
+    ap.add_argument("--test-contract", action="store_true", help="the random contract of the C simulation")
+    ap.add_argument("--regmaps", default=None, help="directory with producer.json and checker.json (with --bit)")
+    ap.add_argument("--frames", default=None, help="npz with H and zB")
+    ap.add_argument("--synthetic", type=int, default=0, metavar="N", help="N seeded synthetic frames instead of --frames")
     ap.add_argument("--n", type=int, default=1000)
     ap.add_argument("--batch", type=int, default=64)
     ap.add_argument("--scheduler", default="gap", choices=["gap", "level"])
     ap.add_argument("--slack", type=int, default=-1)
     ap.add_argument("--out", default=None)
     a = ap.parse_args(argv)
+    if bool(a.bit) == a.virtual:
+        ap.error("give --bit <file> on the board, or --virtual without one")
+    if bool(a.contract) == a.test_contract:
+        ap.error("give --contract <manifest> or --test-contract")
+    if bool(a.frames) == bool(a.synthetic):
+        ap.error("give --frames <npz> or --synthetic N")
+    if a.bit and not a.regmaps:
+        ap.error("--bit needs --regmaps")
 
-    from pynq import Overlay
-    c = Contract.from_json(Path(a.contract).read_text())
-    regmaps = {k: json.loads((Path(a.regmaps) / f"{k}.json").read_text()) for k in ("producer", "checker")}
-    drv = from_overlay(c, Overlay(a.bit), regmaps)
+    if a.test_contract:
+        from accord.demo import hls_test_contract
+        c = hls_test_contract()
+    else:
+        c = Contract.from_json(Path(a.contract).read_text())
+    if a.virtual:
+        from accord.virtual import VirtualBoard
+        drv = VirtualBoard(c).driver()
+    else:
+        from pynq import Overlay
+
+        from accord.driver import from_overlay
+        regmaps = {k: json.loads((Path(a.regmaps) / f"{k}.json").read_text()) for k in ("producer", "checker")}
+        drv = from_overlay(c, Overlay(a.bit), regmaps)
     drv.start(scheduler=a.scheduler, slack=a.slack)
-    with np.load(a.frames) as f:
-        H, zB = f["H"][:a.n], f["zB"][:a.n]
+    if a.synthetic:
+        from accord.virtual import synthetic_frames
+        zB, H = synthetic_frames(c, a.synthetic)
+    else:
+        with np.load(a.frames) as f:
+            H, zB = f["H"][:a.n], f["zB"][:a.n]
 
     pl = PL(c, a.scheduler, a.slack)
     board, model = [], []
@@ -110,9 +149,10 @@ def main(argv=None) -> int:
         board += got
         model += replay(pl, got, zB[lo:lo + a.batch], H[lo:lo + a.batch])
     diffs = compare(board, model) + compare_counters(drv.counters(), model_counters(pl))
-    report = dict(frames=len(board), differences=len(diffs), first=diffs[:20], contract=c.digest(),
+    report = dict(board="virtual (accord.virtual: the model compared with itself)" if a.virtual else a.bit,
+                  frames=len(board), differences=len(diffs), first=diffs[:20], contract=c.digest(),
                   commits=sum(r["commit"] for r in board), exits=sum(r["exit"] for r in board),
-                  retired_at_deadline=sum(not r["exit"] and not r["deadline_ok"] for r in board))
+                  retired_at_deadline=sum(not r["exit"] and not r["deadline_ok"] for r in board), probe=drv.probe())
     print(json.dumps(report, indent=1))
     if a.out:
         Path(a.out).write_text(json.dumps(report, indent=1))

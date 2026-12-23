@@ -7,8 +7,8 @@
     python contract/gen_contract.py --manifest contract.json --out ... --check     # header up to date?
     python contract/gen_contract.py --manifest contract.json --overlay-params build/overlay_params.tcl
 
-``--overlay-params`` writes the parameters of the block design (packet sizes, queue depths, deadline, depth
-of the deadline timer) as a Tcl file for hw/pl/accord_overlay.tcl, so the design around the two IPs comes
+``--overlay-params`` writes the parameters of the block design (packet sizes, queue depths, deadline and its
+guard band, depth of the deadline timer, bin width of the probe's histogram) as a Tcl file for hw/pl/accord_overlay.tcl, so the design around the two IPs comes
 from the same manifest as the IPs themselves.
 
 The manifest is ``Contract.to_json()`` (see accord/contract.py). The producer (sidecar), the
@@ -164,21 +164,15 @@ def render(c: Contract, origin: str) -> str:
 
 def overlay_params(c: Contract) -> dict:
     """Parameters of the block design around the two IPs (hw/pl/accord_overlay.tcl), from the contract."""
-    from accord import stream as st
+    from accord import shell, stream as st
     a = c.a
     size = st.sizes(a, c.ncls)
-    def pow2(n: int) -> int:
-        d = 16
-        while d < n:
-            d *= 2
-        return d
-    # frames that can be in the system at once: those the Base FIFO holds, one entering and one being served
-    in_system = pow2(ENVELOPE.q_base * size["base"]) // size["base"] + 2
     return {
         "words_base": size["base"], "words_frame": size["frame"], "words_evidence": size["evidence"],
         "words_witness": size["witness"], "words_out": size["out"], "words_payload": size["payload"],
         "depth_base": ENVELOPE.q_base, "depth_evidence": a.NONREUSE, "depth_witness": ENVELOPE.q_witness, "depth_out": ENVELOPE.q_out,
-        "t_max": c.t_max, "timer_depth": pow2(in_system), "clock_mhz": ENVELOPE.clock_mhz,
+        "t_max": c.t_max, "t_guard": shell.guard(c), "timer_depth": shell.timer_depth(c),
+        "hist_shift": shell.hist_shift(c.t_max), "clock_mhz": ENVELOPE.clock_mhz,
     }
 
 

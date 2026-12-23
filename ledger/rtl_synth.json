@@ -1,0 +1,100 @@
+{
+ "tool": "Yosys 0.72",
+ "flow": "synth_xilinx -family xcup; no placement, routing or timing; not a Vivado result",
+ "blocks": {
+  "base_fifo": {
+   "layer": "base path",
+   "lut": 12,
+   "ff": 48,
+   "carry": 8,
+   "bram36": 0,
+   "bram18": 0,
+   "lutram": 5,
+   "other": {}
+  },
+  "out_fifo": {
+   "layer": "base path",
+   "lut": 12,
+   "ff": 48,
+   "carry": 8,
+   "bram36": 0,
+   "bram18": 0,
+   "lutram": 5,
+   "other": {}
+  },
+  "evidence_fifo": {
+   "layer": "speculative",
+   "lut": 18,
+   "ff": 25,
+   "carry": 13,
+   "bram36": 2,
+   "bram18": 0,
+   "lutram": 0,
+   "other": {}
+  },
+  "witness_fifo": {
+   "layer": "speculative",
+   "lut": 14,
+   "ff": 19,
+   "carry": 12,
+   "bram36": 0,
+   "bram18": 1,
+   "lutram": 0,
+   "other": {}
+  },
+  "payload_buffer": {
+   "layer": "speculative",
+   "lut": 4,
+   "ff": 0,
+   "carry": 0,
+   "bram36": 1,
+   "bram18": 0,
+   "lutram": 0,
+   "other": {}
+  },
+  "deadline_timer": {
+   "layer": "trusted",
+   "lut": 323,
+   "ff": 230,
+   "carry": 60,
+   "bram36": 0,
+   "bram18": 0,
+   "lutram": 0,
+   "other": {}
+  },
+  "probe": {
+   "layer": "observer",
+   "lut": 412,
+   "ff": 295,
+   "carry": 48,
+   "bram36": 0,
+   "bram18": 0,
+   "lutram": 4,
+   "other": {
+    "MUXF7": 4,
+    "MUXF8": 1
+   }
+  }
+ },
+ "top_level_glue": {
+  "lut": 1,
+  "ff": 0,
+  "carry": 0,
+  "bram36": 0,
+  "bram18": 0,
+  "lutram": 0,
+  "other": {}
+ },
+ "total": {
+  "lut": 796,
+  "ff": 665,
+  "carry": 149,
+  "bram36": 3,
+  "bram18": 1,
+  "lutram": 14,
+  "other": {
+   "MUXF7": 4,
+   "MUXF8": 1
+  }
+ }
+}

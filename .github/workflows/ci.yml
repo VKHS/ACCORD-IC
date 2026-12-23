@@ -1,0 +1,43 @@
+# Everything that runs without vendor tools: the test suite with C simulation, the RTL of the shell
+# (lint, timer testbench, co-simulation, proofs, cell estimate), and the figures.
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: system tools
+        run: sudo apt-get update && sudo apt-get install -y iverilog tcl librsvg2-bin
+      - name: python packages
+        run: pip install -e ".[dev,plots,hw]"
+      - name: ap_int headers (for the ap_int builds of the C simulation)
+        run: git clone --depth 1 https://github.com/Xilinx/HLS_arbitrary_Precision_Types.git "$RUNNER_TEMP/hls_ap"
+      - name: test suite
+        run: ACCORD_AP_INCLUDE="$RUNNER_TEMP/hls_ap/include" GNNACC_AP_INCLUDE="$RUNNER_TEMP/hls_ap/include" python -m pytest
+  hardware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: system tools
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: python packages
+        run: pip install -e ".[dev,hw]"
+      - name: RTL lint and timer testbench
+        run: make rtl
+      - name: co-simulation of the relation path on the RTL shell
+        run: make cosim
+      - name: proofs and cone check
+        run: make formal
+      - name: cell estimate
+        run: make synth-estimate
+      - name: PS driver on the virtual board
+        run: make demo

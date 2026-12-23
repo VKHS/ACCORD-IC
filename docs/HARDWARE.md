@@ -55,7 +55,8 @@ Both are free-running: the PS starts them once (`ap_start` with auto-restart) an
 In the paper's Fig. 1 the payload buffer stands in the speculative layer ("q8; guarded read port"), the payload
 is "read only after grant", and replay checks the "current payload; epoch, IDs, CRC". Here:
 
-* `payload_buffer` is one dual-port block memory with `NONREUSE` = 4 frame slots of `N` rows. A row is the
+* `payload_buffer` is one dual-port memory inside the shell (`hw/rtl/accord_tdp_ram.v`; it maps to one block
+  RAM) with `NONREUSE` = 4 frame slots of `N` rows. A row is the
   payload bytes and two tag words: CRC-16 and owner, row epoch and frame ID. The slot of a frame is its frame
   ID modulo 4.
 * The producer IP writes the rows of a frame through port A before it sends anything that names the frame.
@@ -111,8 +112,61 @@ has counters (the block design sizes it so that this cannot happen), `expired` s
 gate retires base logits only. Its second output, `retired`, counts the output packets since reset; the
 producer IP reads it for its frame window.
 
-`make -C hw/rtl test` simulates it with Icarus Verilog (29 checks, an unknown value counting as a failure); twelve
-mutated timers are each caught by the testbench.
+The checker IP looks at `expired` while it waits for the producer and once more before replay. Replay, Commit
+and the output packet follow that look, so the shell lets the timer expire `T_GUARD` cycles before `T_max`: a
+frame that passes the last look has then retired by `T_max`. `accord.shell.guard` gives 220 cycles for the
+anchor, the bound of the functional cost model for a frame that replays every row with the output stream
+stalled as long as the envelope allows; the co-simulation shows a frame that would otherwise commit 141 cycles
+late ([SIMULATION.md](SIMULATION.md)). After synthesis the band must be at least the latency Vitis HLS reports
+from the last read of `deadline_expired` to the end of the output packet. An age counter has the width the
+deadline needs (18 bits for 80,000 cycles) and stops at its top; there are eight, for the at most seven frames
+that can be in the system (six with a header word in the Base FIFO and the one being served).
+
+`make -C hw/rtl test` simulates the timer with Icarus Verilog (32 checks, an unknown value counting as a
+failure); fourteen mutated timers are each caught by the testbench, and by the proof of `hw/formal`, which
+restates the specification from the four pins and follows one arbitrary frame.
+
+## The shell
+
+![the shell](figures/pl_shell.svg)
+
+Everything between the PS and the two IPs is one RTL module, `hw/rtl/accord_pl_shell.v`, which the block design
+instantiates as the cell `shell`:
+
+| Instance | Module | Role |
+|---|---|---|
+| `base_fifo`, `out_fifo` | `accord_axis_fifo` | the Base FIFO and the output queue (base path) |
+| `evidence_fifo`, `witness_fifo` | `accord_axis_fifo` | the producer's two queues to the checker (speculative layer) |
+| `payload_buffer` | `accord_tdp_ram` | the payload rows; port A writes, port B has no write enable and no data input |
+| `deadline_timer` | `accord_deadline_timer` | `expired` for the checker IP, `retired` for the producer IP (trusted layer) |
+| `probe` | `accord_probe` | what the PS can read about the above; it drives nothing else |
+
+The module has no logic of its own apart from one gate that tells the probe of a payload write: every instance
+connects one group of ports to another. A queue holds
+`2**AW + 1` words and keeps TLAST with each word. The parameters come from the contract
+(`accord.shell.parameters`, written into the block design by `contract/gen_contract.py --overlay-params`); the
+Verilog defaults are those of the anchor, so a simulation without parameters is a simulation of the anchor
+design. The same five files are what `hw/sim` simulates, `hw/formal` proves and reads as a netlist, and
+`hw/synth` estimates.
+
+The probe is an AXI4-Lite slave with these registers (`accord/shell.py`; a write to offset 0 clears the
+statistics):
+
+| Offset | Register | Content |
+|---|---|---|
+| 0x00 | `id` | 0x41435244 ("ACRD") |
+| 0x04 | `version` | register-map version, log2 of the histogram bin width in cycles, number of bins |
+| 0x08 | `retired` | frames that have left the gate since reset |
+| 0x0C | `in_system` | frames in the system now; bit 16 `expired`, bit 17 timer overflow |
+| 0x10 | `max_in_system` | most frames in the system at once |
+| 0x14 | `expired_events` | times the timer expired |
+| 0x18, 0x1C | `last_age`, `max_age` | cycles the last and the slowest retired frame spent in the system |
+| 0x20, 0x24 | `payload_written`, `payload_read` | words through the write port and the read port of the payload buffer |
+| 0x28 to 0x34 | `occ_base`, `occ_evidence`, `occ_witness`, `occ_out` | words in each queue now (low half) and at most (high half) |
+| 0x40 to 0xBC | histogram | 32 bins of 4,096 cycles: frames by the time they spent in the system |
+
+`AccordDriver.probe()` returns them as a dict. The paper reports depth and maximum occupancy of every queue and
+the latency against `T_max` for its design; the probe gives the same quantities for this one on the board.
 
 ## Word lengths
 
@@ -139,7 +193,27 @@ wrap, so a (frame ID, epoch) pair does not repeat for 2^28 frames.
 producer's frame window) that produces, word for word, the packets and the payload words of the C++ top levels,
 and records every read through the read port. The driver tests and the bring-up comparison run on it.
 
+The driver runs on three boards with the same calls:
+
+| Board | What answers the driver | Use |
+|---|---|---|
+| virtual board (`accord.virtual.VirtualBoard`) | the PL model; no clock, no probe | `make demo`, `hw/ps/bringup.py --virtual`: rehearse a session and its report on a laptop |
+| simulated board (`hw/sim`, `SimBoard`) | the RTL shell with the timed models of the two IPs; DMA transfers and probe reads happen at the pins | the scenario `driver` of the co-simulation |
+| the overlay (`accord.driver.from_overlay`) | the hardware | `hw/ps/bringup.py --bit …`; not run in this repository |
+
 ## Building
+
+Without the vendor tools, everything about the shell runs with open ones (Icarus Verilog from the system;
+`pip install -e ".[hw]"` for cocotb, Yosys with SymbiYosys, and Z3):
+
+```bash
+make hw-open           # rtl, cosim, formal, synth-estimate
+make rtl               # lint of the shell, testbench of the deadline timer
+make cosim             # the relation path on the RTL shell with timed IP models, against ledger/rtl_cosim.json
+make formal            # proofs of the blocks, cone check of the layers, against ledger/rtl_formal.json
+make synth-estimate    # Yosys cells per block, against ledger/rtl_synth.json
+make demo              # the PS driver and the bring-up comparison on the virtual board
+```
 
 With Vitis HLS and Vivado (2022.2 or later) on `PATH`:
 
@@ -186,18 +260,22 @@ its queues stay in step. A run that should count as a measurement is recorded by
 | Kernels and the two IP top levels | `hls/include`, `hls/src` | C simulation on two design points, bit for bit against the reference; with range checks; with `ap_int` word lengths |
 | The two IPs and the payload buffer | `hls/tb/tb_accord.cpp`, part 3 | every golden case; packets of other frames and epochs; a producer that stops, also inside a packet; a reused frame ID; a record flood; payload rows of another frame; ungranted rows and other slots holding arbitrary words; one read per granted row; the frame window; a slot overwritten by a later frame; output bursts |
 | C++ top levels against the PL model | `hls/tb/stream_dump.cpp`, `tests/test_stream.py` | identical evidence, witness, payload and output words and counters |
-| Deadline timer | `hw/rtl/` | RTL simulation (Icarus Verilog), 12 mutants caught |
+| The shell: queues, payload buffer, deadline timer, probe | `hw/rtl/` | co-simulation with timed models of the two IPs and the PS (11 recorded runs); every instance proved by k-induction at the anchor parameters; layer separation read from the netlist; 39 injected defects caught; Yosys cell estimate. **Not run in Vivado** |
 | HLS script | `hls/scripts/run_hls.tcl` | run under a recording stand-in: two projects, disjoint sources, part, clock, export; **not run in Vitis HLS** |
-| Block design | `hw/pl/accord_overlay.tcl` | run under a recording stand-in: cells, queue depths, the payload buffer and its two ports, the separation of the layers, the timing gate; **not run in Vivado** |
+| Block design | `hw/pl/accord_overlay.tcl` | run under a recording stand-in: the two IPs and the shell, its parameters, every pin the script names, the payload buffer's two ports, the separation of the layers, the timing gate; **not run in Vivado** |
 | Build script | `hw/pl/build_overlay.sh` | run with both stand-ins, including its error exits |
-| PS driver | `accord/driver.py` | on the PL model behind DMA and MMIO fakes; the receive channel ends at TLAST as an AXI DMA does |
+| PS driver | `accord/driver.py` | on the virtual board and on the simulated board (RTL shell); the receive channel ends at TLAST as an AXI DMA does |
 | Bring-up comparison, measurement reduction | `hw/ps/bringup.py`, `accord/measure/` | on the PL model and on constructed traces; **no board run** |
 | Stable Base Engine (FINN) | `accord/export/to_qonnx.py`, `accord/export/finn_build.py` | QONNX export runs and is checked; **the FINN build was not run**, and the overlay built here is the relation-path overlay, in which the PS streams base logits and lattices |
 
 No synthesis report, initiation interval, resource count, timing or power figure comes from this repository.
-The interface pragmas (among them the two `bram` interfaces of the payload buffer), the IP port names the block
-design expects, the settings of the block memory and the DMA settings are written to the tools' documented
-behaviour and have to be confirmed in the first real build. The read port is enabled by the checker IP's own
+The cell counts of `ledger/rtl_synth.json` are a Yosys estimate of the shell alone. The interface pragmas (among
+them the two `bram` interfaces of the payload buffer), the IP port names the block design expects (the block
+design connects the pins of the two memory interfaces one by one to the shell: `payload_Addr_A`, `payload_EN_A`,
+`payload_WEN_A`, `payload_Din_A`, `payload_Dout_A`), the inference of the shell's stream and AXI4-Lite
+interfaces from its port names, and the DMA settings are written to the tools' documented behaviour and have to
+be confirmed in the first real build. The timing of the two IPs in the co-simulation is assumed; their generated
+RTL has not been simulated. The read port is enabled by the checker IP's own
 control logic; a property that it is enabled only inside replay belongs to the proofs on generated RTL. The paper's post-HLS proofs (SVA
 with PDR and BMC on generated RTL) and its board campaigns are not reproduced.
 

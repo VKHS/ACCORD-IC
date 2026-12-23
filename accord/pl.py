@@ -11,7 +11,9 @@ the read port for a granted entry only (``PayloadBuffer.reads`` records every re
 The model exists so that the PS driver (accord/driver.py) and the board scripts can be exercised without a
 board, and so that the word streams of the C++ top levels can be compared with an independent implementation
 (tests/test_stream.py). It has no notion of time: the deadline timer of the block design is an input, and
-its count of retired frames is the number of frames the checker IP has served.
+its count of retired frames is the number of frames the checker IP has served. ``CheckerIP.steps`` gives the
+same decisions as a sequence of requests, which the co-simulation of hw/sim answers cycle by cycle against
+the RTL of the shell.
 """
 from __future__ import annotations
 
@@ -64,6 +66,7 @@ class ProducerIP:
         self.slack = c.slack if slack is None else slack
         self.counters = [0] * st.PC_COUNT
         self.admitted = 0                               # frames taken so far
+        self.work: list[int] = []
 
     def certify(self, frame: int, epoch: int, zB, ev: Evidence) -> list[list[int]]:
         """Witness records of one frame, the end record last."""
@@ -71,6 +74,7 @@ class ProducerIP:
         R = policy.requests(c, zB)
         budget = RescueBudget(c, zB)
         records = []
+        self.work = []                                  # planes fetched per record of this frame
         for i in range(a.N):
             if R[i] == 0:
                 continue
@@ -81,6 +85,7 @@ class ProducerIP:
             if res.rescue:
                 budget.admit(i)
             records.append(st.pack_witness(a, to_witness(frame, epoch, i, int(R[i]), res, a.DB, a.RMAX)))
+            self.work.append(int(res.W + res.WQ))
             cnt[st.PC["req_r1" if R[i] == 1 else "req_r2"]] += 1
             cnt[st.PC["stop0"] + int(res.tq)] += 1
             cnt[st.PC["W"]] += int(res.W)
@@ -88,6 +93,7 @@ class ProducerIP:
             cnt[st.PC["refused"]] += int(res.r_claim == 0)
             cnt[st.PC["rescue"]] += int(res.rescue)
         records.append(st.end_record(a, frame, epoch))
+        self.work.append(0)
         return records
 
     def frame(self, packet: list[int], payload: PayloadBuffer, retired: int = 0):
@@ -121,10 +127,21 @@ class CheckerIP:
         self.pending: list[int] | None = None       # a record taken from the queue and not yet dealt with
         self.counters = [0] * st.CC_COUNT
 
-    def frame(self, base: list[int], evidence: deque, witness: deque, payload: PayloadBuffer, *,
-              deadline_expired: bool = False, fault_in: bool = False) -> list[int]:
-        """Serve one frame. An empty queue is a producer that stays silent until the deadline (the model has
-        no clock); ``deadline_expired`` is the timer's answer when the frame is taken up."""
+    def steps(self, base: list[int], *, fault_in: bool = False):
+        """One frame as a generator: what the checker IP asks of its surroundings, in order, and what it does
+        with the answers. It returns the output packet. Driving it without a clock gives ``frame`` below;
+        driving it cycle by cycle against the RTL shell gives the timed model of hw/sim.
+
+            ("poll", want_evidence, want_record)   -> (expired, evidence packet or None, record or None)
+                 one look at the deadline timer and the two streams; a packet is handed over when complete
+            ("idle",)                              -> True if time has passed and more may come, False if not
+                 nothing arrived in the last poll
+            ("checked", verdict)                   -> ignored; a witness record has been checked
+            ("deadline",)                          -> expired; the last look at the timer, before replay
+            ("row", frame, j)                      -> (payload row, CRC, owner, row epoch, row frame ID)
+                 row j of this frame through the read port of the payload buffer
+            ("commit",)                            -> ignored; messages, shadow state and Commit follow
+        """
         c, a, cnt = self.c, self.c.a, self.counters
         size = st.sizes(a, c.ncls)
         frame, epoch, zB = st.unpack_base(a, base)
@@ -148,12 +165,12 @@ class CheckerIP:
                           np.full(N, -1, dtype=np.int64), np.full(N, -1, dtype=np.int64), np.full(N, -1, dtype=np.int64))
             have, ended, stalled, taken = False, False, False, 0
             while not (have and (ended or taken >= size["max_records"])):
-                if deadline_expired:                    # past T_max nothing more is taken
+                expired, p, record = yield ("poll", not have, self.pending is None)
+                if expired:                             # past T_max nothing more is taken
                     stalled = True
                     break
                 progress = False
-                if not have and evidence:
-                    p = evidence.popleft()
+                if not have and p is not None:
                     progress = True
                     ok = len(p) == size["evidence"] and st.head_is(a, p[0], frame, epoch)
                     if ok:                              # canonical evidence holds q10 words only
@@ -163,8 +180,8 @@ class CheckerIP:
                         have, ev.q, ev.k = True, q, k
                     else:
                         cnt[st.CC["dropped"]] += 1
-                if self.pending is None and witness:
-                    self.pending = witness.popleft()
+                if self.pending is None and record is not None:
+                    self.pending = record
                 if self.pending is not None:
                     p = self.pending
                     if len(p) != size["witness"] or not st.head_is(a, p[0], frame, epoch):
@@ -181,11 +198,14 @@ class CheckerIP:
                             if v.grant is not None and gct.allocate(v.grant):
                                 cnt[st.CC["grants"]] += 1
                                 cnt[st.CC["rescues"]] += int(v.grant.rescue)
+                            yield ("checked", v)
                     # else: a record of this frame waits for its evidence
-                if not progress:
+                if not progress and not (yield ("idle",)):
                     stalled = True
                     break
-            if stalled or deadline_expired:
+            if not stalled:
+                stalled = bool((yield ("deadline",)))
+            if stalled:
                 o = Gate(c).retire_base(zB, checker_fault=self.checker.fault)
             else:
                 # replay: the payload rows of granted entries, and no others, through the read port
@@ -193,9 +213,10 @@ class CheckerIP:
                 for g in gct.entries.values():
                     for j in g.members:
                         if 0 <= j < N and j not in fetched:
-                            ev.P[j], ev.row_crc[j], ev.row_id[j], ev.row_epoch[j], ev.row_frame[j] = payload.read_row(frame, j)
+                            ev.P[j], ev.row_crc[j], ev.row_id[j], ev.row_epoch[j], ev.row_frame[j] = yield ("row", frame, j)
                             fetched.add(j)
                             cnt[st.CC["rows"]] += 1
+                yield ("commit",)
                 o = Gate(c).commit(zB, R, gct, ev, cycles=0, checker_fault=self.checker.fault)
             z = o.z
             flags = ((st.OF_COMMIT if o.c_commit else 0) | (st.OF_ADM if o.adm_ok else 0) | (st.OF_REPLAY if o.replay_ok else 0)
@@ -207,6 +228,29 @@ class CheckerIP:
                 cnt[st.CC[name]] += int(not ok)
             cnt[st.CC["rframe0"] + int(np.max(o.Rhat))] += 1
         return st.pack_out(a, frame, epoch, flags | (st.OF_ID if id_ok else 0), z)
+
+    def frame(self, base: list[int], evidence: deque, witness: deque, payload: PayloadBuffer, *,
+              deadline_expired: bool = False, fault_in: bool = False) -> list[int]:
+        """Serve one frame without a clock. An empty queue is a producer that stays silent until the deadline;
+        ``deadline_expired`` is the timer's answer whenever the frame looks at it."""
+        steps = self.steps(base, fault_in=fault_in)
+        answer = None
+        while True:
+            try:
+                ask = steps.send(answer)
+            except StopIteration as done:
+                return done.value
+            if ask[0] == "poll":
+                answer = (True, None, None) if deadline_expired else (
+                    False, evidence.popleft() if ask[1] and evidence else None, witness.popleft() if ask[2] and witness else None)
+            elif ask[0] == "idle":
+                answer = False                          # no clock: what has not come will not come
+            elif ask[0] == "deadline":
+                answer = deadline_expired
+            elif ask[0] == "row":
+                answer = payload.read_row(ask[1], ask[2])
+            else:
+                answer = None
 
 
 class PL:

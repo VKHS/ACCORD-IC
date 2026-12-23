@@ -43,8 +43,9 @@ Values reported in the paper (`ledger/paper_reported.json`) for the optimized CI
 | Relation path | +0.06 mJ per frame for **+6.4 pp** Top-1 over the base engine |
 
 The code here reproduces the protocol bit for bit in an integer reference model and in C++, builds the relation
-path as the paper's two HLS IPs with their queues and the payload buffer, recomputes the paper's 183 derived
-numbers from their inputs, and plots the values the paper reports from the ledger.
+path as the paper's two HLS IPs with their queues and the payload buffer, simulates the RTL between the two IPs
+cycle by cycle and proves it with open tools, recomputes the paper's 183 derived numbers from their inputs, and
+plots the values the paper reports from the ledger.
 [Compatibility with the paper](#5-compatibility-with-the-paper) maps the paper's statements to the code, and
 [Three kinds of numbers](#three-kinds-of-numbers) keeps reported, simulated and measured values apart.
 
@@ -53,7 +54,8 @@ numbers from their inputs, and plots the values the paper reports from the ledge
 1. [The relation transaction](#1-the-relation-transaction)
 2. [Certifying identity at low precision](#2-certifying-identity-at-low-precision)
 3. [From a trained network to the contract](#3-from-a-trained-network-to-the-contract)
-4. [The hardware side: two HLS IPs, their queues and the payload buffer](#4-the-hardware-side-two-hls-ips-their-queues-and-the-payload-buffer)
+4. [The hardware side: two HLS IPs, their queues and the payload buffer](#4-the-hardware-side-two-hls-ips-their-queues-and-the-payload-buffer),
+   with [the shell in RTL](#the-shell-the-rtl-between-the-ps-and-the-two-ips): simulated cycle by cycle, proved, estimated
 5. [Compatibility with the paper](#5-compatibility-with-the-paper)
 6. [What the paper reports, recomputed where the code can](#6-what-the-paper-reports-recomputed-where-the-code-can)
 7. [Verification](#7-verification)
@@ -152,10 +154,11 @@ build.
 
 <img src="docs/figures/hw_ips.svg" width="100%" alt="Block design of the relation-path overlay">
 
-*Figure 12. The block design that `hw/pl/accord_overlay.tcl` builds, by trust layer. No cell of the speculative
+*Figure 12. The block design that `hw/pl/accord_overlay.tcl` builds, by trust layer. Nothing of the speculative
 layer is on the base path, and a grant has no net. The payload buffer belongs to the speculative layer: the
-producer IP writes it, and the checker IP reads it for granted rows only. Queue depths in packets are the
-paper's (Fig. 1); depths in words are generated from the contract.*
+producer IP writes it, and the checker IP reads it for granted rows only. The queues, the payload buffer, the
+timer and the probe (dashed inner outline) are instances inside one cell, the RTL shell of Figure 15. Queue
+depths in packets are the paper's (Fig. 1); depths in words are generated from the contract.*
 
 <img src="docs/figures/record_layouts.svg" width="100%" alt="Stream packets and the payload buffer word by word">
 
@@ -166,35 +169,101 @@ paper's (Fig. 1); depths in words are generated from the contract.*
 <img src="docs/figures/deadline_timer.svg" width="100%" alt="The deadline timer of the trusted layer">
 
 *Figure 14. The deadline timer (`hw/rtl/accord_deadline_timer.v`): one age counter per frame in the system gives
-the checker IP its `DeadlineOK` input, and the count of retired frames gives the producer IP its frame window.
-Simulated with Icarus Verilog; twelve mutated timers are each caught.*
+the checker IP its `DeadlineOK` input, and the count of retired frames gives the producer IP its frame window. It
+expires a guard band before `T_max` (Figure 21). Proved by k-induction and simulated with Icarus Verilog;
+fourteen mutated timers are each caught by the testbench and by the proof.*
+
+### The shell: the RTL between the PS and the two IPs
+
+Everything in the design that is neither the PS nor one of the two HLS IPs is one RTL module, the *shell*
+(`hw/rtl/accord_pl_shell.v`): the four stream queues, the payload buffer, the deadline timer and a probe the PS
+can read. The block design instantiates it as it is, so what is simulated and proved is what is built. Checking
+it needs no vendor tool: `make hw-open` lints it, co-simulates it with cycle-level models of the two IPs and the
+PS (Icarus Verilog, cocotb), proves its blocks (SymbiYosys, Z3), reads the separation of its layers from its
+netlist and estimates its cells (Yosys). [docs/SIMULATION.md](docs/SIMULATION.md) describes the runs and what
+they showed; [docs/LANDSCAPE.md](docs/LANDSCAPE.md) compares the repository with similar ones and gives the
+order of what remains.
+
+<img src="docs/figures/pl_shell.svg" width="100%" alt="The shell of the relation path">
+
+*Figure 15. The shell: seven instances in four groups. Each block shows its size at the anchor parameters, its
+cell estimate from Yosys (an estimate without placement or timing, not a Vivado result) and the proof of its
+properties at these parameters. No logic joins the groups; the dashed lines are what the timer watches and the count of retired
+frames.*
+
+<img src="docs/figures/layer_cones.svg" width="100%" alt="Which inputs of the shell reach which outputs">
+
+*Figure 16. Which inputs of the shell can reach which outputs, read from its flattened netlist. An empty cell
+means that no path exists: nothing the producer drives reaches the base path, the output path or the deadline
+timer, the read port of the payload buffer cannot change the memory, and the probe sees handshakes only. A test
+puts five leaks into the shell, one per boundary; each is found.*
+
+<img src="docs/figures/cosim_bench.svg" width="100%" alt="The co-simulation bench">
+
+*Figure 17. The co-simulation bench (`hw/sim`). The shell is RTL. The two IPs are timed models: their decisions
+come from the integer reference, their words are handshakes and memory accesses at the pins. The PS is a model
+at the pins, or `accord/driver.py` itself. The time between words is an assumption, so the cycle counts of
+Figures 18 to 22 are not measurements; what a run is compared with does not depend on them.*
+
+<img src="docs/figures/cosim_frames.svg" width="100%" alt="Frames through the shell, cycle by cycle">
+
+*Figure 18. The first four frames of the recorded smoke run, cycle by cycle: what the producer and the checker do
+(models), and what waits in the queues of the shell (RTL). The checker takes words as they arrive, so the
+evidence and witness queues stay nearly empty. All 24 frames of the run equal the untimed reference in every
+output word, counter, row read and word of the payload memory.*
+
+<img src="docs/figures/cosim_backpressure.svg" width="100%" alt="Backpressure from the PS">
+
+*Figure 19. The PS stops taking output packets. The output queue fills, the checker waits, the count of retired
+frames stops, and the producer stops at its frame window of four frames. No queue exceeds what it holds, nothing
+is lost, and the twelve frames equal the reference.*
+
+<img src="docs/figures/cosim_deadline.svg" width="100%" alt="A frame retired at its deadline">
+
+*Figure 20. A producer that is too slow for one frame. The frame retires its base logits when the RTL timer
+expires; what the producer sends for it later is dropped by frame ID, and the next frames commit. With the
+producer silent, every frame retires at its deadline and the base stream never waits.*
+
+<img src="docs/figures/cosim_guard.svg" width="100%" alt="The guard band of the deadline">
+
+*Figure 21. Why the timer expires before `T_max`. The checker looks at the timer for the last time before replay.
+Without a guard band, a frame that passes that look on cycle 80,000 commits and retires 141 cycles late; with
+the guard band of 220 cycles the same frame retires before `T_max`. The band is a parameter of the block design
+and has to be confirmed against the HLS latency of replay and Commit.*
+
+<img src="docs/figures/cosim_overload.svg" width="100%" alt="Overload">
+
+*Figure 22. Frames arriving faster than the PL serves them, with models that take about the paper's 31.0k cycles
+per frame. (a) Late frames retire their base logits; the producer goes on computing for frames that have retired,
+so a second burst is lost as well. (b) A what-if in the model, not in the HLS source: a producer that skips such
+frames serves the second burst.*
 
 <img src="docs/figures/word_lengths.svg" width="100%" alt="Word lengths of the relation path">
 
-*Figure 15. Word lengths. Stored values carry the role formats of the paper; every accumulator between them has
+*Figure 23. Word lengths. Stored values carry the role formats of the paper; every accumulator between them has
 the smallest signed width that holds its worst case, derived from the formats and the frozen tables
 (`accord/widths.py`). The C simulation runs with every narrowed signal checked and with `ap_int` word lengths.
 Values for the contract of the C simulation.*
 
 <img src="docs/figures/queues_tails.svg" width="100%" alt="Queues, latency tails and LUT ownership on the transaction path">
 
-*Figure 16. The transaction path with the queue depth and maximum occupancy of every stage, the conditional
+*Figure 24. The transaction path with the queue depth and maximum occupancy of every stage, the conditional
 latency tails, the payload buffer with its guarded path to replay, and the post-route LUT ownership of the
 optimized build, after the paper's Fig. 1 (values reported in the paper).*
 
 <img src="docs/figures/toolflow.svg" width="100%" alt="Compile-time toolflow and the repository entry point of each step">
 
-*Figure 17. The paper's compile-time toolflow (Fig. 3a) with the counts it reports, the file of this repository
+*Figure 25. The paper's compile-time toolflow (Fig. 3a) with the counts it reports, the file of this repository
 behind each step, and what exercises the step without the vendor tools or a board.*
 
 <img src="docs/figures/ownership.svg" width="100%" alt="Post-route ownership by trust layer">
 
-*Figure 18. Post-route resource ownership by trust layer and the totals of the controls, as reported in the paper
+*Figure 26. Post-route resource ownership by trust layer and the totals of the controls, as reported in the paper
 (Table 4). The trusted gate holds 12.5 % of the optimized build's LUTs.*
 
 <img src="docs/figures/latency_budget.svg" width="100%" alt="Latency budget">
 
-*Figure 19. Latency at 200 MHz against the 80k-cycle deadline, and the conditional tail of each stage, as reported in
+*Figure 27. Latency at 200 MHz against the 80k-cycle deadline, and the conditional tail of each stage, as reported in
 the paper (Fig. 3c, Table 4).*
 
 The two IPs, the timer and the scripts have run in C simulation, in RTL simulation and under recording stand-ins
@@ -222,7 +291,7 @@ implementation the paper pins down, and where they are:
 
 <img src="docs/figures/request_rule.svg" width="100%" alt="The request rule and the tie order of the contract">
 
-*Figure 20. The two frozen rules of the contract that decide what is requested and how ties are ordered: the
+*Figure 28. The two frozen rules of the contract that decide what is requested and how ties are ordered: the
 request table over winner, rival, candidate group, packet class and service class, and the tie order by source key
 and coordinate key (keys of the C-simulation contract).*
 
@@ -233,28 +302,28 @@ Ultra96-V2 and are not reproduced; their values are in `ledger/paper_reported.js
 
 <img src="docs/figures/frame_funnel.svg" width="100%" alt="Where 10,000 frames go">
 
-*Figure 21. Where 10,000 frames go: the per-frame transaction rates the paper reports (Fig. 3b) for the optimized
+*Figure 29. Where 10,000 frames go: the per-frame transaction rates the paper reports (Fig. 3b) for the optimized
 (thick bars) and reference (thin bars) builds. Counts are derived from the optimized rates.*
 
 <img src="docs/figures/paired_controls.svg" width="100%" alt="Paired CIFAR-100 controls, after the paper's Fig. 4">
 
-*Figure 22. Paired CIFAR-100 controls, redrawn after the paper's Fig. 4: points from the paper's Table 5, intervals
+*Figure 30. Paired CIFAR-100 controls, redrawn after the paper's Fig. 4: points from the paper's Table 5, intervals
 recomputed by `accord.stats` from the paired discordance counts.*
 
 <img src="docs/figures/tost_power.svg" width="100%" alt="Proposition 2: TOST equivalence">
 
-*Figure 23. Proposition 2, computed by `accord.stats.paired` for 10,000 paired images and a ±0.25 pp margin:
+*Figure 31. Proposition 2, computed by `accord.stats.paired` for 10,000 paired images and a ±0.25 pp margin:
 equivalence can be declared only while s < δ/z. The matched comparison (76 discordant pairs) is declared with
 power 0.78 at a true difference of zero; the ungated one (250) cannot be.*
 
 <img src="docs/figures/zero_event_bounds.svg" width="100%" alt="Zero-event upper bounds">
 
-*Figure 24. One-sided zero-event Clopper–Pearson bounds at α = 0.0125 per endpoint (`accord.stats.bounds`) with the
+*Figure 32. One-sided zero-event Clopper–Pearson bounds at α = 0.0125 per endpoint (`accord.stats.bounds`) with the
 paper's Table 6 endpoints, recomputed; they agree with the printed bounds within rounding.*
 
 <img src="docs/figures/breadth.svg" width="100%" alt="Breadth over four tasks">
 
-*Figure 25. Breadth over four tasks, redrawn after the paper's Fig. 5. (a) A_R against AEDP relative to the optimized
+*Figure 33. Breadth over four tasks, redrawn after the paper's Fig. 5. (a) A_R against AEDP relative to the optimized
 build for the reference build and four ViG designs; (b) ClusterViG's AEDP ratio split into its EDP99 and U_Σ
 factors; (c) the 48 co-designed N–D builds; (d) q6 closure and (e) plane-service demand over the N and D sweeps.
 All values are the paper's; the scatter points of (a) and (c) were read from its vector figure by
@@ -264,15 +333,20 @@ All values are the paper's; the scatter points of (a) and (c) were read from its
 
 <img src="docs/figures/verification_map.svg" width="100%" alt="What checks each claim">
 
-*Figure 26. What checks each claim in this repository, and what needs RTL, the AMD tools or the board.*
+*Figure 34. What checks each claim in this repository, and what needs RTL, the AMD tools or the board.*
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 446 tests pass (the `ap_int` builds need `ap_int.h`, the torch tests PyTorch and Brevitas, the flow tests tclsh and Icarus Verilog; each is skipped where its tool is missing) | `pytest` |
+| Test suite | 477 tests pass (the `ap_int` builds need `ap_int.h`, the torch tests PyTorch and Brevitas, the flow tests tclsh and Icarus Verilog, the RTL tests cocotb, Yosys and Z3; each is skipped where its tool is missing) | `pytest` |
 | C simulation of the kernels and the two IPs, two design points | 0 mismatches against the golden vectors; every attack refused; every top-level check passes | `make csim` |
 | Word lengths | every narrowed signal inside its derived width; same results with `ap_int` storage and datapaths | `make csim-widths` |
 | Mutation testing of the kernels and top levels | 48 of 48 mutants detected | `make mutation` |
-| Deadline timer RTL | 29 checks pass; 12 of 12 mutated timers caught | `make rtl` |
+| RTL of the shell: lint, timer testbench | no warning; 32 checks pass; 14 of 14 mutated timers caught | `make rtl` |
+| Co-simulation of the relation path on the RTL shell | 11 scenario runs reproduce their record; outputs, counters, rows and memory equal the untimed reference wherever time plays no part | `make cosim` |
+| Proofs of the shell; separation of its layers | all 7 instances proved by k-induction at the anchor parameters, 9 covers reached; 8 of 8 cone checks pass | `make formal` |
+| Defects injected into the RTL | 39 of 39 caught: 28 by a proof, 5 by the cone check, 6 by the co-simulation | `make mutation` |
+| Cell estimate of the shell | 796 LUT, 665 FF, 3 RAMB36, 1 RAMB18 (Yosys, UltraScale+; an estimate, not a Vivado result) | `make synth-estimate` |
+| PS driver without hardware | on the virtual board and on the simulated board, with equal results and counters | `make demo`, `make cosim` |
 | Seeded campaigns of the C++ kernels | 8.2 million honest frames and 2.6 million injected faults in 23 classes: no identity, visibility, admission or liveness event | `make campaign` (smoke), `make campaign-full` |
 | The paper's derived numbers | 183 of 183 agree within rounding | `make numbers` |
 | GNNACC tests and C simulation for Q = 1, 2, 4, 8 | every test passes | `make gnnacc-test`, `make gnnacc-csim` |
@@ -282,26 +356,26 @@ All values are the paper's; the scatter points of (a) and (c) were read from its
 
 <img src="docs/figures/model_campaign.svg" width="100%" alt="Zero events in the model campaigns of the C++ kernels">
 
-*Figure 27. The seeded C++ campaigns of `hls/tb/campaign.cpp`: event-free units per endpoint and the zero-event
+*Figure 35. The seeded C++ campaigns of `hls/tb/campaign.cpp`: event-free units per endpoint and the zero-event
 bound each supports (model level, synthetic frames).*
 
 <img src="docs/figures/attack_matrix.svg" width="100%" alt="Where an injected fault stops">
 
-*Figure 28. Where each of 23 injected faults stops: the checker obligation that refuses it, or the gate stage
+*Figure 36. Where each of 23 injected faults stops: the checker obligation that refuses it, or the gate stage
 that retires the base logits. No fault reached the visible output.*
 
 <img src="docs/figures/scheduler_ablation.svg" width="100%" alt="Two plane schedulers on four operand regimes">
 
-*Figure 29. Gap-gain against level scheduling on four synthetic operand regimes: stopping depth, candidate planes
+*Figure 37. Gap-gain against level scheduling on four synthetic operand regimes: stopping depth, candidate planes
 and query planes per requested destination.*
 
 <img src="docs/figures/design_space.svg" width="100%" alt="Proposal width and pool size on synthetic operands">
 
-*Figure 30. Proposal width and pool size in the integer reference model on synthetic operands.*
+*Figure 38. Proposal width and pool size in the integer reference model on synthetic operands.*
 
 <img src="docs/figures/bounds_realized.svg" width="100%" alt="Two analytic bounds against what the model realizes">
 
-*Figure 31. The certifiable depth of Lemma 3 and the omission bound of Eq. (12) against what the model realizes.*
+*Figure 39. The certifiable depth of Lemma 3 and the omission bound of Eq. (12) against what the model realizes.*
 
 ## 8. GNNACC: a quantised graph-layer accelerator
 
@@ -313,66 +387,66 @@ uploaded files.
 
 <img src="gnnacc/docs/figures/soc_overlay.svg" width="100%" alt="GNNACC overlay on the Ultra96-V2">
 
-*Figure 32. The overlay that `gnnacc/ultra96_overlay/create_overlay.tcl` builds on the Ultra96-V2: processing
+*Figure 40. The overlay that `gnnacc/ultra96_overlay/create_overlay.tcl` builds on the Ultra96-V2: processing
 system and software (blue), the IP in the programmable logic (orange), DDR and AXI4 data traffic (purple),
 interconnect (grey).*
 
 <img src="gnnacc/docs/figures/ip_datapath.svg" width="100%" alt="Inside the GNNACC IP">
 
-*Figure 33. Inside `gnnacc_0`: control, the two cache loaders, the on-chip stores (dashed: block RAM), the
+*Figure 41. Inside `gnnacc_0`: control, the two cache loaders, the on-chip stores (dashed: block RAM), the
 projection and aggregation engines that run once per tile of 16 output columns, and the status writer.*
 
 <img src="gnnacc/docs/figures/tiling_schedule.svg" width="100%" alt="Tiling and work per call">
 
-*Figure 34. (a) One call in tiles of 16 output columns. (b) Loop iterations of one call of the notebook's workload
+*Figure 42. (a) One call in tiles of 16 output columns. (b) Loop iterations of one call of the notebook's workload
 from the iteration model; a lower bound, not a measurement.*
 
 <img src="gnnacc/docs/figures/register_map.svg" width="100%" alt="GNNACC register map">
 
-*Figure 35. The AXI4-Lite register map: control words, the fifteen scalar arguments and the ten 64-bit pointers
+*Figure 43. The AXI4-Lite register map: control words, the fifteen scalar arguments and the ten 64-bit pointers
 with their element types and `m_axi` bundles, as the emulated IP lays them out (`gnnacc/pynq/gnnacc_emulated.py`);
 the bundles are read from the kernel's INTERFACE pragmas.*
 
 <img src="gnnacc/docs/figures/call_flow.svg" width="100%" alt="What one call does">
 
-*Figure 36. What one call does, in order. Red: exits with an error code; every exit writes the status words.*
+*Figure 44. What one call does, in order. Red: exits with an error code; every exit writes the status words.*
 
 <img src="gnnacc/docs/figures/host_stack.svg" width="100%" alt="GNNACC host software">
 
-*Figure 37. The host software from the notebook to the IP: the GAT helper, the overlay loader, the driver, and
+*Figure 45. The host software from the notebook to the IP: the GAT helper, the overlay loader, the driver, and
 either the PYNQ overlay on the board or the emulated IP around the bit-exact model.*
 
 <img src="gnnacc/docs/figures/build_flow.svg" width="100%" alt="Overlay build with the timing gate">
 
-*Figure 38. The Ultra96-V2 overlay build: HLS IP, block design and implementation, the timing gate that stops
+*Figure 46. The Ultra96-V2 overlay build: HLS IP, block design and implementation, the timing gate that stops
 before the bitstream when WNS or WHS is negative, and the handoff to the board.*
 
 <img src="gnnacc/docs/figures/pl18_recorded_run.svg" width="100%" alt="The recorded PL-18 run">
 
-*Figure 39. The epochs printed by the uploaded PL-18 notebook (`gnnacc/notebooks/runs/pl18_v3_recorded_log.csv`).
+*Figure 47. The epochs printed by the uploaded PL-18 notebook (`gnnacc/notebooks/runs/pl18_v3_recorded_log.csv`).
 [gnnacc/docs/NOTEBOOK.md](gnnacc/docs/NOTEBOOK.md) reads the run.*
 
 More GNNACC figures (click to open full size):
 
 <table>
 <tr>
-<td width="33%" valign="top"><a href="gnnacc/docs/figures/memory_layout.svg"><img src="gnnacc/docs/figures/memory_layout.svg" width="100%" alt="Buffer layouts"></a><br><sub><b>Figure 40.</b> CSR arrays, dense buffers with strides, and the status words.</sub></td>
-<td width="33%" valign="top"><a href="gnnacc/docs/figures/quantization.svg"><img src="gnnacc/docs/figures/quantization.svg" width="100%" alt="Quantisation"></a><br><sub><b>Figure 41.</b> The operand quantiser per Q, widths along one output value, and one GAT head mapped onto a call.</sub></td>
-<td width="33%" valign="top"><a href="gnnacc/docs/figures/status_words.svg"><img src="gnnacc/docs/figures/status_words.svg" width="100%" alt="Status words"></a><br><sub><b>Figure 42.</b> The eight status words, the flag bits, Q and revision fields, and the status codes.</sub></td>
+<td width="33%" valign="top"><a href="gnnacc/docs/figures/memory_layout.svg"><img src="gnnacc/docs/figures/memory_layout.svg" width="100%" alt="Buffer layouts"></a><br><sub><b>Figure 48.</b> CSR arrays, dense buffers with strides, and the status words.</sub></td>
+<td width="33%" valign="top"><a href="gnnacc/docs/figures/quantization.svg"><img src="gnnacc/docs/figures/quantization.svg" width="100%" alt="Quantisation"></a><br><sub><b>Figure 49.</b> The operand quantiser per Q, widths along one output value, and one GAT head mapped onto a call.</sub></td>
+<td width="33%" valign="top"><a href="gnnacc/docs/figures/status_words.svg"><img src="gnnacc/docs/figures/status_words.svg" width="100%" alt="Status words"></a><br><sub><b>Figure 50.</b> The eight status words, the flag bits, Q and revision fields, and the status codes.</sub></td>
 </tr>
 <tr>
-<td valign="top"><a href="gnnacc/docs/figures/ps_pl_sequence.svg"><img src="gnnacc/docs/figures/ps_pl_sequence.svg" width="100%" alt="PS and PL sequence"></a><br><sub><b>Figure 43.</b> One evaluation batch of the notebook between the PS and the PL.</sub></td>
-<td valign="top"><a href="gnnacc/docs/figures/notebook_dataflow.svg"><img src="gnnacc/docs/figures/notebook_dataflow.svg" width="100%" alt="Notebook data flow"></a><br><sub><b>Figure 44.</b> The notebook's feature cache and one batch through the GAT model.</sub></td>
-<td valign="top"><a href="gnnacc/docs/figures/bram_estimates.svg"><img src="gnnacc/docs/figures/bram_estimates.svg" width="100%" alt="On-chip memory per build"></a><br><sub><b>Figure 45.</b> BRAM18 per build from the array sizes (an estimate; csynth reports the real figure).</sub></td>
+<td valign="top"><a href="gnnacc/docs/figures/ps_pl_sequence.svg"><img src="gnnacc/docs/figures/ps_pl_sequence.svg" width="100%" alt="PS and PL sequence"></a><br><sub><b>Figure 51.</b> One evaluation batch of the notebook between the PS and the PL.</sub></td>
+<td valign="top"><a href="gnnacc/docs/figures/notebook_dataflow.svg"><img src="gnnacc/docs/figures/notebook_dataflow.svg" width="100%" alt="Notebook data flow"></a><br><sub><b>Figure 52.</b> The notebook's feature cache and one batch through the GAT model.</sub></td>
+<td valign="top"><a href="gnnacc/docs/figures/bram_estimates.svg"><img src="gnnacc/docs/figures/bram_estimates.svg" width="100%" alt="On-chip memory per build"></a><br><sub><b>Figure 53.</b> BRAM18 per build from the array sizes (an estimate; csynth reports the real figure).</sub></td>
 </tr>
 <tr>
-<td valign="top"><a href="gnnacc/docs/figures/iteration_model.svg"><img src="gnnacc/docs/figures/iteration_model.svg" width="100%" alt="Iteration model"></a><br><sub><b>Figure 46.</b> Loop iterations per GAT head and a lower bound per batch, uploaded against revised kernel.</sub></td>
-<td valign="top"><a href="gnnacc/docs/figures/accumulator_bounds.svg"><img src="gnnacc/docs/figures/accumulator_bounds.svg" width="100%" alt="Accumulator bounds"></a><br><sub><b>Figure 47.</b> Worst-case accumulator ranges: the projection never wraps; sat32 is reachable from five edges at Q = 8.</sub></td>
-<td valign="top"><a href="gnnacc/docs/figures/gat_error.svg"><img src="gnnacc/docs/figures/gat_error.svg" width="100%" alt="GAT rounding error"></a><br><sub><b>Figure 48.</b> GAT aggregation error per node, computed with the IP's arithmetic, within its bound.</sub></td>
+<td valign="top"><a href="gnnacc/docs/figures/iteration_model.svg"><img src="gnnacc/docs/figures/iteration_model.svg" width="100%" alt="Iteration model"></a><br><sub><b>Figure 54.</b> Loop iterations per GAT head and a lower bound per batch, uploaded against revised kernel.</sub></td>
+<td valign="top"><a href="gnnacc/docs/figures/accumulator_bounds.svg"><img src="gnnacc/docs/figures/accumulator_bounds.svg" width="100%" alt="Accumulator bounds"></a><br><sub><b>Figure 55.</b> Worst-case accumulator ranges: the projection never wraps; sat32 is reachable from five edges at Q = 8.</sub></td>
+<td valign="top"><a href="gnnacc/docs/figures/gat_error.svg"><img src="gnnacc/docs/figures/gat_error.svg" width="100%" alt="GAT rounding error"></a><br><sub><b>Figure 56.</b> GAT aggregation error per node, computed with the IP's arithmetic, within its bound.</sub></td>
 </tr>
 <tr>
-<td valign="top"><a href="gnnacc/docs/figures/verification.svg"><img src="gnnacc/docs/figures/verification.svg" width="100%" alt="GNNACC verification"></a><br><sub><b>Figure 49.</b> Each GNNACC layer and what it is compared against.</sub></td>
-<td valign="top"><a href="gnnacc/docs/figures/mutation_results.svg"><img src="gnnacc/docs/figures/mutation_results.svg" width="100%" alt="GNNACC mutation results"></a><br><sub><b>Figure 50.</b> All 35 kernel mutants and the testbench that caught each counted one.</sub></td>
+<td valign="top"><a href="gnnacc/docs/figures/verification.svg"><img src="gnnacc/docs/figures/verification.svg" width="100%" alt="GNNACC verification"></a><br><sub><b>Figure 57.</b> Each GNNACC layer and what it is compared against.</sub></td>
+<td valign="top"><a href="gnnacc/docs/figures/mutation_results.svg"><img src="gnnacc/docs/figures/mutation_results.svg" width="100%" alt="GNNACC mutation results"></a><br><sub><b>Figure 58.</b> All 35 kernel mutants and the testbench that caught each counted one.</sub></td>
 <td valign="middle" align="center"><a href="docs/FIGURES.md"><b>Every figure, with the source of its numbers →</b></a><br><sub>docs/FIGURES.md</sub></td>
 </tr>
 </table>
@@ -393,7 +467,7 @@ More GNNACC figures (click to open full size):
 | Exit test and request rule `L(a, b★, γ, π, τ)`; tie order (score, source, coordinate) | `accord/policy.py`, `accord/contract.py` |
 | The two HLS IPs (producer, checker) and their kernels; C simulation, mutation tests | `hls/`, `contract/gen_contract.py`, `scripts/make_golden.py`, `tests/test_hls_csim.py` |
 | Stream formats and the layout of the payload buffer; word lengths; software model of the PL | `hls/include/accord_stream.h`, `accord/stream.py`, `accord/widths.py`, `accord/pl.py` |
-| Payload buffer with its guarded read port, deadline (`T_max`), block design, queue depths, build | `hw/pl/accord_overlay.tcl`, `hw/rtl/accord_deadline_timer.v`, `hw/pl/build_overlay.sh` |
+| Payload buffer with its guarded read port, deadline (`T_max`), block design, queue depths, build | `hw/pl/accord_overlay.tcl`, `hw/rtl/accord_pl_shell.v` with its blocks, `hw/pl/build_overlay.sh` |
 | PS side: DMA and control; register maps; board scripts | `accord/driver.py`, `accord/regmap.py`, `hw/ps/`, `hw/measure/` |
 | Seeded campaigns and model studies | `hls/tb/campaign.cpp`, `scripts/run_campaign.py`, `scripts/run_studies.py`, `ledger/model_*.json` |
 | Statistics: exact McNemar, TOST, zero-event Clopper–Pearson, burst-stratified bootstrap | `accord/stats/` |
@@ -408,7 +482,7 @@ repository chose one.
 
 <img src="docs/figures/repo_map.svg" width="100%" alt="Repository map">
 
-*Figure 51. The directories of the repository and what each holds; `gnnacc/` is a separate accelerator with its own
+*Figure 59. The directories of the repository and what each holds; `gnnacc/` is a separate accelerator with its own
 flow.*
 
 ## Quick start
@@ -418,7 +492,10 @@ pip install -e ".[dev]"            # NumPy, SciPy, pytest
 pytest                              # integer reference, statistics, export, C simulation (needs g++)
 python scripts/regenerate_numbers.py   # recompute the paper's derived numbers from its inputs
 make -C hls csim                    # C simulation of the kernels and the two IPs against the Python reference
-make csim-widths rtl                # word lengths (range-checked; ap_int if found) and the timer RTL (Icarus Verilog)
+make csim-widths rtl                # word lengths (range-checked; ap_int if found) and the RTL of the shell (Icarus Verilog)
+pip install -e ".[hw]"              # cocotb, Yosys with SymbiYosys (YoWASP builds), Z3
+make cosim formal synth-estimate    # the shell: co-simulation with timed IP models, proofs and cone check, cell estimate
+make demo                           # the PS driver and the bring-up comparison on the virtual board
 pip install -e ".[plots]" && make figures docs-figures
 ```
 
@@ -449,7 +526,9 @@ redraws its figures.
 
 The repository keeps them apart. `ledger/paper_reported.json` holds values transcribed from the paper;
 simulated values are produced under `outputs/` by the code here; `ledger/measured.json` is for board and tool
-measurements produced with this repository and is empty until one is recorded. The calibration report written
+measurements produced with this repository and is empty until one is recorded. The records of the RTL shell are
+simulated values too: `ledger/rtl_cosim.json` (cycle counts that follow the assumed timing of the IP models),
+`ledger/rtl_formal.json` (proofs and cones) and `ledger/rtl_synth.json` (a Yosys estimate). The calibration report written
 by `accord.export.cli` is computed on the held-out calibration split and says so; it is not a test result. Every
 figure caption above says which kind of number it shows.
 

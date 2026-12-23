@@ -1,0 +1,141 @@
+# Co-simulation of the relation path
+
+`hw/sim` runs the RTL of the shell (`hw/rtl/accord_pl_shell.v`: the four stream queues, the payload buffer, the
+deadline timer and the probe) under Icarus Verilog, with cycle-level models of the producer IP, the checker IP and
+the PS around it. It is the place in this repository where the design has a clock. This document says what is
+simulated and what is assumed, lists the recorded runs, and states what they showed.
+
+```bash
+pip install -e ".[hw]"              # cocotb, Yosys with SymbiYosys (YoWASP), Z3; Icarus Verilog comes from the system
+make cosim                           # all scenarios, compared with ledger/rtl_cosim.json (about a minute)
+python3 hw/sim/run.py --only smoke   # one scenario
+python3 hw/sim/run.py --waves        # keep waveforms for GTKWave (build/cosim/<build>/*.fst)
+```
+
+## What is RTL and what is a model
+
+![the co-simulation bench](figures/cosim_bench.svg)
+
+| Part | In the bench | Source |
+|---|---|---|
+| Shell: queues, payload buffer, deadline timer, probe | **RTL**, the files the block design instantiates, built with the parameters of the contract | `hw/rtl/` |
+| Producer IP, checker IP | **timed models**: every decision from the integer reference, every word a handshake or a memory access at the pins of the shell | `hw/sim/bench.py`, `accord/pl.py` |
+| PS: two DMA send channels, one receive channel, AXI4-Lite master | **model** at the pins, driven by a scenario or by `accord/driver.py` itself | `hw/sim/bench.py` |
+
+The two IP models take their decisions from `accord.pl`: `ProducerIP`, and `CheckerIP.steps`, a generator that
+yields what the checker IP asks of its surroundings (a look at the timer and the two streams, a payload row, the
+last look before replay) and continues with the answer. Driven without a clock this generator is the PL model the
+tests compare word for word with the C++ top levels (`tests/test_stream.py`); driven cycle by cycle against the
+RTL it is the timed checker. The decisions of the co-simulation are therefore the decisions of the C++ sources,
+by way of the reference; the generated RTL of the two IPs is not simulated here, because it does not exist
+without Vitis HLS.
+
+## The timing is an assumption
+
+`bench.Timing` collects every cycle count the IP models add between words:
+
+| Quantity | Value in the recorded runs | Origin |
+|---|---|---|
+| a stream word, a payload word | 1 cycle | the bench |
+| integer trunk, per frame | 2,048 cycles (one per lattice entry) | assumed |
+| a residual plane fetched by the producer | 1 cycle | `cost_plane` of the contract |
+| a witness record checked | 4 cycles | `cost_checker` |
+| a replayed row, after its 8 words are read | 2 cycles | `cost_replay` |
+| messages, shadow state and Commit | 8 cycles | `cost_commit` |
+
+None of this is an HLS report or a measurement, and no cycle count below says how fast the hardware is. With
+these values a frame takes about 3.1k cycles; the paper reports an initiation interval of 31.0k cycles for its
+design, which includes the Stable Base Engine. What the runs do establish holds for any timing: what the shell
+does with the handshakes it is given, and what the protocol does when something is late, missing or wrong.
+
+## The recorded runs
+
+`ledger/rtl_cosim.json` holds what each scenario observed; `hw/sim/run.py --check` reruns them and compares
+every number (the run is deterministic). Frames are seeded synthetic frames on the test contract (the anchor
+sizes); they exercise the protocol and say nothing about accuracy.
+
+| Scenario | What happens | Result |
+|---|---|---|
+| `smoke` | 24 frames in three bursts of 8 | 23 commit, 1 exits; output packets, all counters of both IPs, the rows read through port B (234) and the 512 words of the payload memory equal the untimed reference |
+| `backpressure` | 12 frames; the PS takes no output word for 40,000 cycles, then every second one | the output queue fills (65 words), the producer stops at its frame window (4 frames), the evidence queue reaches 771 of 2,049 words; all 12 frames commit and equal the reference |
+| `deadline` | 4 frames, one per transfer; the trunk of frame 1 takes 90,000 cycles too long | frame 1 retires its base logits 79,793 cycles after it entered, with DeadlineOK false; its 13 late packets are dropped by frame ID; frames 2 and 3 commit |
+| `silent_producer` | the producer takes nothing | 3 frames retire their base logits at 79,793 to 79,817 cycles; the base stream never waits |
+| `payload_fault` | one bit flips in the memory: in a granted row of frame 1, in a row nobody was granted of frame 2 | frame 1: ReplayOK false, base logits; frame 2 commits unchanged, its flipped row is never read |
+| `forged_witness` | the first record of a frame names another neighbour, with a digest that fits | the checker refuses it (`closure`); the frame commits without that destination, as the reference does |
+| `guard` | a frame delayed until its last look at the timer is the latest that passes | with the guard band it retires 79 cycles before `T_max`; in a build without it, 141 cycles after `T_max`, and commits all the same |
+| `driver` | `accord/driver.py`, unmodified, serves two bursts of 6 on the simulated board | 11 commit, 1 exits; results and every counter equal the virtual board; the probe is read through the driver |
+| `overload` | 8 frames at once and 2 more at cycle 130,000, with models that need 31.0k cycles per frame | frames 0 and 1 commit; the other eight retire their base logits at their deadlines |
+| `overload_skip` | the same, with a producer that skips frames that have already retired (a what-if of the model) | frames 0, 1, 8 and 9 commit |
+
+In every run the bench also checks what must hold whatever happens: port B never reads a word port A writes in
+the same cycle; no queue holds more than it can; the producer is never more than four frames ahead of
+retirement; the timer never runs out of counters; and the probe's registers equal an independent count at the
+pins of the shell (words in less words out per queue, payload words written and read, the age of every frame at
+retirement with its histogram).
+
+## What the runs showed
+
+![frames through the shell](figures/cosim_frames.svg)
+
+**The producer sets the pace, the queues stay nearly empty.** The checker takes evidence and witness words as
+they arrive, so the evidence queue holds two words and the witness queue eight at most in normal operation. The
+queues fill when retirement stops, not when the producer is fast.
+
+![backpressure](figures/cosim_backpressure.svg)
+
+**Backpressure ends at the frame window.** When the PS stops taking output packets, the output queue fills, the
+checker waits with its output packet, the count of retired frames stops, and the producer stops four frames
+later. The evidence queue then holds three packets; it is sized for four. Nothing is lost, and the frames come
+out as the reference computes them.
+
+![deadline](figures/cosim_deadline.svg)
+
+**A late producer costs one frame its relation path, and nothing else.** The frame retires its base logits as
+soon as the timer expires; what the producer sends for it afterwards is dropped by frame ID while the next
+frame is served, and that frame commits. With the producer silent, every frame retires at its deadline and the
+base stream never waits: the base path does not depend on the producer, which the cone check of
+[VERIFICATION.md](VERIFICATION.md) shows for every possible behaviour, not only for this run.
+
+![the guard band](figures/cosim_guard.svg)
+
+**The deadline needs a guard band.** The checker IP looks at the timer while it waits for the producer and once
+more before replay. Replay, Commit and the output packet come after that look. In a build of the shell in which
+the timer expires at `T_max` exactly, a frame whose last look falls on cycle 80,000 passes it, replays 11 rows,
+commits and retires 141 cycles after `T_max`. The shell therefore lets the timer expire `T_GUARD` cycles early
+(`accord.shell.guard`: 220 cycles for the anchor, the bound of the functional cost model for a frame that
+replays all 16 rows with the output stream stalled as long as the envelope allows). The same frame then retires
+79 cycles before `T_max`. The value has to be confirmed against the latency Vitis HLS reports from the last
+read of `deadline_expired` to the end of the output packet; `T_GUARD` is a parameter of the block design.
+
+![overload](figures/cosim_overload.svg)
+
+**Under overload the design degrades to the base classifier, frame by frame, and recovers slowly.** A frame's
+deadline counts from the cycle its base packet enters the Base FIFO. If frames arrive faster than the PL serves
+them, those that have waited too long retire their base logits, which takes a few cycles each, so the queue of
+base packets drains. The producer does not know which frames have retired: it goes on computing for them, in
+order, and frames that arrive meanwhile are late before it reaches them. In the recorded run the second burst is
+lost for this reason. The producer already has the count of retired frames at a pin, for its frame window; a
+producer that takes a packet and computes nothing when more frames have retired than it has taken would skip
+four frames here and serve the second burst. That rule is evaluated in the model only (`skip_retired` in
+`hw/sim/bench.py`); it is not in the HLS source. Two consequences for the PS follow from the first observation:
+bursts should not be larger than the PL retires within `T_max`, or the base channel should be paced at the frame
+interval of the PL.
+
+## The probe
+
+The probe (`hw/rtl/accord_probe.v`) lets the PS read, on the board, the quantities these runs record: frames
+retired and in the system, how often the timer expired, the time the last and the slowest frame spent in the
+system with a histogram over all frames, the words written to and read from the payload buffer, and the
+occupancy of each queue, now and at its highest. `AccordDriver.probe()` returns them as a dict; the register map
+is in [HARDWARE.md](HARDWARE.md). The paper reports the same kind of numbers for its design (queue depth and
+maximum occupancy in its Fig. 1, latency against `T_max` in its Table 4), so a board run of this overlay can be
+put next to them directly.
+
+## Limits
+
+* The generated RTL of the two IPs is not part of the simulation; their interface timing is assumed.
+* The DMA and the AXI interconnect of the block design are not simulated; the PS model drives the pins of the
+  shell.
+* One clock, no resets during a run, no clock-domain crossing: the shell has none.
+* Synthetic frames on the test contract. A trained contract changes what is requested and granted, not what the
+  shell does with it.

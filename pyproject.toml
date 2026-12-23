@@ -19,6 +19,7 @@ dependencies = ["numpy>=1.24", "scipy>=1.10"]
 plots = ["matplotlib>=3.7", "pandas>=2.0"]
 train = ["torch>=2.1", "brevitas>=0.10", "onnx>=1.15", "qonnx", "torchvision"]
 dev = ["pytest>=7"]
+hw = ["cocotb>=2.0", "yowasp-yosys", "z3-solver"]      # RTL co-simulation and proofs; Icarus Verilog comes from the system
 
 [tool.setuptools.packages.find]
 include = ["accord*"]

@@ -104,9 +104,16 @@ Every number in the calibration report is a held-out statistic and is labelled `
   depths. It is treated as an equivalent mutant and is not among the listed mutants (comment in
   `tests/test_hls_csim.py`).
 * The post-HLS RTL proofs (checker, replay, shadow isolation, Commit; SVA with PDR and BMC) and the queue and
-  service proofs of Theorem 2 are not reproduced: the only RTL here is the deadline timer. `docs/VERIFICATION.md`
+  service proofs of Theorem 2 are not reproduced: the RTL here is the shell between the two IPs, which is
+  proved and co-simulated, and not the generated RTL of the IPs. `docs/VERIFICATION.md`
   lists the model-level checks that mirror their statements.
 * `hls/scripts/run_hls.tcl`, `hw/pl/accord_overlay.tcl` and the interface pragmas have run under recording
   stand-ins only, not in Vitis HLS or Vivado; no synthesis, timing or area figure comes from this repository.
-* The PL model (`accord/pl.py`) has no clock. What happens when the producer runs ahead of the checker, falls
-  behind it or stops is exercised by ordering the calls and by the deadline input, not by simulated time.
+* The PL model (`accord/pl.py`) has no clock. The co-simulation (`hw/sim`) gives it one against the RTL of the
+  shell, but the time the two IPs take there is assumed (`bench.Timing`: one cycle per word, the contract's cost
+  fields, 2,048 cycles for the trunk). Its cycle counts are not measurements; its statements about the protocol
+  and the shell do not depend on them.
+* The guard band of the deadline (220 cycles at the anchor) is the bound of the functional cost model, not an
+  HLS latency. It has to be confirmed after synthesis.
+* A producer that skips frames which have already retired is evaluated in the model of the co-simulation only;
+  the HLS source does not have it.

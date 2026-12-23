@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="742" viewBox="0 0 960 742" role="img" aria-labelledby="t d">
+<title id="t">The co-simulation bench: what is RTL, what is a model, and what each run is compared with</title>
+<desc id="d">In the middle the RTL of the shell, simulated by Icarus Verilog. Left the PS: DMA channels and an AXI4-Lite master at the pins, driven by the scenario or by the PS driver itself. Right the two IPs as timed models: every decision comes from the integer reference, every word is a handshake or a memory access at the pins, and the time between words is an assumption. Below, what a run is compared with, and the three boards one PS driver runs on.</desc>
+<defs><marker id="ah1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="at1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker></defs>
+<rect width="960" height="742" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="268.0" height="372.0" rx="10" fill="#F3F8FD" stroke="#1F5A96" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">PS (model)</text>
+<rect x="288.0" y="10.0" width="384.0" height="372.0" rx="10" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.8"/>
+<text x="300.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#9A9A9A" xml:space="preserve" style="white-space:pre" font-weight="bold">RTL, simulated</text>
+<text x="660.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Icarus Verilog</text>
+<rect x="682.0" y="10.0" width="268.0" height="372.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="694.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">The two IPs (timed models)</text>
+<rect x="24.0" y="52.0" width="240.0" height="92.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="144.0" y="76.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">DMA channels</text>
+<text x="144.0" y="94.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">base packets in, frame</text>
+<text x="144.0" y="111.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">packets to the producer, output</text>
+<text x="144.0" y="128.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">packets back; TLAST ends one</text>
+<rect x="24.0" y="158.0" width="240.0" height="70.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
+<text x="144.0" y="180.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">AXI4-Lite master</text>
+<text x="144.0" y="197.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">reads the probe; the control</text>
+<text x="144.0" y="214.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">registers of the IPs are models</text>
+<rect x="24.0" y="242.0" width="240.0" height="126.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="144.0" y="275.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">who drives them</text>
+<text x="144.0" y="292.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">a scenario of test_shell.py or</text>
+<text x="144.0" y="309.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord/driver.py itself,</text>
+<text x="144.0" y="326.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">unmodified, through SimBoard</text>
+<text x="144.0" y="344.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">(a thread beside the run)</text>
+<rect x="300.0" y="52.0" width="360.0" height="176.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="480.0" y="93.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord_pl_shell</text>
+<text x="480.0" y="110.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/rtl, the files the block design instantiates</text>
+<text x="480.0" y="127.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre"></text>
+<text x="480.0" y="144.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">base_fifo · out_fifo · evidence_fifo · witness_fifo</text>
+<text x="480.0" y="161.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">payload_buffer · deadline_timer · probe</text>
+<text x="480.0" y="179.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre"></text>
+<text x="480.0" y="196.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">built with the parameters of the contract</text>
+<rect x="300.0" y="242.0" width="360.0" height="126.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="480.0" y="275.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">what the bench reads inside the RTL</text>
+<text x="480.0" y="292.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the payload memory, word for word, after a run</text>
+<text x="480.0" y="309.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">occupancies and ages for the recorded traces</text>
+<text x="480.0" y="326.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">nothing else: every check below uses pins,</text>
+<text x="480.0" y="344.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">packets, counters or the probe&#x27;s registers</text>
+<rect x="696.0" y="52.0" width="240.0" height="92.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="816.0" y="76.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">decisions</text>
+<text x="816.0" y="94.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord.pl: ProducerIP and the</text>
+<text x="816.0" y="111.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">steps of CheckerIP, the code</text>
+<text x="816.0" y="128.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">compared with the C++ tops</text>
+<rect x="696.0" y="158.0" width="240.0" height="70.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="816.0" y="180.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pins</text>
+<text x="816.0" y="197.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">a handshake for every word;</text>
+<text x="816.0" y="214.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">ports A and B; the expired pin</text>
+<rect x="696.0" y="242.0" width="240.0" height="126.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="816.0" y="275.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">time: an assumption</text>
+<text x="816.0" y="292.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">one cycle per stream or memory</text>
+<text x="816.0" y="309.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">word; the contract&#x27;s cost fields</text>
+<text x="816.0" y="326.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">between (bench.Timing). Not an</text>
+<text x="816.0" y="344.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">HLS report, not a measurement</text>
+<path d="M264.0,98.0 L300.0,98.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)" marker-start="url(#at1F5A96)"/>
+<path d="M264.0,193.0 L300.0,193.0" fill="none" stroke="#1F5A96" stroke-width="1.4" marker-end="url(#ah1F5A96)" marker-start="url(#at1F5A96)"/>
+<path d="M660.0,193.0 L696.0,193.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)" marker-start="url(#at8F4A00)"/>
+<path d="M816.0,144.0 L816.0,158.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<rect x="10.0" y="396.0" width="940.0" height="176.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
+<text x="22.0" y="418.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">What a run is compared with</text>
+<rect x="24.0" y="438.0" width="215.0" height="120.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="131.5" y="468.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">the untimed reference</text>
+<text x="131.5" y="485.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">output packets, counters,</text>
+<text x="131.5" y="502.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">rows read and the memory:</text>
+<text x="131.5" y="519.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">equal wherever time</text>
+<text x="131.5" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">plays no part</text>
+<rect x="253.0" y="438.0" width="215.0" height="120.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="360.5" y="468.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">the count at the pins</text>
+<text x="360.5" y="485.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">words in less words out per</text>
+<text x="360.5" y="502.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">queue, payload words,</text>
+<text x="360.5" y="519.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">frame ages: equal to what</text>
+<text x="360.5" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the probe reports</text>
+<rect x="482.0" y="438.0" width="215.0" height="120.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="589.5" y="468.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">the protocol</text>
+<text x="589.5" y="485.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the frame window, no read</text>
+<text x="589.5" y="502.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">of a word being written,</text>
+<text x="589.5" y="519.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">queue capacity, one output</text>
+<text x="589.5" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">packet per frame</text>
+<rect x="711.0" y="438.0" width="215.0" height="120.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="818.5" y="468.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">the record</text>
+<text x="818.5" y="485.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">11 scenario runs in</text>
+<text x="818.5" y="502.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">ledger/rtl_cosim.json;</text>
+<text x="818.5" y="519.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">a rerun gives every</text>
+<text x="818.5" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">number again</text>
+<rect x="10.0" y="586.0" width="940.0" height="146.0" rx="10" fill="#F3F8FD" stroke="#1F5A96" stroke-width="1.8"/>
+<text x="22.0" y="608.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">One PS driver (accord/driver.py), three boards</text>
+<rect x="24.0" y="628.0" width="292.0" height="90.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="170.0" y="660.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">virtual board</text>
+<text x="170.0" y="677.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord.virtual: the software PL</text>
+<text x="170.0" y="694.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">behind the PYNQ calls; no clock</text>
+<rect x="330.0" y="628.0" width="292.0" height="90.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="476.0" y="660.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">simulated board</text>
+<text x="476.0" y="677.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/sim SimBoard: the RTL shell with</text>
+<text x="476.0" y="694.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the timed models; cycles, probe</text>
+<rect x="636.0" y="628.0" width="292.0" height="90.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="782.0" y="660.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">the overlay</text>
+<text x="782.0" y="677.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord.driver.from_overlay on the</text>
+<text x="782.0" y="694.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Ultra96-V2; not run in this repository</text>
+</svg>

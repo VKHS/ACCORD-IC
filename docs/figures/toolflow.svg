@@ -79,12 +79,12 @@
 <text x="169.0" y="502.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">224/224 (optimized)</text>
 <rect x="334.0" y="438.0" width="300.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="344.0" y="467.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord/theory.py</text>
-<text x="344.0" y="484.7" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tests/test_theory.py</text>
-<text x="344.0" y="501.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tests/test_checker.py</text>
+<text x="344.0" y="484.7" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tests/test_checker.py</text>
+<text x="344.0" y="501.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/formal/run.py</text>
 <rect x="654.0" y="438.0" width="282.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="664.0" y="467.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">lemmas, propositions and</text>
-<text x="664.0" y="484.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">theorems as randomized and</text>
-<text x="664.0" y="501.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">exhaustive model checks</text>
+<text x="664.0" y="467.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">theorems checked on the model;</text>
+<text x="664.0" y="484.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the RTL between the two IPs</text>
+<text x="664.0" y="501.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">proved, its layers read out</text>
 <circle cx="24.0" cy="438.0" r="11.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
 <text x="24.0" y="442.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">5</text>
 <path d="M314.0,480.0 L334.0,480.0" fill="none" stroke="#6B6B6B" stroke-width="1.4" marker-end="url(#ah6B6B6B)"/>
@@ -97,11 +97,11 @@
 <rect x="334.0" y="536.0" width="300.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="344.0" y="565.5" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/pl/accord_overlay.tcl</text>
 <text x="344.0" y="582.7" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/pl/build_overlay.sh</text>
-<text x="344.0" y="599.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/rtl/accord_deadline_timer.v</text>
+<text x="344.0" y="599.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/rtl/accord_pl_shell.v</text>
 <rect x="654.0" y="536.0" width="282.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="664.0" y="565.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">block design read back from</text>
-<text x="664.0" y="582.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the script; deadline timer</text>
-<text x="664.0" y="599.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">simulated with Icarus Verilog</text>
+<text x="664.0" y="565.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">block design read back from the</text>
+<text x="664.0" y="582.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">script; its RTL co-simulated</text>
+<text x="664.0" y="599.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">and estimated with open tools</text>
 <circle cx="24.0" cy="536.0" r="11.0" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.8"/>
 <text x="24.0" y="540.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre" font-weight="bold">6</text>
 <path d="M314.0,578.0 L334.0,578.0" fill="none" stroke="#6B6B6B" stroke-width="1.4" marker-end="url(#ah6B6B6B)"/>
@@ -116,9 +116,9 @@
 <text x="344.0" y="680.7" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/measure/run_campaign.py</text>
 <text x="344.0" y="697.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord/measure/, accord/stats/</text>
 <rect x="654.0" y="634.0" width="282.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="664.0" y="663.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">driver, bring-up comparison</text>
-<text x="664.0" y="680.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">and reduction run on a</text>
-<text x="664.0" y="697.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">software model of the PL</text>
+<text x="664.0" y="663.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">driver and bring-up on a virtual</text>
+<text x="664.0" y="680.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">board, the driver on the RTL in</text>
+<text x="664.0" y="697.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">simulation; the reduction</text>
 <circle cx="24.0" cy="634.0" r="11.0" fill="#FFFFFF" stroke="#1F5A96" stroke-width="1.8"/>
 <text x="24.0" y="638.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">7</text>
 <path d="M314.0,676.0 L334.0,676.0" fill="none" stroke="#6B6B6B" stroke-width="1.4" marker-end="url(#ah6B6B6B)"/>

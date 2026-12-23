@@ -1,0 +1,19 @@
+# accord_tdp_ram: port B reads what port A wrote last, and changes nothing. Proved for the payload buffer at the
+# anchor parameters (512 words) and for any content of the memory at the start.
+[tasks]
+prove
+
+[options]
+mode prove
+depth 4
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal accord_tdp_ram.v
+chparam -set AW 9 accord_tdp_ram
+prep -top accord_tdp_ram
+
+[files]
+../rtl/accord_tdp_ram.v

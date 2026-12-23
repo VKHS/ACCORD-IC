@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="718" viewBox="0 0 960 718" role="img" aria-labelledby="t d">
-<title id="t">Block design of the relation-path overlay: two HLS IPs, their queues and the payload buffer</title>
-<desc id="d">The cells of hw/pl/accord_overlay.tcl by trust layer. Base path: one DMA, the Base FIFO to the checker IP and the output FIFO back to the PS. Speculative layer: a second DMA that feeds the producer IP, which writes the evidence queue, the witness queue and the payload buffer. Trusted layer: the checker IP, which reads the Base FIFO and the two queues, reads granted rows through the read port of the payload buffer and is the only writer of the output stream, and the deadline timer. No cell of the speculative layer is on the base path; the one signal into it from the trusted layer is the count of retired frames.</desc>
+<title id="t">Block design of the relation-path overlay: two HLS IPs and the RTL shell between them</title>
+<desc id="d">The design of hw/pl/accord_overlay.tcl by trust layer. Base path: one DMA, the Base FIFO to the checker IP and the output FIFO back to the PS. Speculative layer: a second DMA that feeds the producer IP, which writes the evidence queue, the witness queue and the payload buffer. Trusted layer: the checker IP, which reads the Base FIFO and the two queues, reads granted rows through the read port of the payload buffer and is the only writer of the output stream, and the deadline timer. The queues, the payload buffer, the timer and a probe the PS can read are instances inside one cell, the RTL shell. Nothing of the speculative layer is on the base path; the one signal into it from the trusted layer is the count of retired frames.</desc>
 <defs><marker id="ah0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="at0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="ah1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="at1F5A96" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1F5A96"/></marker><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker></defs>
 <rect width="960" height="718" fill="#FFFFFF"/>
 <rect x="10.0" y="10.0" width="150.0" height="622.0" rx="10" fill="#F3F8FD" stroke="#1F5A96" stroke-width="1.8"/>
@@ -15,20 +15,28 @@
 <text x="85.0" y="405.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">dma_producer</text>
 <text x="85.0" y="422.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">MM2S: frame</text>
 <text x="85.0" y="439.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">packets</text>
+<rect x="22.0" y="232.0" width="126.0" height="118.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="85.0" y="269.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">probe</text>
+<text x="85.0" y="287.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">queues, ages,</text>
+<text x="85.0" y="304.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">payload ports;</text>
+<text x="85.0" y="321.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">read by the PS</text>
+<rect x="26.0" y="236.0" width="118.0" height="110.0" rx="4" fill="none" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="3 3"/>
 <rect x="22.0" y="496.0" width="126.0" height="122.0" rx="6" fill="#DCEAF7" stroke="#1F5A96" stroke-width="1.4"/>
 <text x="85.0" y="528.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">AXI4-Lite</text>
 <text x="85.0" y="545.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">start once;</text>
 <text x="85.0" y="561.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">scheduler, slack,</text>
-<text x="85.0" y="578.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">burst, counters</text>
-<text x="85.0" y="595.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">(not drawn)</text>
+<text x="85.0" y="578.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">burst, counters,</text>
+<text x="85.0" y="595.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">probe (no lines)</text>
 <rect x="170.0" y="10.0" width="432.0" height="216.0" rx="10" fill="#F7F7F7" stroke="#4D4D4D" stroke-width="1.8"/>
 <text x="182.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre" font-weight="bold">Base path</text>
 <rect x="184.0" y="52.0" width="406.0" height="50.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="387.0" y="73.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">out_fifo</text>
-<text x="387.0" y="90.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">4 packets · 64 words</text>
+<text x="387.0" y="90.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">4 packets · 64 + 1 words</text>
+<rect x="188.0" y="56.0" width="398.0" height="42.0" rx="4" fill="none" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="3 3"/>
 <rect x="184.0" y="150.0" width="406.0" height="56.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="387.0" y="174.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">base_fifo  (the Base FIFO)</text>
-<text x="387.0" y="191.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">4 packets · 64 words</text>
+<text x="387.0" y="191.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">4 packets · 64 + 1 words</text>
+<rect x="188.0" y="154.0" width="398.0" height="48.0" rx="4" fill="none" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="3 3"/>
 <rect x="170.0" y="240.0" width="432.0" height="392.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
 <text x="182.0" y="262.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">Speculative layer</text>
 <rect x="184.0" y="282.0" width="190.0" height="336.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
@@ -49,13 +57,16 @@
 <text x="496.0" y="325.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">memory · 512 words</text>
 <text x="496.0" y="342.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">4 frame slots of 16 rows</text>
 <text x="496.0" y="359.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">port A: write</text>
-<text x="496.0" y="377.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">port B: guarded read</text>
+<text x="496.0" y="377.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">port B: read only</text>
+<rect x="406.0" y="286.0" width="180.0" height="104.0" rx="4" fill="none" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="3 3"/>
 <rect x="402.0" y="408.0" width="188.0" height="58.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
 <text x="496.0" y="433.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">evidence_fifo</text>
-<text x="496.0" y="450.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">4 packets · 2048 words</text>
+<text x="496.0" y="450.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">4 packets · 2048 + 1</text>
+<rect x="406.0" y="412.0" width="180.0" height="50.0" rx="4" fill="none" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="3 3"/>
 <rect x="402.0" y="480.0" width="188.0" height="58.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
 <text x="496.0" y="505.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">witness_fifo</text>
-<text x="496.0" y="522.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">32 records · 256 words</text>
+<text x="496.0" y="522.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">32 records · 256 + 1</text>
+<rect x="406.0" y="484.0" width="180.0" height="50.0" rx="4" fill="none" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="3 3"/>
 <rect x="612.0" y="10.0" width="338.0" height="622.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
 <text x="624.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">Trusted layer</text>
 <rect x="626.0" y="52.0" width="310.0" height="476.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
@@ -72,8 +83,9 @@
 <text x="781.0" y="371.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre"></text>
 <text x="781.0" y="389.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">only writer of the output stream</text>
 <rect x="626.0" y="556.0" width="310.0" height="64.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
-<text x="781.0" y="584.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">deadline_timer  (RTL)</text>
+<text x="781.0" y="584.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">deadline_timer</text>
 <text x="781.0" y="601.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">one age counter per frame in the system</text>
+<rect x="630.0" y="560.0" width="302.0" height="56.0" rx="4" fill="none" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="3 3"/>
 <path d="M148.0,178.0 L184.0,178.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
 <path d="M590.0,178.0 L626.0,178.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
 <path d="M626.0,77.0 L590.0,77.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
@@ -92,7 +104,7 @@
 <rect x="450.7" y="571.6" width="98.5" height="16.2" fill="#FFF8F0" fill-opacity="0.94" stroke="none"/>
 <text x="500.0" y="584.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre">retired frames</text>
 <rect x="10.0" y="646.0" width="940.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
-<text x="20.0" y="664.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Cells and connections as hw/pl/accord_overlay.tcl creates them; tests/test_overlay_flow.py reads them back from the script.</text>
-<text x="20.0" y="681.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Queue depths in packets are the paper&#x27;s (Fig. 1): Base FIFO 4, witness 32, output 4; evidence queue and payload buffer hold 4 frames.</text>
-<text x="20.0" y="698.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Depths in words are for the anchor packet sizes; contract/gen_contract.py --overlay-params gives them for a contract.</text>
+<text x="20.0" y="664.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Dashed inner outline: an instance inside the one cell shell (hw/rtl/accord_pl_shell.v), the RTL that hw/sim simulates and hw/formal checks.</text>
+<text x="20.0" y="681.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Queue depths in packets are the paper&#x27;s (Fig. 1): Base FIFO 4, witness 32, output 4; evidence queue and payload buffer hold 4 frames.</text>
+<text x="20.0" y="698.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Depths in words are for the anchor packet sizes; contract/gen_contract.py --overlay-params gives them for a contract.</text>
 </svg>

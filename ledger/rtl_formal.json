@@ -1,0 +1,337 @@
+{
+ "tools": {
+  "yosys": "Yosys 0.72",
+  "solver": "z3",
+  "flow": "SymbiYosys, k-induction (smtbmc)"
+ },
+ "proofs": [
+  {
+   "block": "axis_fifo",
+   "task": "base",
+   "kind": "prove",
+   "status": "pass",
+   "parameters": {
+    "AW": 6,
+    "DW": 32
+   },
+   "seconds": 3.8,
+   "instances": [
+    "base_fifo",
+    "out_fifo"
+   ],
+   "method": "k-induction",
+   "assertions": 14,
+   "induction_depth": 2,
+   "what": "capacity; one arbitrary word comes out unchanged, once and in order; master side stable"
+  },
+  {
+   "block": "axis_fifo",
+   "task": "witness",
+   "kind": "prove",
+   "status": "pass",
+   "parameters": {
+    "AW": 8,
+    "DW": 32
+   },
+   "seconds": 4.4,
+   "instances": [
+    "witness_fifo"
+   ],
+   "method": "k-induction",
+   "assertions": 14,
+   "induction_depth": 2,
+   "what": "capacity; one arbitrary word comes out unchanged, once and in order; master side stable"
+  },
+  {
+   "block": "axis_fifo",
+   "task": "evidence",
+   "kind": "prove",
+   "status": "pass",
+   "parameters": {
+    "AW": 11,
+    "DW": 32
+   },
+   "seconds": 5.5,
+   "instances": [
+    "evidence_fifo"
+   ],
+   "method": "k-induction",
+   "assertions": 14,
+   "induction_depth": 2,
+   "what": "capacity; one arbitrary word comes out unchanged, once and in order; master side stable"
+  },
+  {
+   "block": "axis_fifo",
+   "task": "cover",
+   "kind": "cover",
+   "status": "pass",
+   "parameters": {
+    "AW": 2,
+    "DW": 4
+   },
+   "seconds": 1.5,
+   "covers_reached": 2,
+   "covers": 2,
+   "what": "capacity; one arbitrary word comes out unchanged, once and in order; master side stable"
+  },
+  {
+   "block": "tdp_ram",
+   "task": "prove",
+   "kind": "prove",
+   "status": "pass",
+   "parameters": {
+    "AW": 9
+   },
+   "seconds": 8.3,
+   "instances": [
+    "payload_buffer"
+   ],
+   "method": "k-induction",
+   "assertions": 3,
+   "induction_depth": 2,
+   "what": "the read port returns what the write port wrote last and changes nothing"
+  },
+  {
+   "block": "deadline_timer",
+   "task": "prove",
+   "kind": "prove",
+   "status": "pass",
+   "parameters": {
+    "T_MAX": 79780,
+    "BASE_WORDS": 11,
+    "OUT_WORDS": 12,
+    "DEPTH": 8,
+    "AGE_BITS": 18
+   },
+   "seconds": 2.9,
+   "instances": [
+    "deadline_timer"
+   ],
+   "method": "k-induction",
+   "assertions": 16,
+   "induction_depth": 2,
+   "what": "one arbitrary frame keeps its counter; elapsed and expired are its age; overflow stays"
+  },
+  {
+   "block": "deadline_timer",
+   "task": "cover",
+   "kind": "cover",
+   "status": "pass",
+   "parameters": {
+    "T_MAX": 6,
+    "BASE_WORDS": 2,
+    "OUT_WORDS": 3,
+    "DEPTH": 4,
+    "AGE_BITS": 4
+   },
+   "seconds": 3.1,
+   "covers_reached": 4,
+   "covers": 4,
+   "what": "one arbitrary frame keeps its counter; elapsed and expired are its age; overflow stays"
+  },
+  {
+   "block": "probe",
+   "task": "prove",
+   "kind": "prove",
+   "status": "pass",
+   "parameters": {
+    "OW": 13,
+    "HIST_SHIFT": 12
+   },
+   "seconds": 2.6,
+   "instances": [
+    "probe"
+   ],
+   "method": "k-induction",
+   "assertions": 11,
+   "induction_depth": 2,
+   "what": "AXI4-Lite responses; maxima follow their inputs; one arbitrary histogram bin counts its retirements"
+  },
+  {
+   "block": "probe",
+   "task": "cover",
+   "kind": "cover",
+   "status": "pass",
+   "parameters": {
+    "OW": 4,
+    "HIST_SHIFT": 1
+   },
+   "seconds": 1.8,
+   "covers_reached": 3,
+   "covers": 3,
+   "what": "AXI4-Lite responses; maxima follow their inputs; one arbitrary histogram bin counts its retirements"
+  }
+ ],
+ "cones": {
+  "base path": {
+   "outputs": [
+    "s_base_tready",
+    "m_base_tdata",
+    "m_base_tlast",
+    "m_base_tvalid"
+   ],
+   "inputs": [
+    "m_base_tready",
+    "s_base_tdata",
+    "s_base_tlast",
+    "s_base_tvalid"
+   ],
+   "clock_reset": [
+    "clk",
+    "rst_n"
+   ],
+   "not_allowed": [],
+   "status": "pass"
+  },
+  "output path": {
+   "outputs": [
+    "s_out_tready",
+    "m_out_tdata",
+    "m_out_tlast",
+    "m_out_tvalid"
+   ],
+   "inputs": [
+    "m_out_tready",
+    "s_out_tdata",
+    "s_out_tlast",
+    "s_out_tvalid"
+   ],
+   "clock_reset": [
+    "clk",
+    "rst_n"
+   ],
+   "not_allowed": [],
+   "status": "pass"
+  },
+  "deadline timer": {
+   "outputs": [
+    "expired",
+    "retired"
+   ],
+   "inputs": [
+    "m_base_tready",
+    "m_out_tready",
+    "s_base_tvalid",
+    "s_out_tvalid"
+   ],
+   "clock_reset": [
+    "clk",
+    "rst_n"
+   ],
+   "not_allowed": [],
+   "status": "pass"
+  },
+  "evidence queue": {
+   "outputs": [
+    "s_evidence_tready",
+    "m_evidence_tdata",
+    "m_evidence_tlast",
+    "m_evidence_tvalid"
+   ],
+   "inputs": [
+    "m_evidence_tready",
+    "s_evidence_tdata",
+    "s_evidence_tlast",
+    "s_evidence_tvalid"
+   ],
+   "clock_reset": [
+    "clk",
+    "rst_n"
+   ],
+   "not_allowed": [],
+   "status": "pass"
+  },
+  "witness queue": {
+   "outputs": [
+    "s_witness_tready",
+    "m_witness_tdata",
+    "m_witness_tlast",
+    "m_witness_tvalid"
+   ],
+   "inputs": [
+    "m_witness_tready",
+    "s_witness_tdata",
+    "s_witness_tlast",
+    "s_witness_tvalid"
+   ],
+   "clock_reset": [
+    "clk",
+    "rst_n"
+   ],
+   "not_allowed": [],
+   "status": "pass"
+  },
+  "payload write port": {
+   "outputs": [
+    "pa_dout"
+   ],
+   "inputs": [
+    "pa_addr",
+    "pa_din",
+    "pa_en",
+    "pa_we"
+   ],
+   "clock_reset": [
+    "clk"
+   ],
+   "not_allowed": [],
+   "status": "pass"
+  },
+  "payload read port": {
+   "outputs": [
+    "pb_dout"
+   ],
+   "inputs": [
+    "pa_addr",
+    "pa_din",
+    "pa_en",
+    "pa_we",
+    "pb_addr",
+    "pb_en"
+   ],
+   "clock_reset": [
+    "clk"
+   ],
+   "not_allowed": [],
+   "status": "pass"
+  },
+  "probe": {
+   "outputs": [
+    "s_axi_awready",
+    "s_axi_wready",
+    "s_axi_bresp",
+    "s_axi_bvalid",
+    "s_axi_arready",
+    "s_axi_rdata",
+    "s_axi_rresp",
+    "s_axi_rvalid"
+   ],
+   "inputs": [
+    "m_base_tready",
+    "m_evidence_tready",
+    "m_out_tready",
+    "m_witness_tready",
+    "pa_en",
+    "pa_we",
+    "pb_en",
+    "s_axi_araddr",
+    "s_axi_arvalid",
+    "s_axi_awaddr",
+    "s_axi_awvalid",
+    "s_axi_bready",
+    "s_axi_rready",
+    "s_axi_wvalid",
+    "s_base_tvalid",
+    "s_evidence_tvalid",
+    "s_out_tvalid",
+    "s_witness_tvalid"
+   ],
+   "clock_reset": [
+    "clk",
+    "rst_n"
+   ],
+   "not_allowed": [],
+   "status": "pass"
+  }
+ }
+}

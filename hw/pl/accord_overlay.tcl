@@ -7,16 +7,23 @@
 #   [sbe_ip_repo]  FINN stitched IP of the Stable Base Engine, added to the IP catalog for a full overlay; this
 #                  script wires the relation-path overlay, in which the PS streams the base logits and the lattice
 #
-# What the design contains, by trust layer (paper Fig. 1):
-#   base         dma_base (base packets in, output packets out), base_fifo (the Base FIFO), out_fifo. Nothing
-#                of the producer is on this path: its copy of the base logits comes on its own DMA channel
-#   speculative  dma_producer, accord_producer, evidence_fifo, witness_fifo and payload_buffer, the memory
-#                with the payload rows ("q8; guarded read port")
-#   trusted      accord_checker (checker, GCT, replay, messages, shadow state, Commit) and deadline_timer
+# The design has eight cells: the PS with its reset, two DMAs, the two HLS IPs, a constant, and `shell`, the
+# RTL of hw/rtl/accord_pl_shell.v, which holds everything else. By trust layer (paper Fig. 1):
+#   base         dma_base (base packets in, output packets out); in the shell base_fifo (the Base FIFO) and
+#                out_fifo. Nothing of the producer is on this path: its copy of the base logits comes on its
+#                own DMA channel
+#   speculative  dma_producer, accord_producer; in the shell evidence_fifo, witness_fifo and payload_buffer,
+#                the memory with the payload rows ("q8; guarded read port")
+#   trusted      accord_checker (checker, GCT, replay, messages, shadow state, Commit); in the shell
+#                deadline_timer
+#   observer     in the shell: probe, which the PS reads over AXI4-Lite and which drives nothing else
 # A grant has no net in this design: it is created and consumed inside accord_checker. The producer IP holds
 # the write port of the payload buffer and the checker IP its read port, which it uses for granted rows only;
 # payload reaches the trusted layer on no other way. The one signal from the trusted layer into the
 # speculative one is the timer's count of retired frames, which the producer needs for its frame window.
+#
+# The shell is the same RTL that hw/sim simulates with cycle-level models of the two IPs and that hw/formal
+# checks: its queues and its timer are proved, and the separation of its layers is read from its netlist.
 #
 # Queue depths are the paper's (Fig. 1), in packets, converted to words with the packet sizes of the contract.
 # The design parameters come from the same manifest as the two IPs: contract/gen_contract.py --overlay-params
@@ -34,13 +41,14 @@ set part     xczu3eg-sbva484-1-e
 # cycles (Table 4) and the number of frames the deadline timer can follow: the anchor of the paper
 array set P {words_base 11 words_frame 523 words_evidence 257 words_witness 8 words_out 12 words_payload 512
              depth_base 4 depth_evidence 4 depth_witness 32 depth_out 4
-             t_max 80000 timer_depth 16 clock_mhz 200}
+             t_max 80000 t_guard 220 timer_depth 8 hist_shift 12 clock_mhz 200}
 if {[info exists ::env(ACCORD_OVERLAY_PARAMS)] && $::env(ACCORD_OVERLAY_PARAMS) ne ""} {
     if {![file exists $::env(ACCORD_OVERLAY_PARAMS)]} { puts "ERROR: $::env(ACCORD_OVERLAY_PARAMS) not found"; exit 1 }
     source $::env(ACCORD_OVERLAY_PARAMS)
 }
 set clock_mhz $P(clock_mhz)
 proc fifo_words {n} { set d 16; while {$d < $n} { set d [expr {$d * 2}] }; return $d }
+proc log2 {n} { set b 0; while {(1 << $b) < $n} { incr b }; return $b }
 foreach q {base evidence witness out} { set fifo($q) [fifo_words [expr {$P(depth_$q) * $P(words_$q)}]] }
 # every frame in the system needs a counter of the deadline timer: the frames the Base FIFO can hold, one
 # entering and one being served
@@ -56,7 +64,9 @@ update_ip_catalog
 foreach ip {accord:hls:accord_producer:1.0 accord:hls:accord_checker:1.0} {
     if {[llength [get_ipdefs $ip]] == 0} { puts "ERROR: $ip not found in $ip_repo (run hls/scripts/run_hls.tcl ... export)"; exit 1 }
 }
-add_files -norecurse [file join $here .. rtl accord_deadline_timer.v]
+foreach f {accord_axis_fifo.v accord_tdp_ram.v accord_deadline_timer.v accord_probe.v accord_pl_shell.v} {
+    add_files -norecurse [file join $here .. rtl $f]
+}
 update_compile_order -fileset sources_1
 
 create_bd_design accord
@@ -68,12 +78,9 @@ create_bd_cell -type ip -vlnv xilinx.com:ip:proc_sys_reset rst
 connect_bd_net [get_bd_pins ps/pl_clk0] [get_bd_pins rst/slowest_sync_clk]
 connect_bd_net [get_bd_pins ps/pl_resetn0] [get_bd_pins rst/ext_reset_in]
 
-# ---------------------------------------------------------------- the two HLS IPs and the timer
+# ---------------------------------------------------------------- the two HLS IPs
 create_bd_cell -type ip -vlnv accord:hls:accord_producer:1.0 accord_producer
 create_bd_cell -type ip -vlnv accord:hls:accord_checker:1.0 accord_checker
-create_bd_cell -type module -reference accord_deadline_timer deadline_timer
-set_property -dict [list CONFIG.T_MAX $P(t_max) CONFIG.BASE_WORDS $P(words_base) CONFIG.OUT_WORDS $P(words_out) \
-    CONFIG.DEPTH $P(timer_depth)] [get_bd_cells deadline_timer]
 create_bd_cell -type ip -vlnv xilinx.com:ip:xlconstant fault_none
 set_property -dict [list CONFIG.CONST_WIDTH 1 CONFIG.CONST_VAL 0] [get_bd_cells fault_none]
 
@@ -85,63 +92,63 @@ create_bd_cell -type ip -vlnv xilinx.com:ip:axi_dma dma_producer
 set_property -dict [list CONFIG.c_include_sg 0 CONFIG.c_sg_length_width 26 CONFIG.c_include_mm2s 1 CONFIG.c_include_s2mm 0 \
     CONFIG.c_m_axis_mm2s_tdata_width 32] [get_bd_cells dma_producer]
 
-# ---------------------------------------------------------------- queues (depths of Fig. 1)
-foreach q {base evidence witness out} {
-    create_bd_cell -type ip -vlnv xilinx.com:ip:axis_data_fifo ${q}_fifo
-    set_property -dict [list CONFIG.FIFO_DEPTH $fifo($q) CONFIG.TDATA_NUM_BYTES 4 CONFIG.HAS_TLAST 1] [get_bd_cells ${q}_fifo]
-}
-
-# ---------------------------------------------------------------- payload buffer (speculative layer)
-# One block memory with two ports. Port A is written by the producer IP (the trunk's payload rows with their
-# replay tags); port B is the guarded read port: the checker IP enables it only while it replays a granted
-# entry. Both IPs address it through an HLS bram interface (32-bit byte addresses). The PS has no port to it.
-create_bd_cell -type ip -vlnv xilinx.com:ip:blk_mem_gen payload_buffer
-set_property -dict [list CONFIG.Memory_Type {True_Dual_Port_RAM} CONFIG.use_bram_block {Stand_Alone} \
-    CONFIG.Enable_32bit_Address {true} CONFIG.Use_Byte_Write_Enable {true} CONFIG.Byte_Size {8} \
-    CONFIG.Write_Width_A {32} CONFIG.Read_Width_A {32} CONFIG.Write_Width_B {32} CONFIG.Read_Width_B {32} \
-    CONFIG.Write_Depth_A [fifo_words $P(words_payload)] CONFIG.Register_PortA_Output_of_Memory_Primitives {false} \
-    CONFIG.Register_PortB_Output_of_Memory_Primitives {false} CONFIG.Use_RSTA_Pin {true} CONFIG.Use_RSTB_Pin {true}] \
-    [get_bd_cells payload_buffer]
-connect_bd_intf_net [get_bd_intf_pins accord_producer/payload_PORTA] [get_bd_intf_pins payload_buffer/BRAM_PORTA]
-connect_bd_intf_net [get_bd_intf_pins accord_checker/payload_PORTA] [get_bd_intf_pins payload_buffer/BRAM_PORTB]
+# ---------------------------------------------------------------- the shell: queues, payload buffer, timer, probe
+# Queue depths of Fig. 1 as address widths (a queue of the shell holds 2**AW + 1 words). The timer expires
+# T_GUARD cycles before T_MAX: the time replay, Commit and the output packet may take after the checker's last
+# look at it (accord/shell.py, guard()).
+create_bd_cell -type module -reference accord_pl_shell shell
+set_property -dict [list CONFIG.AW_BASE [log2 $fifo(base)] CONFIG.AW_EVIDENCE [log2 $fifo(evidence)] \
+    CONFIG.AW_WITNESS [log2 $fifo(witness)] CONFIG.AW_OUT [log2 $fifo(out)] \
+    CONFIG.AW_PAYLOAD [log2 [fifo_words $P(words_payload)]] CONFIG.T_MAX $P(t_max) CONFIG.T_GUARD $P(t_guard) \
+    CONFIG.BASE_WORDS $P(words_base) CONFIG.OUT_WORDS $P(words_out) CONFIG.TIMER_DEPTH $P(timer_depth) \
+    CONFIG.HIST_SHIFT $P(hist_shift)] [get_bd_cells shell]
 
 # ---------------------------------------------------------------- streams
-# base logits: PS -> Base FIFO -> checker. No cell of the speculative layer is on this path.
-connect_bd_intf_net [get_bd_intf_pins dma_base/M_AXIS_MM2S] [get_bd_intf_pins base_fifo/S_AXIS]
-connect_bd_intf_net [get_bd_intf_pins base_fifo/M_AXIS] [get_bd_intf_pins accord_checker/s_base]
+# base logits: PS -> Base FIFO -> checker. Nothing of the speculative layer is on this path.
+connect_bd_intf_net [get_bd_intf_pins dma_base/M_AXIS_MM2S] [get_bd_intf_pins shell/s_base]
+connect_bd_intf_net [get_bd_intf_pins shell/m_base] [get_bd_intf_pins accord_checker/s_base]
 # the producer's packets (a copy of the base logits, then the lattice): PS -> producer, on its own channel
 connect_bd_intf_net [get_bd_intf_pins dma_producer/M_AXIS_MM2S] [get_bd_intf_pins accord_producer/s_frame]
-# evidence (score words) and witness records: producer -> checker
-connect_bd_intf_net [get_bd_intf_pins accord_producer/m_evidence] [get_bd_intf_pins evidence_fifo/S_AXIS]
-connect_bd_intf_net [get_bd_intf_pins evidence_fifo/M_AXIS] [get_bd_intf_pins accord_checker/s_evidence]
-connect_bd_intf_net [get_bd_intf_pins accord_producer/m_witness] [get_bd_intf_pins witness_fifo/S_AXIS]
-connect_bd_intf_net [get_bd_intf_pins witness_fifo/M_AXIS] [get_bd_intf_pins accord_checker/s_witness]
-# visible logits: checker -> PS
-connect_bd_intf_net [get_bd_intf_pins accord_checker/m_out] [get_bd_intf_pins out_fifo/S_AXIS]
-connect_bd_intf_net [get_bd_intf_pins out_fifo/M_AXIS] [get_bd_intf_pins dma_base/S_AXIS_S2MM]
+# evidence (score words) and witness records: producer -> queue -> checker
+connect_bd_intf_net [get_bd_intf_pins accord_producer/m_evidence] [get_bd_intf_pins shell/s_evidence]
+connect_bd_intf_net [get_bd_intf_pins shell/m_evidence] [get_bd_intf_pins accord_checker/s_evidence]
+connect_bd_intf_net [get_bd_intf_pins accord_producer/m_witness] [get_bd_intf_pins shell/s_witness]
+connect_bd_intf_net [get_bd_intf_pins shell/m_witness] [get_bd_intf_pins accord_checker/s_witness]
+# visible logits: checker -> output queue -> PS
+connect_bd_intf_net [get_bd_intf_pins accord_checker/m_out] [get_bd_intf_pins shell/s_out]
+connect_bd_intf_net [get_bd_intf_pins shell/m_out] [get_bd_intf_pins dma_base/S_AXIS_S2MM]
 
-# ---------------------------------------------------------------- deadline timer and fault input (trusted layer)
-# the timer watches the base packets entering the Base FIFO and the output packets leaving the checker
-connect_bd_net [get_bd_pins dma_base/m_axis_mm2s_tvalid] [get_bd_pins deadline_timer/in_tvalid]
-connect_bd_net [get_bd_pins base_fifo/s_axis_tready] [get_bd_pins deadline_timer/in_tready]
-connect_bd_net [get_bd_pins accord_checker/m_out_TVALID] [get_bd_pins deadline_timer/out_tvalid]
-connect_bd_net [get_bd_pins out_fifo/s_axis_tready] [get_bd_pins deadline_timer/out_tready]
-connect_bd_net [get_bd_pins deadline_timer/expired] [get_bd_pins accord_checker/deadline_expired]
+# ---------------------------------------------------------------- payload buffer (speculative layer)
+# Both IPs address the memory through an HLS bram interface (32-bit byte addresses). Port A of the shell is
+# the write port, held by the producer IP. Port B is the guarded read port, held by the checker IP: the shell
+# has no write enable and no data input on that side, so the two pins of the checker's interface that could
+# write stay unconnected. The PS has no port to the memory.
+connect_bd_net [get_bd_pins accord_producer/payload_Addr_A] [get_bd_pins shell/pa_addr]
+connect_bd_net [get_bd_pins accord_producer/payload_EN_A] [get_bd_pins shell/pa_en]
+connect_bd_net [get_bd_pins accord_producer/payload_WEN_A] [get_bd_pins shell/pa_we]
+connect_bd_net [get_bd_pins accord_producer/payload_Din_A] [get_bd_pins shell/pa_din]
+connect_bd_net [get_bd_pins shell/pa_dout] [get_bd_pins accord_producer/payload_Dout_A]
+connect_bd_net [get_bd_pins accord_checker/payload_Addr_A] [get_bd_pins shell/pb_addr]
+connect_bd_net [get_bd_pins accord_checker/payload_EN_A] [get_bd_pins shell/pb_en]
+connect_bd_net [get_bd_pins shell/pb_dout] [get_bd_pins accord_checker/payload_Dout_A]
+
+# ---------------------------------------------------------------- deadline, fault input, retired frames
+connect_bd_net [get_bd_pins shell/expired] [get_bd_pins accord_checker/deadline_expired]
 connect_bd_net [get_bd_pins fault_none/dout] [get_bd_pins accord_checker/fault_in]
 # frames that have left the gate: the producer's frame window keeps it from writing a slot that is still in use
-connect_bd_net [get_bd_pins deadline_timer/retired] [get_bd_pins accord_producer/retired]
+connect_bd_net [get_bd_pins shell/retired] [get_bd_pins accord_producer/retired]
 
 # ---------------------------------------------------------------- clock, reset, AXI4-Lite and DMA memory
-foreach c {accord_producer/ap_clk accord_checker/ap_clk deadline_timer/clk dma_base/s_axi_lite_aclk dma_base/m_axi_mm2s_aclk
-           dma_base/m_axi_s2mm_aclk dma_producer/s_axi_lite_aclk dma_producer/m_axi_mm2s_aclk base_fifo/s_axis_aclk
-           witness_fifo/s_axis_aclk evidence_fifo/s_axis_aclk out_fifo/s_axis_aclk ps/maxihpm0_fpd_aclk ps/saxihpc0_fpd_aclk} {
+foreach c {accord_producer/ap_clk accord_checker/ap_clk shell/clk dma_base/s_axi_lite_aclk dma_base/m_axi_mm2s_aclk
+           dma_base/m_axi_s2mm_aclk dma_producer/s_axi_lite_aclk dma_producer/m_axi_mm2s_aclk
+           ps/maxihpm0_fpd_aclk ps/saxihpc0_fpd_aclk} {
     connect_bd_net [get_bd_pins ps/pl_clk0] [get_bd_pins $c]
 }
-foreach r {accord_producer/ap_rst_n accord_checker/ap_rst_n deadline_timer/rst_n dma_base/axi_resetn dma_producer/axi_resetn
-           base_fifo/s_axis_aresetn witness_fifo/s_axis_aresetn evidence_fifo/s_axis_aresetn out_fifo/s_axis_aresetn} {
+foreach r {accord_producer/ap_rst_n accord_checker/ap_rst_n shell/rst_n dma_base/axi_resetn dma_producer/axi_resetn} {
     connect_bd_net [get_bd_pins rst/peripheral_aresetn] [get_bd_pins $r]
 }
-foreach s {dma_base/S_AXI_LITE dma_producer/S_AXI_LITE accord_producer/s_axi_control accord_checker/s_axi_control} {
+# the PS reaches the control registers of the DMAs and the IPs, and the probe of the shell
+foreach s {dma_base/S_AXI_LITE dma_producer/S_AXI_LITE accord_producer/s_axi_control accord_checker/s_axi_control shell/s_axi} {
     apply_bd_automation -rule xilinx.com:bd_rule:axi4 -config [list Master /ps/M_AXI_HPM0_FPD Clk_master Auto Clk_slave Auto \
         Clk_xbar Auto intc_ip {New AXI SmartConnect} master_apm 0] [get_bd_intf_pins $s]
 }
@@ -161,8 +168,9 @@ launch_runs impl_1 -to_step write_bitstream -jobs 4
 wait_on_run impl_1
 open_run impl_1
 report_timing_summary -file [file join $out_dir timing_summary.rpt]
-# ownership by trust layer, as the paper's Table 4 reports it
-report_utilization -hierarchical -hierarchical_depth 2 -file [file join $out_dir utilization_by_layer.rpt]
+# ownership by trust layer, as the paper's Table 4 reports it (the queues, the memory and the timer are one
+# level below the shell)
+report_utilization -hierarchical -hierarchical_depth 3 -file [file join $out_dir utilization_by_layer.rpt]
 set wns [get_property SLACK [get_timing_paths -max_paths 1 -nworst 1 -setup]]
 set fh [open [file join $out_dir timing.json] w]
 puts $fh "{\"clock_mhz\": $clock_mhz, \"wns_ns\": $wns, \"timing_met\": [expr {$wns >= 0 ? "true" : "false"}]}"

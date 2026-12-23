@@ -1,0 +1,151 @@
+"""Formal checks of the relation-path shell: SymbiYosys proofs of its blocks and the cone check of its layers.
+
+hw/formal/run.py runs the checks; these tests run it, compare with the recorded result (ledger/rtl_formal.json),
+and show that the checks have teeth: a block with a defect fails its proof, and a shell in which one layer
+reaches into another fails the cone check. The tools are Yosys, SymbiYosys and Z3 (``pip install yowasp-yosys
+z3-solver``); the tests are skipped without them. The complete set of defects runs with ACCORD_FULL_MUTATION=1.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _load(name: str, path: Path):
+    """A script of hw/ as a module, under a name of its own (hw/sim and hw/formal both have a run.py)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+formal = _load("accord_formal_run", ROOT / "hw" / "formal" / "run.py")
+
+from test_overlay_flow import TIMER_MUTANTS  # noqa: E402
+
+from accord import shell  # noqa: E402
+from accord.demo import hls_test_contract  # noqa: E402
+
+pytestmark = pytest.mark.skipif(bool(formal.missing()), reason="needs yosys, sby and z3 (pip install yowasp-yosys z3-solver)")
+FULL = os.environ.get("ACCORD_FULL_MUTATION") == "1"
+
+
+def run(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, str(root / "hw" / "formal" / "run.py"), *args], capture_output=True, text=True, timeout=1200)
+
+
+def test_every_proof_and_every_cone_check_passes_and_equals_the_ledger(tmp_path):
+    r = run(ROOT, "--check", "--build", str(ROOT / "build" / "formal"), "--json", str(tmp_path / "summary.json"))
+    assert r.returncode == 0, r.stdout + r.stderr
+    got = json.loads((tmp_path / "summary.json").read_text())
+    proofs = {(p["block"], p["task"]): p for p in got["proofs"]}
+    assert set(proofs) == {(b, t) for b, tasks, _ in formal.PROOFS for t in tasks}
+    for (block, task), p in proofs.items():
+        assert p["status"] == "pass", (block, task)
+        if p["kind"] == "prove":                            # a proof for all time, not a bounded check
+            assert p["method"] == "k-induction" and p["assertions"] >= 3
+        else:                                               # every cover is reached: the assertions are not vacuous
+            assert p["covers_reached"] == p["covers"] >= 1
+    # every instance of the shell is proved, and every block with a cover has it reached
+    instances = [i for p in proofs.values() if p["kind"] == "prove" for i in p["instances"]]
+    src = (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
+    in_shell = re.findall(r"^\s+accord_\w+ #\((?:[^;]*?)\)\s*(\w+) \($", src, re.M)
+    assert sorted(instances) == sorted(in_shell) and len(instances) == 7
+    cones = got["cones"]
+    assert set(cones) == set(formal.CONES) and all(c["status"] == "pass" for c in cones.values())
+    producer_side = set(formal.EVID_IN + formal.WIT_IN + formal.PA_IN) - {"m_evidence_tready", "m_witness_tready"}
+    for group in ("base path", "output path", "deadline timer"):
+        seen = set(cones[group]["inputs"])
+        assert not seen & producer_side                      # nothing the producer drives reaches the base path or the timer
+        assert not seen & set(formal.PB_IN + formal.AXI_IN + ["m_evidence_tready", "m_witness_tready"])
+    assert not set(cones["payload write port"]["inputs"]) & set(formal.PB_IN)   # the read port cannot change the memory
+    # the probe sees handshakes and enables, never a data word
+    assert not any(x.endswith(("tdata", "_din", "_addr")) and not x.startswith("s_axi") for x in cones["probe"]["inputs"])
+    # every input of the shell is in at least one cone, except the write data of the probe's bus, which it ignores
+    everywhere = set().union(*(c["inputs"] for c in cones.values()))
+    assert set(formal.all_inputs()) - everywhere == {"s_axi_wdata", "s_axi_wstrb"}
+
+
+def test_the_proofs_are_for_the_parameters_the_shell_has_at_the_anchor():
+    """The .sby files name literal parameters; they are those of the design (accord.shell.parameters)."""
+    P = shell.parameters(hls_test_contract())
+    age_bits = P["T_MAX"].bit_length() + 1                                       # AGE_BITS of the shell: $clog2(T_MAX + 1) + 1
+    assert "localparam integer AGE_BITS = $clog2(T_MAX + 1) + 1;" in (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
+    want = {("axis_fifo", "base"): {"AW": P["AW_BASE"], "DW": 32}, ("axis_fifo", "witness"): {"AW": P["AW_WITNESS"], "DW": 32},
+            ("axis_fifo", "evidence"): {"AW": P["AW_EVIDENCE"], "DW": 32}, ("tdp_ram", "prove"): {"AW": P["AW_PAYLOAD"]},
+            ("deadline_timer", "prove"): {"T_MAX": P["T_MAX"] - P["T_GUARD"], "BASE_WORDS": P["BASE_WORDS"], "OUT_WORDS": P["OUT_WORDS"],
+                                          "DEPTH": P["TIMER_DEPTH"], "AGE_BITS": age_bits},
+            ("probe", "prove"): {"OW": 13, "HIST_SHIFT": P["HIST_SHIFT"]}}
+    assert P["AW_OUT"] == P["AW_BASE"]                                           # one proof covers both small queues
+    assert "localparam integer OW = 13;" in (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
+    for (block, task), params in want.items():
+        assert formal.parameters_of(block, task) == params, (block, task)
+
+
+def mutated(tmp_path: Path, file: str, old: str, new: str) -> Path:
+    root = tmp_path / "tree"
+    shutil.copytree(ROOT / "hw" / "formal", root / "hw" / "formal")
+    shutil.copytree(ROOT / "hw" / "rtl", root / "hw" / "rtl")
+    f = root / "hw" / "rtl" / file
+    src = f.read_text()
+    assert src.count(old) == 1, f"mutation site not found in {file}: {old!r}"
+    f.write_text(src.replace(old, new))
+    return root
+
+
+# (block, what the edit breaks, text in the RTL, replacement)
+PROOF_MUTANTS = [
+    ("axis_fifo", "a full queue takes a word", "assign s_axis_tready = ~full;", "assign s_axis_tready = 1'b1;"),
+    ("axis_fifo", "the read pointer skips a word", "if (do_read)  rptr <= rptr + 1'b1;", "if (do_read)  rptr <= rptr + 2'd2;"),
+    ("axis_fifo", "the master side drops a word nobody took", "else if (out_take) out_valid <= 1'b0;", "else out_valid <= 1'b0;"),
+    ("axis_fifo", "TLAST is lost", "mem[wptr[AW-1:0]] <= {s_axis_tlast, s_axis_tdata};", "mem[wptr[AW-1:0]] <= {1'b0, s_axis_tdata};"),
+    ("axis_fifo", "the occupancy forgets the output register", "assign occupancy     = {1'b0, level} + {{(AW+1){1'b0}}, out_valid};",
+     "assign occupancy     = {1'b0, level};"),
+    ("tdp_ram", "a byte lane writes another byte", "if (a_we[1]) mem[a_word][15:8]  <= a_din[15:8];", "if (a_we[1]) mem[a_word][15:8]  <= a_din[7:0];"),
+    ("tdp_ram", "the read port reads at the write port's address", "if (b_en) b_dout <= mem[b_word];", "if (b_en) b_dout <= mem[a_word];"),
+    ("tdp_ram", "a write without its enable", "        if (a_en) begin", "        if (1'b1) begin"),
+    ("probe", "a retirement counts twice", "hist[bin] <= hist_bin + 32'd1;", "hist[bin] <= hist_bin + 32'd2;"),
+    ("probe", "a cleared bin keeps its old count", "wire [31:0] hist_bin     = used[bin] ? hist[bin] : 32'd0;", "wire [31:0] hist_bin     = hist[bin];"),
+    ("deadline_timer", "an age counter wraps at its top", "if (live[k] && age[k] != {AGE_BITS{1'b1}}) age[k] <= age[k] + 1'b1;",
+     "if (live[k]) age[k] <= age[k] + 1'b1;"),
+    ("probe", "the read response is withdrawn before it is taken", "end else if (s_axi_rready) s_axi_rvalid <= 1'b0;", "end else s_axi_rvalid <= 1'b0;"),
+    ("probe", "the slowest frame is forgotten", "if (elapsed > max_age) max_age <= elapsed;", ""),
+    ("probe", "a queue's highest occupancy is not kept", "if (now_evidence > max_evidence) max_evidence <= now_evidence;", ""),
+] + [("deadline_timer", name, old, new) for name, old, new in TIMER_MUTANTS]
+PROOF_SAMPLE = {"a full queue takes a word", "the read port reads at the write port's address", "a retirement counts twice",
+                "starts at the second word of a packet", "a stalled output word counts as retired"}
+
+
+@pytest.mark.parametrize("block,name,old,new", [m for m in PROOF_MUTANTS if FULL or m[1] in PROOF_SAMPLE], ids=lambda v: v if " " in str(v) else None)
+def test_a_block_with_a_defect_fails_its_proof(tmp_path, block, name, old, new):
+    root = mutated(tmp_path, f"accord_{block}.v", old, new)
+    r = run(root, "--only", "proofs", "--block", block, "--timeout", "300")
+    assert r.returncode == 1 and "FAIL" in r.stdout, f"the proofs of {block} pass with: {name}\n{r.stdout}{r.stderr}"
+
+
+# (what the edit lets happen, the group whose cone must show it, text in the shell, replacement)
+CONE_MUTANTS = [
+    ("the producer can stall the base path", "base path", ".m_axis_tready(m_base_tready)", ".m_axis_tready(m_base_tready & ~s_evidence_tvalid)"),
+    ("the read port can write the payload buffer", "payload write port", ".a_we(pa_we)", ".a_we(pa_we | {4{pb_en}})"),
+    ("the probe's bus reaches the output path", "output path", ".s_axis_tvalid(s_out_tvalid)", ".s_axis_tvalid(s_out_tvalid & ~s_axi_arvalid)"),
+    ("the timer listens to the producer", "deadline timer", ".in_tvalid(s_base_tvalid)", ".in_tvalid(s_base_tvalid | s_witness_tvalid)"),
+    ("witness records can change the evidence queue", "evidence queue", ".s_axis_tdata(s_evidence_tdata)", ".s_axis_tdata(s_evidence_tdata ^ s_witness_tdata)"),
+]
+
+
+@pytest.mark.parametrize("name,group,old,new", CONE_MUTANTS, ids=[m[0] for m in CONE_MUTANTS])
+def test_a_shell_whose_layers_touch_fails_the_cone_check(tmp_path, name, group, old, new):
+    root = mutated(tmp_path, "accord_pl_shell.v", old, new)
+    r = run(root, "--only", "cones", "--json", str(tmp_path / "cones.json"))
+    assert r.returncode == 1, f"the cone check passes with: {name}\n{r.stdout}{r.stderr}"
+    cones = json.loads((tmp_path / "cones.json").read_text())["cones"]
+    assert cones[group]["status"] == "fail" and cones[group]["not_allowed"]

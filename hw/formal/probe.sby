@@ -1,0 +1,24 @@
+# accord_probe: AXI4-Lite responses, maxima, and one histogram bin per retirement. Proved for the instance of the
+# shell at the anchor parameters; the covers use narrow histogram bins.
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 16
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal accord_probe.v
+prove: chparam -set OW 13 -set HIST_SHIFT 12 accord_probe
+cover: chparam -set OW 4 -set HIST_SHIFT 1 accord_probe
+prep -top accord_probe
+memory_map
+
+[files]
+../rtl/accord_probe.v

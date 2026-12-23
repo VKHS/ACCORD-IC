@@ -1,0 +1,25 @@
+# accord_deadline_timer: one arbitrary frame keeps its own counter, `elapsed` and `expired` are its age.
+# Proved for the instance of the shell at the anchor parameters (T_MAX is T_max less the guard band); the covers
+# use a small instance, because they are traces in which a frame expires and a counter reaches its top.
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 40
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal accord_deadline_timer.v
+prove: chparam -set T_MAX 79780 -set BASE_WORDS 11 -set OUT_WORDS 12 -set DEPTH 8 -set AGE_BITS 18 accord_deadline_timer
+cover: chparam -set T_MAX 6 -set BASE_WORDS 2 -set OUT_WORDS 3 -set DEPTH 4 -set AGE_BITS 4 accord_deadline_timer
+prep -top accord_deadline_timer
+memory_map
+
+[files]
+../rtl/accord_deadline_timer.v

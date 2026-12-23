@@ -11,19 +11,26 @@ Vivado, no FINN and no board.
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 446 tests pass, none skipped | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`) |
+| Test suite | 477 tests pass, none skipped | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`) |
 | C simulation, anchor design point | 222,059 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,861 top-level checks, 0 failures | `make -C hls csim` |
 | C simulation, second design point | 143,770 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,706 top-level checks, 0 failures | `make -C hls csim` |
 | The same with every narrowed signal range-checked, and with `ap_int` storage and datapaths | the same counts, 0 mismatches, no signal outside its derived width | `make -C hls csim-range`, `make -C hls csim-apint AP_INCLUDE=…` |
 | Mutation testing of the kernels and the IP top levels | all 48 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py` |
-| Deadline timer RTL | 29 checks pass; all 12 mutated timers fail the testbench | `make -C hw/rtl test`, `pytest tests/test_overlay_flow.py` |
+| RTL of the shell: lint and the timer's testbench | no warning; 32 checks pass; all 14 mutated timers fail the testbench | `make rtl`, `pytest tests/test_overlay_flow.py` |
+| Co-simulation of the relation path on the RTL shell | 11 scenario runs pass and reproduce `ledger/rtl_cosim.json` number for number | `make cosim`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
+| Proofs of the shell | all 7 instances proved at the anchor parameters (44 assertions in 4 blocks), 9 of 9 covers reached | `make formal` |
+| Separation of the shell's layers, from its netlist | 8 of 8 output groups depend on allowed inputs only | `python3 hw/formal/run.py --only cones` |
+| Defects injected into the RTL | 39 of 39 caught: 28 fail a proof, 5 the cone check, 6 the co-simulation | `ACCORD_FULL_MUTATION=1 pytest tests/test_formal.py`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
+| Cell estimate of the shell | synthesises for UltraScale+ with Yosys; the three large memories become block RAM | `make synth-estimate` |
 | Seeded campaigns of the C++ kernels | 8.2 million honest frames (113.7 million rank decisions) and 2.63 million injected faults: no identity, visibility, admission or liveness event; no fault escaped | `python scripts/run_campaign.py --full` |
 | Campaign mutants | all 11 kernels with one safety obligation removed produce events | `ACCORD_FULL_MUTATION=1 pytest tests/test_model_campaign.py` |
 | Paper's derived numbers | 183 of 183 recomputed values agree with the printed ones within rounding | `python scripts/regenerate_numbers.py` |
 | GNNACC (`gnnacc/`, see below) | 94 tests pass; 33 of 33 counted mutants detected | `make gnnacc-test`, `python3 gnnacc/hls/mutation_test.py` |
 
 The default `pytest` run samples 22 of the 48 mutants and 5 of the 11 campaign mutants; `ACCORD_FULL_MUTATION=1`
-runs all of them. The C-simulation figures are for `SEED = 7`, `SCALE = 1.0` (the Makefile defaults).
+runs all of them. The C-simulation figures are for `SEED = 7`, `SCALE = 1.0` (the Makefile defaults). The
+default run also holds four of the co-simulation scenarios and a sample of the RTL defects; `ACCORD_FULL_COSIM=1`
+and `ACCORD_FULL_MUTATION=1` run all of them, and `make mutation` sets both.
 
 ## The integer reference model
 
@@ -155,22 +162,76 @@ commands and reads back what they ask for. It checks the structure, not the tool
 
 * `hls/scripts/run_hls.tcl`: two projects, the tops `accord_producer` and `accord_checker`, disjoint source
   lists, the part, the 5 ns clock, the export; both ways a tool may pass the script's arguments; its error exits.
-* `hw/pl/accord_overlay.tcl`: exactly two HLS IPs; the base path has no cell of the speculative layer; the
-  producer is fed by its own DMA channel only; the producer reaches the checker through the evidence and witness
-  queues only; the payload buffer is the one memory of the design, with the producer on its write port, the
-  checker on its read port and no other connection; nothing of the speculative layer drives a pin of the
-  checker, the timer or the output path, and the one signal into the speculative layer is the timer's count of
-  retired frames; the checker is the only writer of the output stream; no net carries a grant; the queue depths
-  are the paper's for the packet sizes of two contracts, and the memory holds four frame slots; the timer has a
-  counter for every frame that can be in the system; the script stops when timing is not met or an IP is
-  missing.
+* `hw/pl/accord_overlay.tcl`: exactly two HLS IPs, and one cell for everything between them, the RTL shell,
+  built from the five files that are simulated and proved; the base packets reach the checker through the shell
+  alone; the producer is fed by its own DMA channel only and reaches the checker through the evidence and
+  witness queues only; the producer drives the write port of the payload buffer, the checker the read port, and
+  the two pins of the checker's memory interface that could write stay unconnected; nothing of the speculative
+  layer drives a pin of the checker, and the one signal into the speculative layer is the count of retired
+  frames; the checker is the only writer of the output stream; no net carries a grant; every pin the script
+  names exists on the shell with that direction, and every plain pin of the shell is connected; the shell gets
+  the parameters `accord.shell.parameters` derives for the contract (queue depths of the paper for the packet
+  sizes of two contracts, four frame slots, the deadline with its guard band, a counter for every frame that can
+  be in the system), and its Verilog defaults are those of the anchor; the script stops when timing is not met
+  or an IP is missing.
 * `hw/pl/build_overlay.sh`: from a manifest to a checked bitstream in order, and its error exits.
 * The parameters written into the block-design script equal those generated from the anchor contract, so the two
   cannot drift apart.
 * `hw/rtl/accord_deadline_timer.v` in RTL simulation: age from the header word, expiry exactly one cycle after
   `T_max`, several frames in the system, stalled handshakes, bursts without gaps, a frame entering as another
-  retires, a stray output packet, overflow failing closed, and the count of retired frames at every step. An
-  unknown value counts as a failure. Twelve edits of the timer each make the testbench fail.
+  retires, a stray output packet, overflow failing closed, the count of retired frames at every step and the
+  retirement strobe. An unknown value counts as a failure. Fourteen edits of the timer each make the testbench
+  fail.
+
+## The RTL shell: co-simulation, proofs, netlist
+
+The shell (`hw/rtl/accord_pl_shell.v`) is the RTL between the PS and the two IPs: four stream queues, the
+payload buffer, the deadline timer and the probe. Three checks run on it with open tools.
+
+**Co-simulation** (`hw/sim`, Icarus Verilog and cocotb; [SIMULATION.md](SIMULATION.md)). The shell runs with
+cycle-level models of the two IPs and the PS. The models decide what the integer reference decides, and put
+every word on the pins. Eleven scenario runs are recorded in `ledger/rtl_cosim.json` and reproduce number for
+number. Where time plays no part (a burst, backpressure from the PS, a flipped payload bit, a forged witness
+record), output packets, every counter of both IPs, the rows read through the read port and the content of the
+memory equal the untimed reference. Where it does (a slow producer, a silent one, overload), frames retire their
+base logits at the deadline of the RTL timer and every frame served in time equals the reference. In every run
+the registers of the probe equal a count made at the pins of the shell, port B never reads a word port A writes
+in the same cycle, and no queue exceeds what it holds. The PS driver itself (`accord/driver.py`, unmodified)
+serves two bursts on the simulated board and returns what it returns on the virtual board.
+
+**Proofs** (`hw/formal`, SymbiYosys with Z3). Each block carries its properties in an `ifdef FORMAL` section.
+They are proved by k-induction, that is for every sequence of inputs of any length, and for the parameters each
+of the seven instances has in the shell at the anchor (queues of 64, 256 and 2,048 words in the memory, the
+512-word payload buffer, eight age counters against 79,780 cycles); a test compares the parameters of the proofs
+with those of the design. The queue's proof assumes one thing of its surroundings, which AXI4-Stream requires:
+a word that is offered stays until it is taken. The other three assume nothing but a reset at the start, the
+memory not even its initial content. The cover statements run on small instances, because each is a trace that
+fills a queue or lets a frame expire; all are reached, so the properties are not satisfied vacuously.
+
+| Block | Proved |
+|---|---|
+| `accord_axis_fifo` | the queue never holds more than its capacity; one arbitrary word comes out unchanged, once, and as the same number in the sequence as it went in; the occupancy it reports is words in less words out; the master side keeps its word until it is taken |
+| `accord_tdp_ram` | a word read through the read port is the word last written through the write port, or what the memory held at the start if there was none; nothing else changes the memory |
+| `accord_deadline_timer` | against a restatement of its specification from its four pins: words and frames are counted as specified; one arbitrary frame keeps its own counter from its header word until it retires; when it is the oldest, `elapsed` is its age and `expired` its age against the deadline; a counter stops at its top; an overflow stays and holds `expired` high; the retirement strobe is the retirement |
+| `accord_probe` | AXI4-Lite responses are held until taken and follow requests one for one; the maxima are maxima; one arbitrary histogram bin counts the retirements that fall into it, and counts from zero after a clear |
+
+**Cones** (`hw/formal/run.py --only cones`, Yosys). For every group of outputs of the shell at the anchor
+parameters, the inputs in its cone of influence are read from the flattened netlist, through registers and
+memories, and compared with the inputs the group may depend on. An input outside the cone of an output cannot
+influence it whatever the two IPs and the PS do. The base path, the output path and the deadline timer depend on
+nothing the producer drives and on nothing of the probe's bus; the write side of the payload buffer does not
+depend on the read port; the probe depends on handshakes and enables, never on a data word. This is the
+separation of the paper's Fig. 1 for the part of the design that is RTL here; the block-design test above checks
+it between the shell and the IPs.
+
+**Defects.** A check that cannot fail shows nothing, so the tests break the RTL and require a failure:
+28 edits of a block must fail its proof (among them the fourteen timer edits of the testbench), 5 leaks
+between layers must fail the cone check, and 6 edits must fail the co-simulation. All 39 are caught.
+
+**Cell estimate** (`hw/synth`, Yosys `synth_xilinx` for UltraScale+; `ledger/rtl_synth.json`). The shell maps
+to 796 LUTs, 665 flip-flops, 3 RAMB36 and 1 RAMB18; the evidence queue, the witness queue and the payload
+buffer become block RAM, the two small queues LUT-RAM. This is an estimate without placement, routing or
+timing, and not a Vivado result; the two HLS IPs are not part of it.
 
 ## Mutation testing
 
@@ -249,14 +310,16 @@ so no accuracy number comes from this repository.
 
 ## PS side
 
-`test_driver.py` (7), `test_bringup.py` (3), `test_regmap.py` (5) and `test_measure.py` (6) check, without
-hardware: the driver over the PL model behind DMA and MMIO fakes (three transfers per burst, the burst register,
+`test_driver.py` (7), `test_bringup.py` (3), `test_virtual.py` (9), `test_regmap.py` (5) and `test_measure.py` (6)
+check, without hardware: the driver over the PL model behind DMA and MMIO fakes (three transfers per burst, the burst register,
 frame IDs and epochs, the counters), a receive channel that ends its transfer at TLAST as an AXI DMA does, a
 producer that sends nothing (every frame still retires with its base logits), the bring-up comparison (a
 faithful board shows no difference; frames retired at the deadline keep the model in step; a differing board is
 reported), the register-map parser and the register-call protocol, and the reduction of board records to energy,
-latency percentiles, retirement and counter validation on constructed traces. These show that the control flow
-and the data formats are consistent with the model; they say nothing about the hardware.
+latency percentiles, retirement and counter validation on constructed traces. `test_virtual.py` adds the virtual board
+(`accord.virtual`: the driver's PYNQ calls answered by the PL model), the bring-up script run on it, and the
+register map of the probe against the RTL that decodes it. These show that the control flow and the data
+formats are consistent with the model; they say nothing about the hardware.
 
 ## The paper's guarantees
 
@@ -274,11 +337,13 @@ Table 3 of the paper states what each guarantee rests on. This is how much of th
 ## What has not been run
 
 * Vitis HLS and Vivado: the scripts and the interface pragmas have run under recording stand-ins only. No
-  synthesis, co-simulation, timing, area or power figure exists for these IPs or this block design.
+  synthesis, timing, area or power figure of the vendor tools exists for these IPs or this block design, and
+  the generated RTL of the two IPs has not been simulated: in the co-simulation the IPs are timed models with
+  an assumed timing.
 * The FINN build of the Stable Base Engine, and training to convergence.
 * Board bring-up and rail measurements.
 * The formal proofs on generated RTL (the paper uses SVA with PDR and BMC) and the queue and arrival proofs of
-  Theorem 2.
+  Theorem 2. The proofs of `hw/formal` are about the shell, not about the two IPs.
 * Any accuracy, latency, energy or resource number: the paper's values are in `ledger/paper_reported.json`;
   `ledger/measured.json` has no runs.
 
