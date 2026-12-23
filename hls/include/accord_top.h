@@ -27,6 +27,7 @@ namespace accord {
 // Counters of the producer (the demand ledger and the stopping depths the hardware records).
 enum ProducerCounter : int {
     PC_FRAMES = 0, PC_EXIT, PC_REQ_R1, PC_REQ_R2, PC_REFUSED, PC_RESCUE, PC_W, PC_WQ,
+    PC_SKIPPED,                             // frames that had left the gate before the producer came to them
     PC_STOP0,                               // PC_STOP0 + t: destinations that stopped at depth t = 0..DB
     PC_COUNT = PC_STOP0 + 9
 };
@@ -48,7 +49,10 @@ void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Evidence& ev,
 // payload is the write port of the payload buffer. retired is the number of frames that have left the gate
 // (the count of output packets, from the deadline timer): the producer takes a frame only while fewer than
 // NONREUSE frames lie between it and the last retired one, so the slot it writes is never the slot of a
-// frame that is still being served.
+// frame that is still being served. A frame that has already left the gate when its packet has been read (it
+// retired its base logits at the deadline while the producer was behind) is skipped: its packet is consumed
+// and nothing is computed for it. Both rules number the frames by counting, so they rest on the PS sending one
+// frame packet per base packet, in the same order (accord/driver.py).
 void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream& m_witness, u32 payload[PAYLOAD_WORDS],
                      volatile const u32* retired, int scheduler, i64 slack, u32 counters[PC_COUNT]);
 

@@ -314,6 +314,12 @@ MUTANTS = [
      "write_payload(payload, ev, id);", "write_payload(payload, ev, id + 1);", M),
     ("the frame window is one frame too wide", "src/accord_producer_top.cpp",
      "(admitted - *retired) >= NONREUSE) return;", "(admitted - *retired) > NONREUSE) return;", M),
+    # frames that left the gate before the producer came to them
+    ("producer IP works for a frame that has left", "src/accord_producer_top.cpp", "} else if (left) {", "} else if (false) {", M),
+    ("producer IP skips a frame that is still in the gate", "src/accord_producer_top.cpp",
+     "(*retired - admitted) > 0;", "(*retired - admitted) >= 0;", M),
+    ("a skipped frame is not counted as taken", "src/accord_producer_top.cpp", "    admitted += 1;\n", "    admitted += left ? 0 : 1;\n", M),
+    ("an exit is counted as skipped", "src/accord_producer_top.cpp", "if (exit_test(zB)) {", "if (!left && exit_test(zB)) {", M),
     ("evidence words lose their sign on the wire", "include/accord_stream.h",
      "const i32 v = sext((in[n + c / 2] >> (16 * (c % 2))) & 0xFFFFu, 16);\n            ok = ok && in_format(v, BR);\n            ev.q[i][c] = v;",
      "const i32 v = static_cast<i32>((in[n + c / 2] >> (16 * (c % 2))) & 0xFFFFu);\n            ok = ok && in_format(v, BR);\n            ev.q[i][c] = v;", M),
@@ -328,7 +334,8 @@ SAMPLE = {"rne tie-to-even flipped", "checker skips tie flag", "checker accepts 
           "packets of the same frame ID in another epoch pass", "checker IP ignores the non-reuse window",
           "checker IP keeps working past the deadline", "checker IP accepts evidence outside the q10 format",
           "replay reads a row of the wrong source", "replay reads the slot of another frame",
-          "replay reads every row of the slot", "producer IP ignores the frame window"}
+          "replay reads every row of the slot", "producer IP ignores the frame window",
+          "producer IP skips a frame that is still in the gate"}
 
 
 def _selected():

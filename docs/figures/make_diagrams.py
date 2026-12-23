@@ -685,7 +685,8 @@ def fig_hw_ips() -> SVG:
     s.region(170, 240, 432, 392, "spec_bg", "Speculative layer")
     s.box(184, 282, 190, 336, "accord_producer", [("HLS IP 1", SUB), ("", SUB), ("integer trunk", SUB), ("admission, NRE", SUB),
                                                   ("CA-ARCS", SUB), ("", SUB), ("frame window:", SUB),
-                                                  (f"{A.NONREUSE} frames in flight", SUB), ("", SUB), ("no grant leaves", SUB),
+                                                  (f"{A.NONREUSE} frames in flight;", SUB), ("skips frames that", SUB),
+                                                  ("have left already", SUB), ("", SUB), ("no grant leaves", SUB),
                                                   ("or enters here", SUB)], kind="spec", size=F_SMALL)
     pay = inside(s.box(402, 282, 188, 112, "payload_buffer", [(f"memory · {size['payload']} words", SUB),
                                                               (f"{A.NONREUSE} frame slots of {A.N} rows", SUB), ("port A: write", SUB),
@@ -905,9 +906,9 @@ def fig_deadline_timer() -> SVG:
     cmp = s.box(820, 108, 118, 112, "compare", [("age of the", SUB), ("head", SUB), (f"> {A.T_MAX - guard:,}", dict(size=F_SMALL, mono=True))],
                 kind="white", size=F_SMALL)
     s.line([(xs[0]["cx"] + 20, 220), (xs[0]["cx"] + 20, 232), (810, 232), (810, 164), cmp["l"]], color=ARROW["trust"])
-    s.box(10, 334, 390, 88, "Producer IP", [("reads retired, the count of output packets:", SUB),
-                                            (f"it takes frame a only when frame a − {A.NONREUSE} has retired,", SUB),
-                                            ("so no slot of the payload buffer is rewritten in use", SUB)], kind="spec", size=F_SMALL)
+    s.box(10, 334, 390, 88, "Producer IP", [("reads retired, the count of output packets: it takes", SUB),
+                                            (f"frame a only when frame a − {A.NONREUSE} has retired (its slot is", SUB),
+                                            ("free) and computes nothing if frame a itself has", SUB)], kind="spec", size=F_SMALL)
     s.box(414, 334, 536, 88, "Checker IP", [("samples expired while it waits for the producer and once more before", SUB),
                                             ("replay: an expired frame retires z_B and nothing more is taken", SUB)], kind="trust", size=F_SMALL)
     s.line([(150, 292), (150, 334)], color=ARROW["trust"])
@@ -1124,9 +1125,9 @@ def fig_repo_map() -> SVG:
         ("contract/", "gen_contract.py: manifest → C++ header", "for every kernel", "con"),
         ("hls/", "kernels and the two IP top levels in", "C++17, testbench, Vitis HLS script", "white"),
         ("scripts/", "golden vectors, derived numbers,", "paper figures", "white"),
-        ("ledger/", "paper_reported.json: values from the", "paper; measured.json: board runs", "white"),
+        ("ledger/", "values of the paper; records of campaigns,", "RTL runs and proofs; board runs (empty)", "white"),
         ("hw/, slurm/", "block design, RTL shell with co-simulation,", "proofs, estimate; bring-up; training jobs", "white"),
-        ("tests/, docs/", "pytest suites; method, assumptions,", "hardware, verification, figures", "white"),
+        ("tests/, docs/, notebooks/", "pytest suites; method, hardware, simulation,", "verification, figures; the PS notebook", "white"),
     ]
     for k, (name, l1, l2, kind) in enumerate(items):
         y = 46 + k * 71

@@ -31,7 +31,7 @@ OF_COMMIT, OF_EXIT, OF_ADM, OF_REPLAY, OF_RANGE, OF_DEADLINE, OF_CHECKER, OF_ID 
 FLAG_NAMES = ("commit", "exit", "adm_ok", "replay_ok", "range_ok", "deadline_ok", "checker_ok", "id_ok")
 
 # counter indices of the two IPs (hls/include/accord_top.h)
-PC = dict(frames=0, exit=1, req_r1=2, req_r2=3, refused=4, rescue=5, W=6, WQ=7, stop0=8)
+PC = dict(frames=0, exit=1, req_r1=2, req_r2=3, refused=4, rescue=5, W=6, WQ=7, skipped=8, stop0=9)
 PC_COUNT = PC["stop0"] + 9
 CC = dict(frames=0, exit=1, commit=2, fail_adm=3, fail_replay=4, fail_range=5, fail_deadline=6, fail_fault=7,
           id_reuse=8, grants=9, rescues=10, dropped=11, rows=12, rframe0=13, rframe1=14, rframe2=15, reason0=16)

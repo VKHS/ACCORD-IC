@@ -54,9 +54,9 @@
 <path d="M406.0,220.0 L406.0,232.0 L810.0,232.0 L810.0,164.0 L820.0,164.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
 <rect x="10.0" y="334.0" width="390.0" height="88.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
 <text x="205.0" y="356.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Producer IP</text>
-<text x="205.0" y="374.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">reads retired, the count of output packets:</text>
-<text x="205.0" y="391.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">it takes frame a only when frame a − 4 has retired,</text>
-<text x="205.0" y="408.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">so no slot of the payload buffer is rewritten in use</text>
+<text x="205.0" y="374.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">reads retired, the count of output packets: it takes</text>
+<text x="205.0" y="391.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">frame a only when frame a − 4 has retired (its slot is</text>
+<text x="205.0" y="408.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">free) and computes nothing if frame a itself has</text>
 <rect x="414.0" y="334.0" width="536.0" height="88.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
 <text x="682.0" y="365.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Checker IP</text>
 <text x="682.0" y="382.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">samples expired while it waits for the producer and once more before</text>

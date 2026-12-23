@@ -9,6 +9,12 @@
 // The producer therefore takes frame a only when frame a - NONREUSE has left the gate, which it sees on
 // `retired`. A producer that ignored the window could only harm itself: replay compares the frame ID of
 // every row it reads, so an overwritten row costs the earlier frame its correction and nothing else.
+//
+// Frames that have left. When frames arrive faster than they are served, some retire their base logits at the
+// deadline before the producer comes to them. Work for such a frame is lost, and it makes the frames behind it
+// late as well. `retired` tells: frame number `admitted` has left the gate exactly if more than `admitted`
+// frames have. The producer reads the packet of such a frame, computes nothing and sends nothing, so it is
+// back in step after one packet per frame it is behind. A frame that exits is counted as an exit either way.
 #include "accord_certify.h"
 #include "accord_policy.h"
 #include "accord_rescue.h"
@@ -79,10 +85,13 @@ void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream&
     i64 id, epoch, zB[NCLS];
     read_base(s_frame, id, epoch, zB);
     read_lattice(s_frame, H);
+    const bool left = static_cast<i32>(*retired - admitted) > 0;      // this frame has retired already
     admitted += 1;
     cnt[PC_FRAMES] += 1;
     if (exit_test(zB)) {
         cnt[PC_EXIT] += 1;                    // a frame that exits through the base engine costs no relation work
+    } else if (left) {
+        cnt[PC_SKIPPED] += 1;                 // nobody waits for its result any more
     } else {
         trunk(H, id, epoch, ev);
         write_payload(payload, ev, id);       // the rows with their replay tags, before anything names the frame

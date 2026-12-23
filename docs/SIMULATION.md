@@ -7,7 +7,7 @@ simulated and what is assumed, lists the recorded runs, and states what they sho
 
 ```bash
 pip install -e ".[hw]"              # cocotb, Yosys with SymbiYosys (YoWASP), Z3; Icarus Verilog comes from the system
-make cosim                           # all scenarios, compared with ledger/rtl_cosim.json (about a minute)
+make cosim                           # all scenarios, compared with ledger/rtl_cosim.json (two to three minutes)
 python3 hw/sim/run.py --only smoke   # one scenario
 python3 hw/sim/run.py --waves        # keep waveforms for GTKWave (build/cosim/<build>/*.fst)
 ```
@@ -45,18 +45,25 @@ without Vitis HLS.
 
 None of this is an HLS report or a measurement, and no cycle count below says how fast the hardware is. With
 these values a frame takes about 3.1k cycles; the paper reports an initiation interval of 31.0k cycles for its
-design, which includes the Stable Base Engine. What the runs do establish holds for any timing: what the shell
-does with the handshakes it is given, and what the protocol does when something is late, missing or wrong.
+design, which includes the Stable Base Engine. The runs are not there for these numbers. They show what the shell
+does with the handshakes it is given, and what the protocol does when something is late, missing or wrong, and
+neither may depend on the timing. The scenario `jitter` tests that: with random delays at every step of both
+IPs, random gaps in every stream and a PS that stalls at random, 48 frames give the results they give without a
+clock.
 
 ## The recorded runs
 
-`ledger/rtl_cosim.json` holds what each scenario observed; `hw/sim/run.py --check` reruns them and compares
-every number (the run is deterministic). Frames are seeded synthetic frames on the test contract (the anchor
-sizes); they exercise the protocol and say nothing about accuracy.
+`ledger/rtl_cosim.json` holds what each run observed; `hw/sim/run.py --check` reruns them and compares every
+number (the runs are deterministic, the random ones seeded). Frames are seeded synthetic frames on the test
+contract (the anchor sizes); they exercise the protocol and say nothing about accuracy. There are fifteen runs:
+twelve scenarios on the anchor shell, one of them again on a build without the guard band, and two again on a
+shell built for the second design point (another contract with other packet and queue sizes).
 
 | Scenario | What happens | Result |
 |---|---|---|
 | `smoke` | 24 frames in three bursts of 8 | 23 commit, 1 exits; output packets, all counters of both IPs, the rows read through port B (234) and the 512 words of the payload memory equal the untimed reference |
+| `jitter` | 48 frames in bursts of random length, random timing everywhere | 44 commit, 4 exit; output packets, counters, rows and memory equal the untimed reference |
+| `smoke`, `jitter` on the second design point | the same scenarios with the other contract and its shell | 21 of 24 and 40 of 48 commit, the others exit; both equal their reference |
 | `backpressure` | 12 frames; the PS takes no output word for 40,000 cycles, then every second one | the output queue fills (65 words), the producer stops at its frame window (4 frames), the evidence queue reaches 771 of 2,049 words; all 12 frames commit and equal the reference |
 | `deadline` | 4 frames, one per transfer; the trunk of frame 1 takes 90,000 cycles too long | frame 1 retires its base logits 79,793 cycles after it entered, with DeadlineOK false; its 13 late packets are dropped by frame ID; frames 2 and 3 commit |
 | `silent_producer` | the producer takes nothing | 3 frames retire their base logits at 79,793 to 79,817 cycles; the base stream never waits |
@@ -64,8 +71,9 @@ sizes); they exercise the protocol and say nothing about accuracy.
 | `forged_witness` | the first record of a frame names another neighbour, with a digest that fits | the checker refuses it (`closure`); the frame commits without that destination, as the reference does |
 | `guard` | a frame delayed until its last look at the timer is the latest that passes | with the guard band it retires 79 cycles before `T_max`; in a build without it, 141 cycles after `T_max`, and commits all the same |
 | `driver` | `accord/driver.py`, unmodified, serves two bursts of 6 on the simulated board | 11 commit, 1 exits; results and every counter equal the virtual board; the probe is read through the driver |
-| `overload` | 8 frames at once and 2 more at cycle 130,000, with models that need 31.0k cycles per frame | frames 0 and 1 commit; the other eight retire their base logits at their deadlines |
-| `overload_skip` | the same, with a producer that skips frames that have already retired (a what-if of the model) | frames 0, 1, 8 and 9 commit |
+| `overload` | 8 frames at once and 2 more at cycle 130,000, with models that need 31.0k cycles per frame | frames 0 and 1 commit; frames 2 to 7 retire their base logits at their deadlines; the producer skips the four that have left before it comes to them, and frames 8 and 9 commit |
+| `overload_no_skip` | the same with a producer without that rule (a what-if of the model) | frames 0 and 1 commit, the other eight retire their base logits |
+| `paced` | the same load through the PS driver, which serves one frame alone, reads its time from the probe and sizes its bursts | bursts of 2; all 11 frames commit, the slowest after 62,218 cycles |
 
 In every run the bench also checks what must hold whatever happens: port B never reads a word port A writes in
 the same cycle; no queue holds more than it can; the producer is never more than four frames ahead of
@@ -109,17 +117,26 @@ read of `deadline_expired` to the end of the output packet; `T_GUARD` is a param
 
 ![overload](figures/cosim_overload.svg)
 
-**Under overload the design degrades to the base classifier, frame by frame, and recovers slowly.** A frame's
+**Under overload the design degrades to the base classifier frame by frame, and it recovers.** A frame's
 deadline counts from the cycle its base packet enters the Base FIFO. If frames arrive faster than the PL serves
 them, those that have waited too long retire their base logits, which takes a few cycles each, so the queue of
-base packets drains. The producer does not know which frames have retired: it goes on computing for them, in
-order, and frames that arrive meanwhile are late before it reaches them. In the recorded run the second burst is
-lost for this reason. The producer already has the count of retired frames at a pin, for its frame window; a
-producer that takes a packet and computes nothing when more frames have retired than it has taken would skip
-four frames here and serve the second burst. That rule is evaluated in the model only (`skip_retired` in
-`hw/sim/bench.py`); it is not in the HLS source. Two consequences for the PS follow from the first observation:
-bursts should not be larger than the PL retires within `T_max`, or the base channel should be paced at the frame
-interval of the PL.
+base packets drains. The producer used not to know: it went on computing, in order, for frames that had retired,
+and frames that arrived meanwhile were late before it reached them. Panel (a) shows this producer, which now
+exists in the model only: the second burst is lost as well. The producer already reads the count of retired
+frames for its frame window, and the same count tells it that the frame at its port has left the gate: more
+frames have retired than it has taken. The producer IP now takes the packet of such a frame and computes nothing
+(panel b; `hls/src/accord_producer_top.cpp`, counter `skipped`). It is back in step after one packet per frame it
+was behind, and the second burst is served.
+
+**The PS can avoid the overload altogether.** A burst enters the Base FIFO as fast as the DMA sends it, so the
+k-th frame of a burst leaves after k frame intervals, all of which count against its deadline. With an interval
+of 31k cycles and a deadline of 80k, only the first two frames of a burst are served in time.
+`AccordDriver.pace()` therefore reads the frame interval from the probe, after one frame that was served alone,
+and splits the frames it is given into bursts that fit (`accord.shell.frames_in_time`): two here, and no limit
+when seven intervals, the most frames that can be in the system, fit into the deadline. The frames then wait in
+the memory of the PS, where no deadline runs, and all of them commit (panel c). In the paper's full system the
+Stable Base Engine delivers the frames at its own interval, so this concerns the relation-path overlay, in which
+the PS streams them.
 
 ## The probe
 
@@ -137,5 +154,5 @@ put next to them directly.
 * The DMA and the AXI interconnect of the block design are not simulated; the PS model drives the pins of the
   shell.
 * One clock, no resets during a run, no clock-domain crossing: the shell has none.
-* Synthetic frames on the test contract. A trained contract changes what is requested and granted, not what the
-  shell does with it.
+* Synthetic frames on two contracts made for the tests. A trained contract changes what is requested and
+  granted, not what the shell does with it.

@@ -59,10 +59,11 @@ class PayloadBuffer:
 
 
 class ProducerIP:
-    """Speculative layer: integer trunk, admission, NRE and CA-ARCS."""
+    """Speculative layer: integer trunk, admission, NRE and CA-ARCS. ``skip=False`` gives a producer without the
+    rule for frames that have already left the gate, for comparison only: the HLS source has the rule."""
 
-    def __init__(self, c: Contract, scheduler: str = "gap", slack: int | None = None):
-        self.c, self.scheduler = c, scheduler
+    def __init__(self, c: Contract, scheduler: str = "gap", slack: int | None = None, skip: bool = True):
+        self.c, self.scheduler, self.skip = c, scheduler, skip
         self.slack = c.slack if slack is None else slack
         self.counters = [0] * st.PC_COUNT
         self.admitted = 0                               # frames taken so far
@@ -101,15 +102,20 @@ class ProducerIP:
         records), after the payload rows have been written into the frame's slot of the payload buffer.
 
         ``retired`` is the number of frames that have left the gate. With NONREUSE frames in flight the frame
-        window is closed: nothing is taken and the result is None."""
+        window is closed: nothing is taken and the result is None. When this frame itself has left already (more
+        frames have retired than were taken before it), its packet is taken and nothing is computed."""
         c, a = self.c, self.c.a
         if self.admitted - retired >= a.NONREUSE:
             return None
         frame, epoch, zB, H = st.unpack_frame(a, packet, c.ncls)
+        left = retired > self.admitted
         self.admitted += 1
         self.counters[st.PC["frames"]] += 1
         if policy.exit_test(c, zB):
             self.counters[st.PC["exit"]] += 1
+            return None, []
+        if left and self.skip:
+            self.counters[st.PC["skipped"]] += 1
             return None, []
         ev = trunk(c, H, frame, epoch)
         payload.write(ev, frame)                        # the rows, before anything names the frame

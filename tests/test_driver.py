@@ -206,6 +206,43 @@ def test_the_driver_has_no_call_that_reaches_a_witness_or_a_grant():
     probe of the shell gives it counts only: frames, cycles, words in a queue or through a port."""
     from accord import shell
     public = {n for n in dir(AccordDriver) if not n.startswith("_")}
-    assert public == {"start", "counters", "frame_id", "infer", "probe", "clear_probe"}
+    assert public == {"start", "counters", "frame_id", "infer", "pace", "probe", "clear_probe"}
     assert set(shell.PROBE) == {"id", "version", "retired", "in_system", "max_in_system", "expired_events", "last_age", "max_age",
                                 "payload_written", "payload_read", "occ_base", "occ_evidence", "occ_witness", "occ_out"}
+
+
+def test_paced_bursts_change_the_transfers_and_not_the_results():
+    c = hls_test_contract()
+    zB, H = batch(c, 11, 31)
+    one, paced = Board(c), Board(c)
+    a, b = one.driver(), paced.driver(burst_max=4)
+    a.start(), b.start()
+    ra, rb = a.infer(zB, H), b.infer(zB, H)
+    assert [(r["frame"], r["flags"], list(r["z"])) for r in ra] == [(r["frame"], r["flags"], list(r["z"])) for r in rb]
+    assert a.counters() == b.counters() and len(one.transfers) == 3 and len(paced.transfers) == 9
+    assert [n // st.sizes(c.a, c.ncls)["out"] for name, n in paced.transfers if name == "out"] == [4, 4, 3]
+    assert b.infer(zB[:0], H[:0]) == [] and len(paced.transfers) == 9
+
+
+def test_pace_takes_the_frame_interval_from_the_probe():
+    from accord import shell
+    c = hls_test_contract()
+    limit = c.t_max - shell.guard(c)
+    assert shell.frames_in_system(c) == 7 and limit == 79_780
+    # seven frames in the system at most: below a seventh of the deadline any burst is served in time
+    assert shell.frames_in_time(c, limit // 7) is None and shell.frames_in_time(c, limit // 7 + 1) == 6
+    assert shell.frames_in_time(c, 31_000) == 2 and shell.frames_in_time(c, 60_000) == shell.frames_in_time(c, 10 * limit) == 1
+    for interval in (12_000, 20_000, 31_000, 39_890, 39_891, 79_780):
+        n = shell.frames_in_time(c, interval)
+        assert n * interval <= limit < (n + 1) * interval
+    with pytest.raises(ValueError):
+        shell.frames_in_time(c, 0)
+
+    class Probe:
+        def read(self, addr):
+            return {0x00: shell.PROBE_ID, 0x18: 31_229}.get(addr, 0)
+    drv = AccordDriver(c, send_base=None, send_frame=None, recv_out=None, allocate=None, shell=Probe())
+    assert drv.burst_max is None and drv.pace() == 2 == drv.burst_max
+    assert drv.pace(3_100) is None and drv.burst_max is None
+    with pytest.raises(RuntimeError, match="no probe"):
+        AccordDriver(c, send_base=None, send_frame=None, recv_out=None, allocate=None).pace()

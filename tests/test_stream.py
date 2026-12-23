@@ -10,7 +10,9 @@
   rows of another frame behave in the model as in the C++ testbench;
 * inside its frame window the producer may run ahead of the checker without changing anything; a producer
   that ignores the window overwrites rows that are still needed, which costs those frames their correction
-  at replay and makes nothing else visible.
+  at replay and makes nothing else visible;
+* a producer that is behind computes nothing for frames that have left the gate already and is back in step at
+  the first frame that has not.
 """
 import shutil
 import subprocess
@@ -291,6 +293,44 @@ def test_a_checker_that_times_out_recovers_on_the_following_frames():
     assert pl.checker.counters[st.CC["dropped"]] > 0 and not pl.evidence and not pl.witness
 
 
+@pytest.mark.parametrize("skip", [True, False])
+def test_a_producer_that_is_behind_skips_the_frames_that_have_left(skip):
+    """Six frames retire at their deadline before the producer has taken a packet. It takes the six packets and
+    computes nothing for them; the next frames are served as if nothing had happened. Without the rule
+    (skip=False) it computes all six, and what it sends is dropped by frame ID: the results are the same, the
+    work is not."""
+    c = hls_test_contract()
+    a = c.a
+    fr = [f for f in frames(c, 60, 41) if not policy.exit_test(c, f[2])][:7]
+    fr[2:2] = [f for f in frames(c, 60, 43) if policy.exit_test(c, f[2])][:1]       # the third frame exits
+    fr = [(200 + n, 7, zB, H) for n, (_, _, zB, H) in enumerate(fr)]
+    left, exits = 6, 1
+    prod, chk, mem = ProducerIP(c, skip=skip), CheckerIP(c), PayloadBuffer(c)
+    evq, wq = deque(), deque()
+    for frame, epoch, zB, H in fr[:left]:                                 # the gate goes on without the producer
+        out = st.unpack_out(a, chk.frame(st.pack_base(a, frame, epoch, zB), evq, wq, mem, deadline_expired=True))
+        assert not out["commit"] and (out["z"] == zB).all() and out["exit"] == policy.exit_test(c, zB)
+    before = list(mem.words)
+    for frame, epoch, zB, H in fr[:left]:
+        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem, retired=left)
+        if evidence is not None:
+            evq.append(evidence)
+        wq.extend(records)
+    pc = prod.counters
+    assert (pc[st.PC["frames"]], pc[st.PC["exit"]], pc[st.PC["skipped"]]) == (left, exits, left - exits if skip else 0)
+    assert (len(evq), mem.words == before) == ((0, True) if skip else (left - exits, False))
+    for n, (frame, epoch, zB, H) in enumerate(fr[left:]):
+        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem, retired=left + n)
+        assert evidence is not None and prod.counters[st.PC["skipped"]] == (left - exits if skip else 0)
+        evq.append(evidence)
+        wq.extend(records)
+        out = st.unpack_out(a, chk.frame(st.pack_base(a, frame, epoch, zB), evq, wq, mem))
+        ref = run_frame(c, zB, trunk(c, H, frame, epoch))
+        np.testing.assert_array_equal(out["z"], ref.z)
+        assert out["commit"] == bool(ref.c_commit)
+    assert (chk.counters[st.CC["dropped"]] == 0) == skip
+
+
 def test_a_hostile_producer_cannot_change_what_becomes_visible():
     """Bits flipped in the witness records on their way to the checker: the output packet equals what the
     reference pipeline makes visible under the same rewritten witnesses, and is z_B whenever nothing commits."""
@@ -343,11 +383,15 @@ def test_cpp_top_levels_and_the_pl_model_exchange_the_same_words(kind, tmp_path)
     rng = np.random.default_rng(2)
     lines = [str(len(fr))]
     plan = []
+    exit_at = next(n for n in range(18, 30) if policy.exit_test(c, fr[n][2]))
+    go_on = [n for n in range(18, 29) if not policy.exit_test(c, fr[n][2])][:2]
+    gone = {exit_at, *go_on}                                              # these leave the gate before the producer comes to them
     for n, (frame, epoch, zB, H) in enumerate(fr):
         sched, slack = ("gap", "level")[n % 2], int(rng.choice([-1, 3, 8]))
-        expired, fault = int(n == 11), int(n == 17)
-        plan.append((sched, slack, expired, fault))
-        lines.append(" ".join(map(str, [frame, epoch, n % 2, slack, expired, fault, *zB.tolist(), *H.reshape(-1).tolist()])))
+        left = int(n in gone)
+        expired, fault = int(n == 11 or left), int(n == 17)
+        plan.append((sched, slack, expired, fault, left))
+        lines.append(" ".join(map(str, [frame, epoch, n % 2, slack, expired, fault, left, *zB.tolist(), *H.reshape(-1).tolist()])))
     (tmp_path / "frames.txt").write_text("\n".join(lines) + "\n")
     r = subprocess.run([str(exe), str(tmp_path / "frames.txt")], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
@@ -357,10 +401,12 @@ def test_cpp_top_levels_and_the_pl_model_exchange_the_same_words(kind, tmp_path)
     prod, chk, mem = ProducerIP(c), CheckerIP(c), PayloadBuffer(c)
     evq, wq = deque(), deque()
     for n, (frame, epoch, zB, H) in enumerate(fr):
-        sched, slack, expired, fault = plan[n]
+        sched, slack, expired, fault, left = plan[n]
         prod.scheduler, prod.slack = sched, slack
         base = st.pack_base(a, frame, epoch, zB)
-        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem, retired=n)
+        gate = lambda: chk.frame(base, evq, wq, mem, deadline_expired=bool(expired), fault_in=bool(fault))     # noqa: E731
+        out = gate() if left else None
+        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem, retired=n + left)
         E, W, M, O = got[4 * n:4 * n + 4]
         if evidence is not None:
             evq.append(evidence)
@@ -370,7 +416,8 @@ def test_cpp_top_levels_and_the_pl_model_exchange_the_same_words(kind, tmp_path)
         assert E == [w for p_ in evq for w in p_], f"frame {n}: evidence words"
         assert W == [w for r_ in wq for w in r_], f"frame {n}: witness words"
         assert M == mem.slot(frame), f"frame {n}: the frame's slot of the payload buffer"
-        assert O == chk.frame(base, evq, wq, mem, deadline_expired=bool(expired), fault_in=bool(fault)), f"frame {n}: output packet"
+        assert O == (out if left else gate()), f"frame {n}: output packet"
     assert got[-2] == prod.counters and got[-1] == chk.counters
+    assert prod.counters[st.PC["skipped"]] == 2                           # the third of them left as an exit
     assert chk.counters[st.CC["fail_deadline"]] >= 0 and chk.counters[st.CC["frames"]] == len(fr)
     assert chk.counters[st.CC["rows"]] == len(mem.reads) > 0

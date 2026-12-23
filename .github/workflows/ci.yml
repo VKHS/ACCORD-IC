@@ -15,7 +15,7 @@ jobs:
       - name: system tools
         run: sudo apt-get update && sudo apt-get install -y iverilog tcl librsvg2-bin
       - name: python packages
-        run: pip install -e ".[dev,plots,hw]"
+        run: pip install -e ".[dev,plots,hw,notebook]"
       - name: ap_int headers (for the ap_int builds of the C simulation)
         run: git clone --depth 1 https://github.com/Xilinx/HLS_arbitrary_Precision_Types.git "$RUNNER_TEMP/hls_ap"
       - name: test suite

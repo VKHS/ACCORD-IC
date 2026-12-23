@@ -11,6 +11,9 @@
 #   make synth-estimate  Yosys cell estimate of the shell, compared with ledger/rtl_synth.json
 #   make hw-open    rtl, cosim, formal and synth-estimate: everything about the hardware that runs with open tools
 #   make demo       the PS driver and the bring-up comparison on the virtual board (no hardware, no extra tools)
+#   make smoke      a short look at everything that moves: the demo, then the smoke and driver runs of the
+#                   co-simulation (seconds; needs the tools of `make cosim`)
+#   make notebook   execute notebooks/relation_path.ipynb on the virtual board (needs `pip install -e ".[notebook]"`)
 #   make mutation   the complete mutation suite (every mutant of the kernels, the top levels and the RTL; slower than `make test`)
 #   make numbers    recompute the paper's derived numbers from ledger/paper_reported.json
 #   make tables     rewrite docs/TABLES.md (the paper's tables with the derived columns recomputed)
@@ -32,7 +35,7 @@ PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 ACCORD_AP_INCLUDE ?= $(GNNACC_AP_INCLUDE)
 
-.PHONY: test csim csim-widths rtl cosim formal synth-estimate hw-open demo mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: test csim csim-widths rtl cosim formal synth-estimate hw-open demo smoke notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -62,6 +65,12 @@ hw-open: rtl cosim formal synth-estimate
 
 demo:
 	$(PYTHON) hw/ps/bringup.py --virtual --test-contract --synthetic 200
+
+smoke: demo
+	$(PYTHON) hw/sim/run.py --check --only smoke driver
+
+notebook:
+	$(PYTHON) -m pytest tests/test_notebooks.py
 
 mutation:
 	ACCORD_FULL_MUTATION=1 ACCORD_FULL_COSIM=1 $(PYTHON) -m pytest tests/test_hls_csim.py tests/test_overlay_flow.py \

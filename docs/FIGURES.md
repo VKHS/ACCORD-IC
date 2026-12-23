@@ -53,7 +53,7 @@ The plotted numbers of each figure are written to [figures/data/](figures/data/)
 | 19 | [cosim_backpressure.svg](figures/cosim_backpressure.svg) | the PS stops taking output packets: frame window and queues | simulated (scenario `backpressure`) |
 | 20 | [cosim_deadline.svg](figures/cosim_deadline.svg) | a frame retired at its deadline: age of the oldest frame in the RTL timer, what the producer and the checker do | simulated (scenario `deadline`) |
 | 21 | [cosim_guard.svg](figures/cosim_guard.svg) | the last look at the timer and what follows it, with and without the guard band | simulated (scenarios `guard`, on two builds of the shell) |
-| 22 | [cosim_overload.svg](figures/cosim_overload.svg) | frames arriving faster than they are served, as built and with a producer that skips retired frames | simulated (scenarios `overload`, `overload_skip`; the second is a what-if of the model) |
+| 22 | [cosim_overload.svg](figures/cosim_overload.svg) | frames arriving faster than they are served: without and with the producer's rule for retired frames, and with bursts sized by the driver | simulated (scenarios `overload_no_skip`, a what-if of the model, `overload` and `paced`) |
 | 26 | [ownership.svg](figures/ownership.svg) | post-route ownership by trust layer and the controls | paper (Table 4) |
 | 27 | [latency_budget.svg](figures/latency_budget.svg) | frame latency against the deadline; conditional tails | paper (Fig. 3c, Table 4) |
 | 29 | [frame_funnel.svg](figures/frame_funnel.svg) | where 10,000 frames go | paper (Fig. 3b); counts derived from the optimized rates |

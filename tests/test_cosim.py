@@ -2,8 +2,8 @@
 
 hw/sim/run.py runs the scenarios of hw/sim/test_shell.py; these tests run it and compare with the recorded
 result (ledger/rtl_cosim.json). The run is deterministic, so every recorded number must come back. A shell with
-a defect must fail. By default four short scenarios run; ACCORD_FULL_COSIM=1 runs all of them (about two
-minutes). The tests are skipped without iverilog and cocotb.
+a defect must fail. By default four short scenarios run, one of them also on the second design point;
+ACCORD_FULL_COSIM=1 runs all of them (about three minutes). The tests are skipped without iverilog and cocotb.
 """
 import json
 import os
@@ -43,7 +43,7 @@ def test_the_scenarios_pass_and_reproduce_the_ledger(tmp_path):
     r = run("--check", "--build", str(tmp_path / "cosim"), "--json", str(tmp_path / "all.json"), *only)
     assert r.returncode == 0, r.stdout + r.stderr
     got = json.loads((tmp_path / "all.json").read_text())
-    assert set(got) == (set(cosim.SCENARIOS) | {"guard_no_guard"} if FULL else set(SHORT))
+    assert set(got) == (set(cosim.RUNS) if FULL else {*SHORT, "smoke_second"})
     for name, res in got.items():
         assert res["payload_collisions"] == 0 and not res["probe"]["overflow"], name
         assert res["widest_window"] <= 4
@@ -52,11 +52,15 @@ def test_the_scenarios_pass_and_reproduce_the_ledger(tmp_path):
 def test_the_ledger_holds_every_scenario_and_what_each_one_showed():
     led = json.loads((ROOT / "ledger" / "rtl_cosim.json").read_text())
     s = led["scenarios"]
-    assert set(s) == set(cosim.SCENARIOS) | {"guard_no_guard"}
+    assert set(s) == set(cosim.RUNS) and len(cosim.RUNS) == len(set(cosim.RUNS)) == 15
     assert "not measurements" in led["timing"]
     # where time plays no part, the RTL run equals the untimed reference
-    for name in ("smoke", "backpressure", "deadline", "silent_producer", "payload_fault", "forged_witness"):
+    for name in ("smoke", "smoke_second", "jitter", "jitter_second", "backpressure", "deadline", "silent_producer", "payload_fault",
+                 "forged_witness", "paced"):
         assert s[name]["equals_reference"] is True
+    # random timing changes nothing, on two contracts with shells of different sizes
+    assert s["jitter"]["frames"] == s["jitter_second"]["frames"] == 48 and s["jitter"]["probe"]["expired_events"] == 0
+    assert s["smoke"]["parameters"] != s["smoke_second"]["parameters"] and s["jitter"]["capacity"] != s["jitter_second"]["capacity"]
     assert s["driver"]["equals_virtual_board"] is True
     assert s["smoke"]["outcomes"] == {"commit": 23, "base logits": 0, "exit": 1} and s["smoke"]["frames"] == 24
     # the frame window closed at NONREUSE frames, and the queues stayed within what they hold
@@ -76,9 +80,14 @@ def test_the_ledger_holds_every_scenario_and_what_each_one_showed():
     assert g["tail_cycles"] == n["tail_cycles"] <= g["guard_bound"] == g["t_guard"] and n["t_guard"] == 0
     assert g["outcomes"][1] == n["outcomes"][1] == "commit"
     assert g["retired_after_t_max"][1] <= 0 < n["retired_after_t_max"][1] == n["tail_cycles"]
-    # overload: late frames retire base logits; the what-if producer recovers for the second burst
-    assert s["overload"]["retired_at_deadline"] == list(range(2, 10)) and s["overload_skip"]["retired_at_deadline"] == list(range(2, 8))
-    assert 30000 < s["overload"]["frame_interval"] < 32000 and s["overload"]["trunk_runs_for_retired_frames"]
+    # overload: late frames retire base logits; the producer skips those that have left, and the second burst is
+    # served; without the rule it is lost; with bursts sized by the driver no frame is late
+    o, n, p = s["overload"], s["overload_no_skip"], s["paced"]
+    assert o["retired_at_deadline"] == list(range(2, 8)) and n["retired_at_deadline"] == list(range(2, 10))
+    assert (o["skipped_by_producer"], n["skipped_by_producer"], p["skipped_by_producer"]) == (4, 0, 0)
+    assert not o["trunk_runs_for_retired_frames"] and n["trunk_runs_for_retired_frames"] == [3, 4, 5, 6]
+    assert 30000 < o["frame_interval"] < 32000 and p["burst_max"] == 2 and p["outcomes"] == ["commit"] * 11
+    assert max(p["ages"]) < p["deadline_cycles"] and p["probe"]["expired_events"] == 0
     for name, res in s.items():
         assert max(res["ages"]) <= 80000 + (res["tail_cycles"] if name == "guard_no_guard" else 0), name
 

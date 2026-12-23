@@ -203,7 +203,8 @@ puts five leaks into the shell, one per boundary; each is found.*
 *Figure 17. The co-simulation bench (`hw/sim`). The shell is RTL. The two IPs are timed models: their decisions
 come from the integer reference, their words are handshakes and memory accesses at the pins. The PS is a model
 at the pins, or `accord/driver.py` itself. The time between words is an assumption, so the cycle counts of
-Figures 18 to 22 are not measurements; what a run is compared with does not depend on them.*
+Figures 18 to 22 are not measurements; what a run is compared with does not depend on them. Two runs put random
+delays everywhere and get the same results, on two contracts with shells of different sizes.*
 
 <img src="docs/figures/cosim_frames.svg" width="100%" alt="Frames through the shell, cycle by cycle">
 
@@ -234,9 +235,9 @@ and has to be confirmed against the HLS latency of replay and Commit.*
 <img src="docs/figures/cosim_overload.svg" width="100%" alt="Overload">
 
 *Figure 22. Frames arriving faster than the PL serves them, with models that take about the paper's 31.0k cycles
-per frame. (a) Late frames retire their base logits; the producer goes on computing for frames that have retired,
-so a second burst is lost as well. (b) A what-if in the model, not in the HLS source: a producer that skips such
-frames serves the second burst.*
+per frame. (a) A what-if: a producer that goes on computing for frames that have retired loses a second burst as
+well. (b) As built: the producer IP skips frames that have left the gate before it came to them. (c) As built,
+with the PS driver: it reads the frame interval from the probe and sizes its bursts, and every frame commits.*
 
 <img src="docs/figures/word_lengths.svg" width="100%" alt="Word lengths of the relation path">
 
@@ -337,16 +338,16 @@ All values are the paper's; the scatter points of (a) and (c) were read from its
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 477 tests pass (the `ap_int` builds need `ap_int.h`, the torch tests PyTorch and Brevitas, the flow tests tclsh and Icarus Verilog, the RTL tests cocotb, Yosys and Z3; each is skipped where its tool is missing) | `pytest` |
+| Test suite | 486 tests pass (the `ap_int` builds need `ap_int.h`, the torch tests PyTorch and Brevitas, the flow tests tclsh and Icarus Verilog, the RTL tests cocotb, Yosys and Z3, the notebook test nbclient; each is skipped where its tool is missing) | `pytest` |
 | C simulation of the kernels and the two IPs, two design points | 0 mismatches against the golden vectors; every attack refused; every top-level check passes | `make csim` |
 | Word lengths | every narrowed signal inside its derived width; same results with `ap_int` storage and datapaths | `make csim-widths` |
-| Mutation testing of the kernels and top levels | 48 of 48 mutants detected | `make mutation` |
+| Mutation testing of the kernels and top levels | 52 of 52 mutants detected | `make mutation` |
 | RTL of the shell: lint, timer testbench | no warning; 32 checks pass; 14 of 14 mutated timers caught | `make rtl` |
-| Co-simulation of the relation path on the RTL shell | 11 scenario runs reproduce their record; outputs, counters, rows and memory equal the untimed reference wherever time plays no part | `make cosim` |
+| Co-simulation of the relation path on the RTL shell | 15 scenario runs reproduce their record; outputs, counters, rows and memory equal the untimed reference wherever time plays no part, also with random timing and on a second contract | `make cosim` |
 | Proofs of the shell; separation of its layers | all 7 instances proved by k-induction at the anchor parameters, 9 covers reached; 8 of 8 cone checks pass | `make formal` |
 | Defects injected into the RTL | 39 of 39 caught: 28 by a proof, 5 by the cone check, 6 by the co-simulation | `make mutation` |
 | Cell estimate of the shell | 796 LUT, 665 FF, 3 RAMB36, 1 RAMB18 (Yosys, UltraScale+; an estimate, not a Vivado result) | `make synth-estimate` |
-| PS driver without hardware | on the virtual board and on the simulated board, with equal results and counters | `make demo`, `make cosim` |
+| PS driver without hardware | on the virtual board and on the simulated board, with equal results and counters; a notebook on the virtual board | `make demo`, `make cosim`, `make notebook` |
 | Seeded campaigns of the C++ kernels | 8.2 million honest frames and 2.6 million injected faults in 23 classes: no identity, visibility, admission or liveness event | `make campaign` (smoke), `make campaign-full` |
 | The paper's derived numbers | 183 of 183 agree within rounding | `make numbers` |
 | GNNACC tests and C simulation for Q = 1, 2, 4, 8 | every test passes | `make gnnacc-test`, `make gnnacc-csim` |
@@ -496,6 +497,8 @@ make csim-widths rtl                # word lengths (range-checked; ap_int if fou
 pip install -e ".[hw]"              # cocotb, Yosys with SymbiYosys (YoWASP builds), Z3
 make cosim formal synth-estimate    # the shell: co-simulation with timed IP models, proofs and cone check, cell estimate
 make demo                           # the PS driver and the bring-up comparison on the virtual board
+make smoke                          # the same, then a burst and the driver on the RTL shell (seconds)
+pip install -e ".[notebook]" && jupyter notebook notebooks/relation_path.ipynb   # the relation path from the PS
 pip install -e ".[plots]" && make figures docs-figures
 ```
 

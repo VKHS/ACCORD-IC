@@ -80,7 +80,7 @@
 <text x="589.5" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">packet per frame</text>
 <rect x="711.0" y="438.0" width="215.0" height="120.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="818.5" y="468.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">the record</text>
-<text x="818.5" y="485.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">11 scenario runs in</text>
+<text x="818.5" y="485.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">15 scenario runs in</text>
 <text x="818.5" y="502.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">ledger/rtl_cosim.json;</text>
 <text x="818.5" y="519.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">a rerun gives every</text>
 <text x="818.5" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">number again</text>

@@ -44,9 +44,9 @@
 <text x="36.0" y="497.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">make -C hls csim-range csim-apint</text>
 <text x="924.0" y="490.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
 <rect x="24.0" y="510.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="36.0" y="527.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">48 mutants of the kernels and top levels must each fail the suite (22 in every pytest run)</text>
+<text x="36.0" y="527.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">52 mutants of the kernels and top levels must each fail the suite (23 in every pytest run)</text>
 <text x="36.0" y="543.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">ACCORD_FULL_MUTATION=1</text>
-<text x="924.0" y="536.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">48 of 48</text>
+<text x="924.0" y="536.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">52 of 52</text>
 <rect x="24.0" y="556.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="36.0" y="573.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">seeded campaigns: honest frames and 23 fault classes, zero events; safety mutants are detected</text>
 <text x="36.0" y="589.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test_model_campaign.py, ledger/model_campaign.json</text>
@@ -72,7 +72,7 @@
 <rect x="10.0" y="856.0" width="940.0" height="224.0" rx="10" fill="#F7F7F7" stroke="#4D4D4D" stroke-width="1.8"/>
 <text x="22.0" y="878.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre" font-weight="bold">The RTL shell between the PS and the two IPs (hw/rtl; open tools)</text>
 <rect x="24.0" y="890.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="36.0" y="907.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">co-simulation with timed models of the two IPs and the PS: 11 scenario runs reproduce their record</text>
+<text x="36.0" y="907.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">co-simulation with timed models of the two IPs and the PS: 15 scenario runs reproduce their record</text>
 <text x="36.0" y="923.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">test_cosim.py, hw/sim (Icarus Verilog, cocotb)</text>
 <text x="924.0" y="916.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pass</text>
 <rect x="24.0" y="936.0" width="912.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>

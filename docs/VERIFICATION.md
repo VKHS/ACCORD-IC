@@ -2,8 +2,8 @@
 
 This file says what has been run for this repository, what each check establishes, and what has not been run.
 Everything below was run in a Linux container with Python 3.13, NumPy, SciPy, PyTorch (CPU) with Brevitas and
-QONNX, g++ 13, the open-source `ap_int` headers, tclsh and Icarus Verilog. There was no GPU, no Vitis HLS or
-Vivado, no FINN and no board.
+QONNX, g++ 13, the open-source `ap_int` headers, tclsh, Icarus Verilog with cocotb, and Yosys with SymbiYosys and
+Z3. There was no GPU, no Vitis HLS or Vivado, no FINN and no board.
 
 ![what checks each claim](figures/verification_map.svg)
 
@@ -11,13 +11,13 @@ Vivado, no FINN and no board.
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 477 tests pass, none skipped | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`) |
-| C simulation, anchor design point | 222,059 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,861 top-level checks, 0 failures | `make -C hls csim` |
-| C simulation, second design point | 143,770 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,706 top-level checks, 0 failures | `make -C hls csim` |
+| Test suite | 486 tests pass, none skipped | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`) |
+| C simulation, anchor design point | 222,059 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,876 top-level checks, 0 failures | `make -C hls csim` |
+| C simulation, second design point | 143,770 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,721 top-level checks, 0 failures | `make -C hls csim` |
 | The same with every narrowed signal range-checked, and with `ap_int` storage and datapaths | the same counts, 0 mismatches, no signal outside its derived width | `make -C hls csim-range`, `make -C hls csim-apint AP_INCLUDE=…` |
-| Mutation testing of the kernels and the IP top levels | all 48 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py` |
+| Mutation testing of the kernels and the IP top levels | all 52 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py` |
 | RTL of the shell: lint and the timer's testbench | no warning; 32 checks pass; all 14 mutated timers fail the testbench | `make rtl`, `pytest tests/test_overlay_flow.py` |
-| Co-simulation of the relation path on the RTL shell | 11 scenario runs pass and reproduce `ledger/rtl_cosim.json` number for number | `make cosim`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
+| Co-simulation of the relation path on the RTL shell | 15 scenario runs pass and reproduce `ledger/rtl_cosim.json` number for number | `make cosim`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
 | Proofs of the shell | all 7 instances proved at the anchor parameters (44 assertions in 4 blocks), 9 of 9 covers reached | `make formal` |
 | Separation of the shell's layers, from its netlist | 8 of 8 output groups depend on allowed inputs only | `python3 hw/formal/run.py --only cones` |
 | Defects injected into the RTL | 39 of 39 caught: 28 fail a proof, 5 the cone check, 6 the co-simulation | `ACCORD_FULL_MUTATION=1 pytest tests/test_formal.py`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
@@ -27,9 +27,9 @@ Vivado, no FINN and no board.
 | Paper's derived numbers | 183 of 183 recomputed values agree with the printed ones within rounding | `python scripts/regenerate_numbers.py` |
 | GNNACC (`gnnacc/`, see below) | 94 tests pass; 33 of 33 counted mutants detected | `make gnnacc-test`, `python3 gnnacc/hls/mutation_test.py` |
 
-The default `pytest` run samples 22 of the 48 mutants and 5 of the 11 campaign mutants; `ACCORD_FULL_MUTATION=1`
+The default `pytest` run samples 23 of the 52 mutants and 5 of the 11 campaign mutants; `ACCORD_FULL_MUTATION=1`
 runs all of them. The C-simulation figures are for `SEED = 7`, `SCALE = 1.0` (the Makefile defaults). The
-default run also holds four of the co-simulation scenarios and a sample of the RTL defects; `ACCORD_FULL_COSIM=1`
+default run also holds five of the 15 co-simulation runs and a sample of the RTL defects; `ACCORD_FULL_COSIM=1`
 and `ACCORD_FULL_MUTATION=1` run all of them, and `make mutation` sets both.
 
 ## The integer reference model
@@ -73,7 +73,7 @@ Two design points are simulated, each with its own generated header and vectors:
 | Cases | 469 (16 through the trunk) | 469 (16 through the trunk) |
 | Golden comparisons / mismatches | 222,059 / 0 | 143,770 / 0 |
 | Attack checks / failures | 242 / 0 | 242 / 0 |
-| Top-level checks / failures | 5,861 / 0 | 5,706 / 0 |
+| Top-level checks / failures | 5,876 / 0 | 5,721 / 0 |
 
 The second point exists so that the kernels are not tied to one set of dimensions. The suites are required by a
 test (`test_golden_suite_covers_every_outcome`) to contain exits, commits, non-commits, rescues, refusals,
@@ -123,10 +123,14 @@ arguments and the memory between them, as the block design connects them.
   in flight the producer leaves the fifth at its port, takes it when one has retired, and all five are served
   from their own slots); a producer that ignores the window (the earlier frame of the two that share a slot
   fails replay and retires its base logits, the later one is served).
+* **Frames that have left:** three frames retire before the producer has taken a packet, one of them by its exit
+  test. The producer takes the three packets, writes no payload word, sends nothing, counts two skipped frames
+  and one exit, and serves the next frame as usual.
 * **The C++ top levels against the Python model of the PL.** `hls/tb/stream_dump.cpp` prints every word that
   crosses between the IPs and the frame's slot of the payload buffer; `tests/test_stream.py` requires the
   evidence, witness, payload and output words and all counters to equal those of `accord/pl.py`, on both design
-  points, including frames with an expired deadline and a raised fault. The model records every read through
+  points, including frames with an expired deadline, a raised fault, and frames that leave the gate before the
+  producer comes to them. The model records every read through
   the read port: over all frames the reads are the granted rows, each once, and none for a frame that exits,
   stalls or retires at its deadline. The same test file checks that a producer running ahead inside its window
   changes nothing, that one running five or nine frames ahead costs exactly the frames whose slot was written
@@ -190,14 +194,17 @@ payload buffer, the deadline timer and the probe. Three checks run on it with op
 
 **Co-simulation** (`hw/sim`, Icarus Verilog and cocotb; [SIMULATION.md](SIMULATION.md)). The shell runs with
 cycle-level models of the two IPs and the PS. The models decide what the integer reference decides, and put
-every word on the pins. Eleven scenario runs are recorded in `ledger/rtl_cosim.json` and reproduce number for
+every word on the pins. Fifteen scenario runs are recorded in `ledger/rtl_cosim.json` and reproduce number for
 number. Where time plays no part (a burst, backpressure from the PS, a flipped payload bit, a forged witness
 record), output packets, every counter of both IPs, the rows read through the read port and the content of the
-memory equal the untimed reference. Where it does (a slow producer, a silent one, overload), frames retire their
-base logits at the deadline of the RTL timer and every frame served in time equals the reference. In every run
+memory equal the untimed reference; so they do with random delays at every step of both IPs and in every stream,
+on two contracts with shells of different sizes. Where time decides (a slow producer, a silent one, overload),
+frames retire their base logits at the deadline of the RTL timer and every frame served in time equals the
+reference. In every run
 the registers of the probe equal a count made at the pins of the shell, port B never reads a word port A writes
 in the same cycle, and no queue exceeds what it holds. The PS driver itself (`accord/driver.py`, unmodified)
-serves two bursts on the simulated board and returns what it returns on the virtual board.
+serves two bursts on the simulated board and returns what it returns on the virtual board; sizing its bursts
+from the probe, it serves without a miss the load under which six of ten frames are late otherwise.
 
 **Proofs** (`hw/formal`, SymbiYosys with Z3). Each block carries its properties in an `ifdef FORMAL` section.
 They are proved by k-induction, that is for every sequence of inputs of any length, and for the parameters each
@@ -236,7 +243,7 @@ timing, and not a Vivado result; the two HLS IPs are not part of it.
 ## Mutation testing
 
 `tests/test_hls_csim.py` copies the sources, applies one edit, rebuilds the testbench and requires it not to
-pass. The 48 edits cover rounding (tie direction in the shift and the division, CRC shift), the checker (tie
+pass. The 52 edits cover rounding (tie direction in the shift and the division, CRC shift), the checker (tie
 flag, closure, rescue predicate, digest, a second verdict per destination, evidence epoch, tie order), the gate
 (deadline off by one, payload CRC, ownership, epoch and frame ID, GCT tag, `RangeOK`, `Adm_C`, checker fault),
 the certifier (gap-scheduler tie break, q6 proposal), the omission bound, the shadow saturation, the ReLU, trunk
@@ -246,9 +253,11 @@ deadline, the fault input ignored, evidence outside q10 accepted, a record check
 taken without limit, every output packet closed, packets sent for an exiting frame, the sign of an evidence
 word lost on the wire, and the payload buffer with its window: a row read from the wrong source or from the
 slot of another frame, a granted row read once per grant, every row of the slot read, rows written into the
-next slot, the frame window ignored or one frame too wide. Forty-seven must be detected on both design
+next slot, the frame window ignored or one frame too wide, and the rule for frames that have left: work for
+such a frame, a frame in the gate skipped, a skipped frame not counted as taken, an exit counted as skipped.
+Fifty-one must be detected on both design
 points; the shadow-saturation edit is required on the second point only, because the anchor's 24-bit shadow
-state does not saturate in the vectors. All 48 were detected in the full run.
+state does not saturate in the vectors. All 52 were detected in the full run.
 
 Surviving mutants in earlier rounds led to the tie-heavy, near-tie and rescue-boundary vector classes, to the
 attack part of the testbench and to the second design point. One edit, the level scheduler's minimum-depth
@@ -310,16 +319,24 @@ so no accuracy number comes from this repository.
 
 ## PS side
 
-`test_driver.py` (7), `test_bringup.py` (3), `test_virtual.py` (9), `test_regmap.py` (5) and `test_measure.py` (6)
-check, without hardware: the driver over the PL model behind DMA and MMIO fakes (three transfers per burst, the burst register,
-frame IDs and epochs, the counters), a receive channel that ends its transfer at TLAST as an AXI DMA does, a
-producer that sends nothing (every frame still retires with its base logits), the bring-up comparison (a
-faithful board shows no difference; frames retired at the deadline keep the model in step; a differing board is
-reported), the register-map parser and the register-call protocol, and the reduction of board records to energy,
-latency percentiles, retirement and counter validation on constructed traces. `test_virtual.py` adds the virtual board
-(`accord.virtual`: the driver's PYNQ calls answered by the PL model), the bring-up script run on it, and the
-register map of the probe against the RTL that decodes it. These show that the control flow and the data
-formats are consistent with the model; they say nothing about the hardware.
+`test_driver.py` (9), `test_bringup.py` (5), `test_virtual.py` (10), `test_notebooks.py` (2), `test_regmap.py` (5)
+and `test_measure.py` (6) check, without hardware:
+
+* the driver over the PL model behind DMA and MMIO fakes: three transfers per burst, the burst register, frame IDs
+  and epochs, the counters, a receive channel that ends its transfer at TLAST as an AXI DMA does, a producer that
+  sends nothing (every frame still retires with its base logits), bursts sized by a limit or by the frame interval
+  from the probe (other transfers, the same results);
+* the bring-up comparison: a faithful board shows no difference; neither does one that retires frames at the
+  deadline, before their turn or among their records, where the counters that depend on time are compared as
+  bounds; a differing board is reported;
+* the virtual board (`accord.virtual`: the driver's PYNQ calls answered by the PL model), the bring-up script and
+  the notebook `notebooks/relation_path.ipynb` run on it, and the register map of the probe against the RTL that
+  decodes it;
+* the register-map parser and the register-call protocol, and the reduction of board records to energy, latency
+  percentiles, retirement and counter validation on constructed traces.
+
+These show that the control flow and the data formats are consistent with the model; they say nothing about the
+hardware.
 
 ## The paper's guarantees
 

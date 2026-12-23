@@ -260,18 +260,25 @@ def guard(out: pathlib.Path, name: str = "cosim_guard", ext: str = ".png") -> li
 # ----------------------------------------------------------------------------------------------- overload
 def overload(out: pathlib.Path, name: str = "cosim_overload", ext: str = ".png") -> list[str]:
     S = _ledger()
-    H = 6.75
+    H = 8.35
     fig = plt.figure(figsize=(W7, H))
-    ov = _head(fig, H, "More frames than the PL can serve: late frames retire their base logits",
-               f"eight frames at once, two more at cycle 130,000; the models need {S['overload']['frame_interval']:,} cycles per frame (about the paper's interval of 31.0k)")
-    left, wid = 1.2, W7 - 1.2 - 0.3
-    hi = 220000
-    panels = [("overload", "(a)  The producer as the HLS source has it", 3.72), ("overload_skip", "(b)  What-if: a producer that skips frames that have already retired (model only)", 0.9)]
+    ov = _head(fig, H, "More frames than the PL can serve, and what the producer and the driver do about it",
+               f"models that need {S['overload']['frame_interval']:,} cycles per frame, about the paper's interval of 31.0k")
+    left, wid, tall = 1.0, W7 - 1.0 - 0.3, 1.72
+    hi = 350000
+    panels = [("overload_no_skip", "(a)  Without the rule for retired frames (a what-if of the model)", 5.35),
+              ("overload", "(b)  As built: the producer skips frames that have left the gate before it comes to them", 3.13),
+              ("paced", "(c)  As built, and the PS driver sizes its bursts from the frame interval the probe reports", 0.91)]
+    says = {"overload_no_skip": "2 of 10 commit. After frame 2 the producer works for\nframes that have retired, so the second burst is lost too",
+            "overload": "4 of 10 commit: 4 frames skipped,\nand the second burst is served",
+            "paced": "one frame alone, then bursts of 2:\n11 of 11 commit"}
     w, h = fig.get_size_inches()
     for key, title, b0 in panels:
         led, ev = S[key], _events(key)
-        fs.title(fig, 0.3, b0 + 2.14, title, size=9)
-        ax = fs.axes_in(fig, left, b0, wid, 2.02)
+        n, n_commit = len(led["outcomes"]), led["outcomes"].count("commit")
+        assert says[key].replace("\n", " ").find(f"{n_commit} of {n} commit") >= 0, (key, n_commit, n)      # the words follow the record
+        fs.title(fig, 0.3, b0 + tall + 0.13, title, size=9)
+        ax = fs.axes_in(fig, left, b0, wid, tall)
         fs.style(ax, grid="x")
         end = led["cycles"]
         retired = {f: b for what, f, a, b in ev if what == "output packet"}
@@ -280,29 +287,26 @@ def overload(out: pathlib.Path, name: str = "cosim_overload", ext: str = ".png")
         for f, head in enumerate(led["header_cycles"]):
             ax.plot([head, retired[f]], [f, f], color=GREY_M, lw=fs.pt(5), solid_capstyle="butt", zorder=2)        # in the system
             if f in started:
-                ax.barh(f + 0.02, finished.get(f, end) - started[f], left=started[f], height=0.3, color=fs.ORANGE, zorder=3)
+                ax.barh(f + 0.02, finished.get(f, end) - started[f], left=started[f], height=0.34, color=fs.ORANGE, zorder=3)
             commit = led["outcomes"][f] == "commit"
             ax.scatter([retired[f]], [f], s=fs.pt(8) ** 2, marker="s" if commit else "D", c=fs.BLUE if commit else fs.SURFACE,
                        edgecolors=fs.SURFACE if commit else fs.INK, linewidths=fs.pt(2 if commit else 1.6), zorder=6)
         for what, f, a, b in ev:
             if what == "skipped":
                 ax.scatter([b], [f], s=fs.pt(7) ** 2, marker="x", c=fs.ORANGE, linewidths=fs.pt(1.8), zorder=5)
-        ax.axvline(led["second_burst_cycle"], color=fs.INK2, lw=fs.pt(1), ls=(0, (2, 3)), zorder=1)
+        if "second_burst_cycle" in led:
+            at = led["second_burst_cycle"]
+            ax.axvline(at, color=fs.INK2, lw=fs.pt(1), ls=(0, (2, 3)), zorder=1)
+            ax.text(at + 2500, 0.1, "2 more frames arrive", fontsize=7.5, color=fs.INK2, ha="left", va="center")
         ax.set_xlim(0, hi)
-        ax.set_ylim(9.7, -0.7)
-        ax.set_yticks(range(10))
-        ax.set_yticklabels([str(f) for f in range(10)], fontsize=7.5)
-        _kcycles(ax, hi, 40000, label=(key == "overload_skip"))
-        fig.text((left - 0.42) / w, (b0 + 1.01) / h, "frame", fontsize=7.5, color=fs.INK2, ha="center", va="center", rotation=90)
-        n_commit = led["outcomes"].count("commit")
-        if key == "overload":
-            ax.text(hi * 0.012, 8.5, f"{n_commit} of 10 commit. The second burst is lost as well:\nthe producer is still computing for retired frames",
-                    fontsize=7.5, color=fs.INK2, ha="left", va="center", linespacing=1.25)
-        else:
-            ax.text(hi * 0.99, 4.5, f"{n_commit} of 10 commit; {led['skipped_by_producer']} frames skipped;\nthe second burst commits",
-                    fontsize=7.5, color=fs.INK2, ha="right", va="center", linespacing=1.25)
+        ax.set_ylim(n - 0.3, -0.7)
+        ax.set_yticks(range(n))
+        ax.set_yticklabels([str(f) for f in range(n)], fontsize=7.5)
+        _kcycles(ax, hi, 50000, label=(key == "paced"))
+        fig.text((left - 0.4) / w, (b0 + tall / 2) / h, "frame", fontsize=7.5, color=fs.INK2, ha="center", va="center", rotation=90)
+        ax.text(hi * 0.99, 2.0 if key != "paced" else 1.2, says[key], fontsize=7.5, color=fs.INK, ha="right", va="center", linespacing=1.3)
     # key
-    y = 3.36
+    y = 7.56
     ov.plot([0.32, 0.62], [y, y], color=GREY_M, lw=fs.pt(5), solid_capstyle="butt")
     ov.text(0.7, y, "frame in the system", fontsize=7.5, color=fs.INK2, va="center")
     ov.add_patch(plt.Rectangle((2.0, y - 0.045), 0.3, 0.09, fc=fs.ORANGE, ec="none"))
@@ -315,7 +319,7 @@ def overload(out: pathlib.Path, name: str = "cosim_overload", ext: str = ".png")
     ov.text(6.32, y, "skipped", fontsize=7.5, color=fs.INK2, va="center")
     fig.text((left + wid / 2) / w, 0.55 / h, "cycle of the 200 MHz clock", fontsize=7.5, color=fs.INK2, ha="center", va="center")
     fs.save(fig, out / f"{name}{ext}")
-    return ["cosim_overload_events.csv", "cosim_overload_skip_events.csv"]
+    return [f"cosim_{key}_events.csv" for key, _, _ in panels]
 
 
 FIGURES = {"cosim_frames": frames, "cosim_backpressure": backpressure, "cosim_deadline": deadline, "cosim_guard": guard,

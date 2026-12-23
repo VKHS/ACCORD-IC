@@ -20,6 +20,7 @@ plots = ["matplotlib>=3.7", "pandas>=2.0"]
 train = ["torch>=2.1", "brevitas>=0.10", "onnx>=1.15", "qonnx", "torchvision"]
 dev = ["pytest>=7"]
 hw = ["cocotb>=2.0", "yowasp-yosys", "z3-solver"]      # RTL co-simulation and proofs; Icarus Verilog comes from the system
+notebook = ["matplotlib>=3.7", "notebook", "nbclient", "ipykernel"]
 
 [tool.setuptools.packages.find]
 include = ["accord*"]

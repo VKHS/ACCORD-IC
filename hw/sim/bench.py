@@ -16,7 +16,8 @@ port B, and the deadline is the ``expired`` pin of the RTL timer.
 The time the IPs take is an ASSUMPTION, collected in ``Timing``: one cycle per stream or memory word, and the
 cycle costs of the contract's functional model for the work in between. None of it is an HLS report or a
 measurement, and no cycle count of this bench is a statement about the latency of the hardware. What the
-bench does establish holds for any timing: what the shell does with the handshakes it is given.
+bench does establish holds for any timing: what the shell does with the handshakes it is given. ``jitter``
+tests that: it adds random delays to every step of the two IPs and random gaps to their streams.
 """
 from __future__ import annotations
 
@@ -215,14 +216,12 @@ class Producer:
     """Timed model of the producer IP (speculative layer)."""
 
     def __init__(self, bench):
-        self.b, self.ip = bench, ProducerIP(bench.c)
+        self.b, self.ip = bench, ProducerIP(bench.c, skip=bench.skip)
         self.evidence, self.witness = Source(bench, "s_evidence"), Source(bench, "s_witness")
         self.alive = True                               # False: takes no frame (a producer that has stopped)
         self.trunk_extra: dict = {}                     # frame ID -> extra trunk cycles
         self.tamper = None                              # (frame ID, records) -> records put on the wire
         self.after_rows = None                          # coroutine function(frame ID), run after the payload rows
-        self.skip_retired = False                       # what-if, see run()
-        self.skipped = 0
         self.widest = 0                                 # most frames taken and not yet retired
         self.writes: dict = {}                          # cycle -> word address written through port A
         d = bench.dut
@@ -237,29 +236,24 @@ class Producer:
                 await b.edge
             packet = b.ps.frames.popleft()
             t0 = b.now()
-            await ClockCycles(d.clk, len(packet))       # the frame packet from the DMA, a word per cycle
-            if self.skip_retired and self.ip.admitted < int(d.retired.value):
-                # What-if, not in the HLS source: the frame this packet belongs to has already left the gate
-                # (more frames have retired than the producer has taken), so nothing is computed for it.
-                self.ip.admitted += 1
-                self.skipped += 1
-                b.event("skipped", st.head_fields(a, packet[0])[0], t0)
-                continue
-            rows = Rows(a)
+            await b.wait(len(packet) + b.delay(400))    # the frame packet from the DMA, a word per cycle
+            rows, skipped = Rows(a), self.ip.counters[st.PC["skipped"]]
             got = self.ip.frame(packet, rows, int(d.retired.value))
             assert got is not None
             self.widest = max(self.widest, self.ip.admitted - int(d.retired.value))
             frame = st.head_fields(a, packet[0])[0]
             b.event("frame packet", frame, t0)
             evidence, records = got
-            if evidence is None:                        # the exit test closed: nothing is produced
+            if evidence is None:                        # the frame exits, or has left the gate: nothing is produced
+                if self.ip.counters[st.PC["skipped"]] > skipped:
+                    b.event("skipped", frame, t0)
                 continue
             work = list(self.ip.work)
             if self.tamper is not None:
                 records = self.tamper(frame, records)
             t0 = b.now()
             b.event("trunk start", frame, t0)
-            await ClockCycles(d.clk, t.trunk + self.trunk_extra.get(frame, 0))
+            await b.wait(t.trunk + self.trunk_extra.get(frame, 0) + b.delay(3000))
             b.event("trunk", frame, t0)
             t0 = b.now()                                # the payload rows through the write port
             d.pa_en.value = 1
@@ -276,13 +270,12 @@ class Producer:
             if self.after_rows is not None:
                 await self.after_rows(frame)
             t0 = b.now()
-            await self.evidence.send(evidence)
+            await self.evidence.send(evidence, gap=b.gap)
             b.event("evidence", frame, t0)
             t0 = b.now()
             for rec, planes in zip(records, work + [0] * len(records)):
-                if planes:
-                    await ClockCycles(d.clk, t.plane * planes)
-                await self.witness.send(rec)
+                await b.wait(t.plane * planes + b.delay(30))
+                await self.witness.send(rec, gap=b.gap)
             b.event("witness records", frame, t0)
 
 
@@ -311,6 +304,7 @@ class Checker:
         d = self.b.dut
         if self.expired_seen:
             return True, None, None
+        await self.b.wait(self.b.delay(2))
         d.m_evidence_tready.value = int(want_evidence)
         d.m_witness_tready.value = int(want_record)
         await self.b.edge
@@ -344,8 +338,7 @@ class Checker:
                 words.append(int(d.pb_dout.value))
         d.pb_en.value = 0
         self.rows.append((frame, j))
-        if b.t.replay:
-            await ClockCycles(d.clk, b.t.replay)
+        await b.wait(b.t.replay + b.delay(10))
         return st.unpack_payload_row(a, words)
 
     async def run(self) -> None:
@@ -373,8 +366,7 @@ class Checker:
                 elif kind == "idle":
                     answer = True                       # a cycle has passed; the timer ends the wait
                 elif kind == "checked":
-                    if b.t.checker:
-                        await ClockCycles(d.clk, b.t.checker)
+                    await b.wait(b.t.checker + b.delay(20))
                 elif kind == "deadline":
                     b.event("evidence and records", frame, phase)
                     look, phase = b.now(), b.now()
@@ -384,8 +376,7 @@ class Checker:
                 elif kind == "commit":
                     b.event("replay", frame, phase)
                     phase = b.now()
-                    if b.t.commit:
-                        await ClockCycles(d.clk, b.t.commit)
+                    await b.wait(b.t.commit + b.delay(40))
                     b.event("commit", frame, phase)
             self.looked.append(look)
             self.out_count += 1
@@ -393,20 +384,24 @@ class Checker:
             if close:
                 self.out_count = 0
             t0 = b.now()
-            await self.out.send(out, last=close)
+            await self.out.send(out, last=close, gap=b.gap)
             self.retired.append(b.now())
             b.event("output packet", frame, t0)
             b.done.set()
 
 
 class Bench:
-    """The shell with the PS and the two IP models around it."""
+    """The shell with the PS and the two IP models around it. ``jitter`` adds random delays to the steps of the
+    IPs and random gaps to their streams; ``skip=False`` gives a producer without the rule for frames that have
+    already left the gate (accord.pl.ProducerIP), for comparison."""
 
-    def __init__(self, dut, c: Contract, timing: Timing | None = None, seed: int = 1):
-        self.dut, self.c, self.a = dut, c, c.a
+    def __init__(self, dut, c: Contract, timing: Timing | None = None, seed: int = 1, jitter: bool = False, skip: bool = True):
+        self.dut, self.c, self.a, self.skip = dut, c, c.a, skip
         self.size = st.sizes(c.a, c.ncls)
         self.t = timing or Timing.of(c)
         self.rng = random.Random(seed)
+        self.jitter = jitter
+        self.gap = (lambda: self.rng.choice((0, 0, 0, 1, 3))) if jitter else None      # idle cycles before a stream word
         self.edge = RisingEdge(dut.clk)
         self.zero = 0
         self.events: list = []                          # (what, frame ID, first cycle, last cycle)
@@ -417,6 +412,14 @@ class Bench:
     def now(self) -> int:
         """Cycles since the end of reset."""
         return int(get_sim_time("ns")) // PERIOD_NS - self.zero
+
+    def delay(self, most: int) -> int:
+        """A random number of extra cycles up to ``most`` with jitter, else none."""
+        return self.rng.randint(0, most) if self.jitter else 0
+
+    async def wait(self, cycles: int) -> None:
+        if cycles > 0:
+            await ClockCycles(self.dut.clk, cycles)
 
     def event(self, what: str, frame: int, since: int) -> None:
         self.events.append((what, int(frame), int(since), self.now()))

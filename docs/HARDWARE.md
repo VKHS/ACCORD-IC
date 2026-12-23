@@ -68,6 +68,15 @@ is "read only after grant", and replay checks the "current payload; epoch, IDs, 
   left the gate: it compares its own count of frames taken with `retired`, the timer's count of output packets,
   and waits while four frames are in flight. Inside this window the producer may run ahead of the checker, and
   every frame finds its own rows.
+* The same count tells the producer that a frame has left before its turn. When frames arrive faster than they
+  are served, some retire their base logits at the deadline while the producer is still computing for earlier
+  ones. When it has read the packet of a frame and more frames have retired than it has taken, that frame is
+  gone: the producer computes and sends nothing for it and counts it (`skipped`). It is back in step after one
+  packet per frame it was behind, instead of one trunk per frame ([SIMULATION.md](SIMULATION.md), overload).
+* Both rules number the frames by counting, so they rest on the PS sending one frame packet per base packet, in
+  the same order, as `accord/driver.py` does. If a frame packet were lost, the producer would number the
+  following frames one too low and could skip frames that are still in the gate; they would retire their base
+  logits until the next reset. Nothing unsafe follows: neither rule carries authority.
 * The window serves the producer's own results, not safety. A producer that ignored it would overwrite rows
   that are still needed; replay then sees the frame ID of the later frame on them, the earlier frame fails
   `ReplayOK` and retires its base logits, and nothing else becomes visible.
@@ -184,20 +193,26 @@ refused by the header generator.
 ## PS side
 
 `accord/driver.py` is the whole PS side: three DMA transfers per burst (base packets, frame packets, output
-packets), two control registers for the producer (scheduler, slack), one for the checker (burst), and the
-counters both IPs keep (requests, stopping depths, plane counts, verdict reasons, outcomes). It has no call that
-reaches a witness, a grant or a payload row. Frame IDs count modulo 2^12 and the epoch advances whenever they
-wrap, so a (frame ID, epoch) pair does not repeat for 2^28 frames.
+packets), two control registers for the producer (scheduler, slack), one for the checker (burst), the counters
+both IPs keep (requests, stopping depths, plane counts, skipped frames, verdict reasons, outcomes) and the probe
+of the shell. It has no call that reaches a witness, a grant or a payload row. Frame IDs count modulo 2^12 and
+the epoch advances whenever they wrap, so a (frame ID, epoch) pair does not repeat for 2^28 frames.
 
 `accord/pl.py` is a software model of the PL (the two IPs, the two queues and the payload buffer, with the
 producer's frame window) that produces, word for word, the packets and the payload words of the C++ top levels,
 and records every read through the read port. The driver tests and the bring-up comparison run on it.
 
+`AccordDriver.pace()` sizes the bursts. The deadline of a frame counts from the cycle its base packet enters the
+Base FIFO, and a burst enters it at once, so the k-th frame of a burst leaves after k frame intervals. The driver
+takes the interval as an argument or from the probe (the time of a frame that was served alone) and splits what
+it is given into bursts of which every frame is served in time: `accord.shell.frames_in_time`, two frames for an
+interval of 31k cycles against `T_max` = 80k, no limit below about 11.4k.
+
 The driver runs on three boards with the same calls:
 
 | Board | What answers the driver | Use |
 |---|---|---|
-| virtual board (`accord.virtual.VirtualBoard`) | the PL model; no clock, no probe | `make demo`, `hw/ps/bringup.py --virtual`: rehearse a session and its report on a laptop |
+| virtual board (`accord.virtual.VirtualBoard`) | the PL model; no clock, no probe | `make demo`, `hw/ps/bringup.py --virtual`, `notebooks/relation_path.ipynb`: rehearse a session and its report on a laptop |
 | simulated board (`hw/sim`, `SimBoard`) | the RTL shell with the timed models of the two IPs; DMA transfers and probe reads happen at the pins | the scenario `driver` of the co-simulation |
 | the overlay (`accord.driver.from_overlay`) | the hardware | `hw/ps/bringup.py --bit …`; not run in this repository |
 
@@ -260,7 +275,7 @@ its queues stay in step. A run that should count as a measurement is recorded by
 | Kernels and the two IP top levels | `hls/include`, `hls/src` | C simulation on two design points, bit for bit against the reference; with range checks; with `ap_int` word lengths |
 | The two IPs and the payload buffer | `hls/tb/tb_accord.cpp`, part 3 | every golden case; packets of other frames and epochs; a producer that stops, also inside a packet; a reused frame ID; a record flood; payload rows of another frame; ungranted rows and other slots holding arbitrary words; one read per granted row; the frame window; a slot overwritten by a later frame; output bursts |
 | C++ top levels against the PL model | `hls/tb/stream_dump.cpp`, `tests/test_stream.py` | identical evidence, witness, payload and output words and counters |
-| The shell: queues, payload buffer, deadline timer, probe | `hw/rtl/` | co-simulation with timed models of the two IPs and the PS (11 recorded runs); every instance proved by k-induction at the anchor parameters; layer separation read from the netlist; 39 injected defects caught; Yosys cell estimate. **Not run in Vivado** |
+| The shell: queues, payload buffer, deadline timer, probe | `hw/rtl/` | co-simulation with timed models of the two IPs and the PS (15 recorded runs); every instance proved by k-induction at the anchor parameters; layer separation read from the netlist; 39 injected defects caught; Yosys cell estimate. **Not run in Vivado** |
 | HLS script | `hls/scripts/run_hls.tcl` | run under a recording stand-in: two projects, disjoint sources, part, clock, export; **not run in Vitis HLS** |
 | Block design | `hw/pl/accord_overlay.tcl` | run under a recording stand-in: the two IPs and the shell, its parameters, every pin the script names, the payload buffer's two ports, the separation of the layers, the timing gate; **not run in Vivado** |
 | Build script | `hw/pl/build_overlay.sh` | run with both stand-ins, including its error exits |

@@ -8,7 +8,8 @@ end, every counter of both IPs. Any difference is reported; the exit status is 1
 
 The model has no clock. A frame that the board retires at its deadline (DeadlineOK false) is a legitimate
 outcome the model cannot predict: it must carry its base logits, it is counted separately, and the model is
-told about it so that its queues and counters stay in step with the board's.
+told about it so that its queues stay in step with the board's. Counters that depend on when the deadline passed
+(records checked, packets dropped, the work of the producer) are then compared as bounds.
 
 The frames file holds ``H`` (frames, N, D) and ``zB`` (frames, classes), the ``calib.npz`` format of
 ``python -m accord.train.cli export``. The register maps are parsed from the headers Vitis HLS generates
@@ -62,12 +63,33 @@ def compare(board: list[dict], model: list[dict]) -> list[str]:
     return diffs
 
 
-def compare_counters(board: dict, model: dict) -> list[str]:
+def compare_counters(board: dict, model: dict, late: int = 0) -> list[str]:
+    """Differences between the counters of the board and of the model, as readable lines.
+
+    ``late`` is the number of frames the board retired at their deadline. The model serves such a frame with the
+    deadline expired from the start and has its producer compute it. The board may have checked some of its
+    records before the deadline passed, or may have skipped it (the producer's counter ``skipped``: the frame had
+    left the gate before the producer came to it). With late frames, what depends on when is compared as a
+    bound: the board checked no fewer records and dropped no more packets than the model, and its producer did
+    no more work. Everything else must be equal, and without late frames everything must be."""
     diffs = []
-    for ip in ("producer", "checker"):
-        for k, v in model[ip].items():
-            if board[ip][k] != v:
-                diffs.append(f"{ip} counter {k}: board {board[ip][k]}, model {v}")
+    skipped = board["producer"]["skipped"]
+    if skipped > late:
+        diffs.append(f"producer counter skipped: board {skipped}, but only {late} frames retired at their deadline")
+
+    def compare(ip: str, name: str, b, m, rule: str) -> None:
+        if isinstance(m, (list, dict)):
+            for k in (m if isinstance(m, dict) else range(len(m))):
+                compare(ip, f"{name}[{k}]", b[k], m[k], rule)
+        elif not {"equal": b == m, "at most": b <= m, "at least": b >= m}[rule]:
+            diffs.append(f"{ip} counter {name}: board {b}, model {m}" + ("" if rule == "equal" else f" (expected {rule} the model's)"))
+
+    for k, v in model["producer"].items():
+        if k != "skipped":
+            compare("producer", k, board["producer"][k], v, "equal" if not skipped or k in ("frames", "exit") else "at most")
+    for k, v in model["checker"].items():
+        rule = "equal" if not late else {"dropped": "at most", "grants": "at least", "rescues": "at least", "reasons": "at least"}.get(k, "equal")
+        compare("checker", k, board["checker"][k], v, rule)
     return diffs
 
 
@@ -148,11 +170,13 @@ def main(argv=None) -> int:
         got = drv.infer(zB[lo:lo + a.batch], H[lo:lo + a.batch])
         board += got
         model += replay(pl, got, zB[lo:lo + a.batch], H[lo:lo + a.batch])
-    diffs = compare(board, model) + compare_counters(drv.counters(), model_counters(pl))
+    late = sum(not r["exit"] and not r["deadline_ok"] for r in board)
+    counters = drv.counters()
+    diffs = compare(board, model) + compare_counters(counters, model_counters(pl), late)
     report = dict(board="virtual (accord.virtual: the model compared with itself)" if a.virtual else a.bit,
                   frames=len(board), differences=len(diffs), first=diffs[:20], contract=c.digest(),
                   commits=sum(r["commit"] for r in board), exits=sum(r["exit"] for r in board),
-                  retired_at_deadline=sum(not r["exit"] and not r["deadline_ok"] for r in board), probe=drv.probe())
+                  retired_at_deadline=late, skipped_by_producer=counters["producer"]["skipped"], probe=drv.probe())
     print(json.dumps(report, indent=1))
     if a.out:
         Path(a.out).write_text(json.dumps(report, indent=1))

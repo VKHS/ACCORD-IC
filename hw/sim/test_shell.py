@@ -7,6 +7,8 @@ assumed timing of the two IP models (bench.Timing) and are no statement about th
 
     smoke           24 frames in three bursts: outputs, counters and memory equal the reference; the probe
                     equals an independent per-cycle observer
+    jitter          48 frames in bursts of random length, with random delays in both IPs, random gaps in every
+                    stream and a PS that stalls at random: the same results as without a clock
     backpressure    the PS stops taking output packets: the frame window closes, the queues stay within
                     their depths, nothing is lost
     deadline        one slow frame is retired at its deadline with its base logits; its late evidence and
@@ -18,9 +20,14 @@ assumed timing of the two IP models (bench.Timing) and are no statement about th
     guard           a frame whose last look at the timer is as late as it can be: where it retires relative
                     to T_max, with and without the guard band
     driver          the PS driver of accord/driver.py, unmodified, on the simulated board
-    overload        frames arrive faster than the models serve them: late frames retire their base logits,
-                    and the producer goes on computing for frames that have already retired
-    overload_skip   the same with a producer that skips such frames (a what-if of the model, not the HLS source)
+    overload        frames arrive faster than the models serve them: late frames retire their base logits, and
+                    the producer skips the frames that have left the gate before it came to them
+    overload_no_skip  the same with a producer without that rule (a what-if of the model, not the HLS source)
+    paced           the same load through the PS driver, which sizes its bursts from the frame interval the
+                    probe reports: every frame is served
+
+The contract is the test contract (the anchor sizes), or the second design point with
+ACCORD_COSIM_CONTRACT=stress; the shell must have been built with its parameters.
 """
 from __future__ import annotations
 
@@ -35,14 +42,14 @@ from cocotb.task import bridge
 from cocotb.triggers import ClockCycles
 
 from accord import shell, stream as st
-from accord.demo import hls_test_contract
+from accord.demo import hls_stress_contract, hls_test_contract
 from accord.pl import PL
 from accord.virtual import VirtualBoard, synthetic_frames
 from accord.witness import make_witness
 from bench import Bench, SimBoard, Timing
 
 OUT = Path(os.environ.get("ACCORD_COSIM_OUT", "."))
-C = hls_test_contract()
+C = {"test": hls_test_contract, "stress": hls_stress_contract}[os.environ.get("ACCORD_COSIM_CONTRACT", "test")]()
 A = C.a
 SIZE = st.sizes(A, C.ncls)
 TRACE = ("cycle", "base", "evidence", "witness", "out", "frames", "age", "expired", "ahead")
@@ -103,6 +110,7 @@ def common(bench: Bench, probe: dict) -> dict:
     assert probe["max_in_system"] <= bench.params["TIMER_DEPTH"]
     return {"frames": len(ages), "cycles": bench.now(), "ages": ages, "probe": probe, "capacity": cap,
             "widest_window": bench.producer.widest, "payload_collisions": 0,
+            "skipped_by_producer": bench.producer.ip.counters[st.PC["skipped"]],
             "stalled_cycles": {"base": bench.ps.base.stalled, "evidence": bench.producer.evidence.stalled,
                                "witness": bench.producer.witness.stalled, "out": bench.checker.out.stalled}}
 
@@ -180,13 +188,9 @@ async def deadline(dut):
     for b, f in zip(base, frames):                      # one frame per transfer: the next is sent when the last is back
         got += await bench.serve([b], [f])
     await ClockCycles(dut.clk, 8)
-    # the reference, in the order things happened: frame 1 retires before the producer has sent anything for it
+    # the reference: the producer has taken frame 1 in time, but nothing it sends is taken before the deadline
     ref = PL(C)
-    want = [ref.frame(base[0], frames[0])]
-    ref.offer(frames[1])
-    want.append(ref.serve(base[1], deadline_expired=True))
-    while ref.produce():
-        pass
+    want = [ref.frame(base[0], frames[0]), ref.frame(base[1], frames[1], deadline_expired=True)]
     want += [ref.frame(base[2], frames[2]), ref.frame(base[3], frames[3])]
     assert got == want and bench.checker.ip.counters == ref.checker.counters
     r = [st.unpack_out(A, w) for w in got]
@@ -386,12 +390,13 @@ async def driver(dut):
     save("driver", res)
 
 
+SLOW = 29930        # trunk cycles with which the models need about 31.0k cycles per frame, the interval the paper reports
+
+
 async def overloaded(dut, skip: bool) -> dict:
-    """Eight frames at once to models that need about 31.0k cycles per frame (the initiation interval the
-    paper reports; here it is set through the assumed trunk time), and two more frames later."""
-    bench = Bench(dut, C, timing=replace(Timing.of(C), trunk=29930))
+    """Eight frames at once to models that need about 31.0k cycles per frame, and two more frames later."""
+    bench = Bench(dut, C, timing=replace(Timing.of(C), trunk=SLOW), skip=skip)
     await bench.start()
-    bench.producer.skip_retired = skip
     zB, H = synthetic_frames(C, 10, seed=42, exits=False)
     base, frames = packets(zB, H)
     got = await bench.serve(base[:8], frames[:8])
@@ -417,8 +422,7 @@ async def overloaded(dut, skip: bool) -> dict:
     trunks = [e for e in bench.events if e[0] == "trunk start"]
     wasted = [e[1] for e in trunks if e[2] > bench.checker.retired[e[1]]]      # trunk runs begun after the frame had retired
     res.update(frame_interval=bench.checker.retired[1] - bench.checker.retired[0], deadline_cycles=limit, second_burst_cycle=second,
-               outcomes=[outcome(w) for w in got], retired_at_deadline=late, skipped_by_producer=bench.producer.skipped,
-               trunk_runs_for_retired_frames=wasted)
+               outcomes=[outcome(w) for w in got], retired_at_deadline=late, trunk_runs_for_retired_frames=wasted)
     res["events"] = [e for e in bench.events if e[0] in ("trunk", "trunk start", "skipped", "output packet")]
     res["header_cycles"] = bench.ps.headers
     return res
@@ -426,15 +430,77 @@ async def overloaded(dut, skip: bool) -> dict:
 
 @cocotb.test()
 async def overload(dut):
-    res = await overloaded(dut, skip=False)
-    assert res["retired_at_deadline"] == [2, 3, 4, 5, 6, 7, 8, 9]              # the second burst is lost as well
-    assert res["outcomes"][:2] == ["commit", "commit"] and res["trunk_runs_for_retired_frames"]
+    res = await overloaded(dut, skip=True)
+    assert res["retired_at_deadline"] == [2, 3, 4, 5, 6, 7] and res["skipped_by_producer"] == 4
+    assert res["outcomes"][:2] == ["commit", "commit"] and res["outcomes"][8:] == ["commit", "commit"]
+    assert not res["trunk_runs_for_retired_frames"]
     save("overload", res)
 
 
 @cocotb.test()
-async def overload_skip(dut):
-    res = await overloaded(dut, skip=True)
-    assert res["retired_at_deadline"] == [2, 3, 4, 5, 6, 7] and res["skipped_by_producer"] == 4
-    assert res["outcomes"][:2] == ["commit", "commit"] and res["outcomes"][8:] == ["commit", "commit"]
-    save("overload_skip", res)
+async def overload_no_skip(dut):
+    res = await overloaded(dut, skip=False)
+    assert res["retired_at_deadline"] == [2, 3, 4, 5, 6, 7, 8, 9] and res["skipped_by_producer"] == 0
+    assert res["outcomes"][:2] == ["commit", "commit"] and res["trunk_runs_for_retired_frames"]      # the second burst is lost as well
+    save("overload_no_skip", res)
+
+
+@cocotb.test()
+async def paced(dut):
+    """The load of ``overload`` through the PS driver. It serves one frame alone, takes the frame interval from
+    the probe, sizes its bursts, and serves the other ten."""
+    bench = Bench(dut, C, timing=replace(Timing.of(C), trunk=SLOW))
+    await bench.start()
+    drv = SimBoard(bench).driver()
+    zB, H = synthetic_frames(C, 11, seed=42, exits=False)
+
+    def session():
+        drv.start()
+        first = drv.infer(zB[:1], H[:1])
+        limit = drv.pace()
+        return first + drv.infer(zB[1:], H[1:]), limit, drv.probe()
+    got, limit, probe = await bridge(session)()
+    await ClockCycles(dut.clk, 8)
+    base, frames = packets(zB, H)
+    _, clean = reference([(base, frames)])
+    assert [st.pack_out(A, g["frame"], g["epoch"], g["flags"], g["z"]) for g in got] == clean      # every frame as without a clock
+    res = common(bench, probe)
+    interval = res["ages"][0]
+    assert limit == shell.frames_in_time(C, interval) == 2 and probe["expired_events"] == 0 and res["skipped_by_producer"] == 0
+    assert max(res["ages"]) <= bench.params["T_MAX"] - bench.params["T_GUARD"]
+    res.update(frame_interval=interval, burst_max=limit, outcomes=[outcome(w) for w in clean], header_cycles=bench.ps.headers,
+               deadline_cycles=bench.params["T_MAX"] - bench.params["T_GUARD"], equals_reference=True)
+    assert res["outcomes"] == ["commit"] * 11
+    res["events"] = [e for e in bench.events if e[0] in ("trunk", "trunk start", "output packet")]
+    save("paced", res)
+
+
+@cocotb.test()
+async def jitter(dut):
+    """The outcome of a frame that is served in time does not depend on time."""
+    bench = Bench(dut, C, seed=5, jitter=True)
+    await bench.start()
+    n, rng = 48, bench.rng
+    zB, H = synthetic_frames(C, n, seed=17)
+    bench.ps.hold_out = lambda: rng.random() < 0.3
+    bench.ps.gap = lambda: rng.choice((0, 0, 0, 0, 1, 5))
+    bursts, lo = [], 0
+    while lo < n:
+        k = min(n - lo, rng.randint(1, 12))
+        bursts.append(packets(zB[lo:lo + k], H[lo:lo + k], first=lo))
+        lo += k
+    got = []
+    for base, frames in bursts:
+        got += await bench.serve(base, frames)
+        assert bench.ps.tlast == [(len(base) - 1, SIZE["out"] - 1)]
+        await ClockCycles(dut.clk, rng.randint(1, 3000))
+    ref, want = reference(bursts)
+    assert got == want, "output packets differ from the reference"
+    assert bench.producer.ip.counters == ref.producer.counters and bench.checker.ip.counters == ref.checker.counters
+    assert bench.checker.rows == ref.payload.reads and await memory(dut) == ref.payload.words
+    probe = await bench.ps.probe()
+    res = common(bench, probe)
+    assert probe["expired_events"] == 0
+    res.update(bursts=[len(b) for b, _ in bursts], equals_reference=True,
+               outcomes={k: [outcome(w) for w in got].count(k) for k in ("commit", "base logits", "exit")})
+    save("jitter", res)

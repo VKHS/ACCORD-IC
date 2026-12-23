@@ -31,6 +31,7 @@ where the code realises it.
 | Stream formats | AXI4-Stream between the blocks | 32-bit words; header with 12-bit frame ID, 16-bit epoch and a 4-bit kind; packet layouts as in `docs/figures/record_layouts.svg` | `hls/include/accord_stream.h`, `accord/stream.py` |
 | Payload buffer | in the speculative layer, "q8; guarded read port"; replay of the "current payload; epoch, IDs, CRC" | one dual-port block memory with one slot per frame of the non-reuse window (4 slots of `N` rows); a row is the payload bytes and two tag words (CRC-16 and owner; row epoch and frame ID); the slot of a frame is its frame ID modulo 4. The producer IP writes through port A, the checker IP reads through port B for granted rows only | `hls/include/accord_stream.h`, `hw/pl/accord_overlay.tcl` |
 | Frame window | not stated; the paper's frames arrive from the base engine at its initiation interval | the producer IP takes frame `a` only when frame `a − 4` has left the gate (it reads the timer's count of output packets), so a slot is never rewritten while its frame is being served. The driver assigns consecutive frame IDs | `hls/src/accord_producer_top.cpp`, `hw/rtl/accord_deadline_timer.v` |
+| Frames that retired before their turn | not stated | the producer IP takes the packet of a frame that has already left the gate (more frames have retired than it has taken) and computes nothing for it; it counts such frames (`skipped`). A frame that exits counts as an exit | `hls/src/accord_producer_top.cpp` |
 | Request cost of the gap scheduler | gap gain per cycle, the cost having plane, bank and service terms | one cycle per request (`cost_plane`); the Python scheduler takes a cost function | `accord/certify.py::_pick_gap`, `hls/include/accord_certify.h` |
 | The producer's copy of the base logits | the sidecar uses the margins of `z_B` | a copy of the base packet in front of the lattice, on the producer's own stream, so that the base path does not pass through the producer. The checker recomputes every request from its own `z_B` | `accord_stream.h::write_frame` |
 | Evidence queue | not in Fig. 1 | 4 packets, the length of the non-reuse window | `contract/gen_contract.py::overlay_params` |
@@ -115,5 +116,6 @@ Every number in the calibration report is a held-out statistic and is labelled `
   and the shell do not depend on them.
 * The guard band of the deadline (220 cycles at the anchor) is the bound of the functional cost model, not an
   HLS latency. It has to be confirmed after synthesis.
-* A producer that skips frames which have already retired is evaluated in the model of the co-simulation only;
-  the HLS source does not have it.
+* The producer numbers frames by counting, for its frame window and for skipping frames that have left the gate.
+  Both rules rest on the PS sending one frame packet per base packet, in the same order. A lost frame packet
+  would cost the frames after it their relation path until a reset; it could not make anything unsafe visible.

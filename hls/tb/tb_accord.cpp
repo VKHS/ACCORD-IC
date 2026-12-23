@@ -473,7 +473,8 @@ void attacks(Tally& t) {
 // between them. streams_case replays one golden case through them and requires the visible result of
 // run_frame; tops() adds what a vector cannot express: packets of other frames, a producer that stops, a
 // reused frame ID, a flood of records, payload rows of another frame, a slot overwritten by a later frame,
-// the frame window, an evidence packet cut short, and the TLAST of an output burst.
+// the frame window, frames that left the gate before the producer came to them, an evidence packet cut short,
+// and the TLAST of an output burst.
 struct Rig {
     axis_stream frame, base, evidence, witness, out;
     u32 payload[PAYLOAD_WORDS];         // the payload buffer: written by the producer IP, read by the checker IP
@@ -486,9 +487,10 @@ struct Rig {
 u32 g_retired = 0, g_admitted = 0;
 
 // The producer IP on the frame packet at its port; true when it took the packet. The testbench serves frames
-// one at a time unless a case keeps the window itself, so every frame before this one counts as retired.
+// one at a time unless a case keeps the count itself, so every frame before this one counts as retired and this
+// one does not (in the cases where the testbench plays the trunk, frames retire that the producer never took).
 bool produce(Rig& rig, int scheduler, i64 slack, bool own_window = false) {
-    if (!own_window && static_cast<i32>(g_admitted - g_retired) > 0) g_retired = g_admitted;
+    if (!own_window) g_retired = g_admitted;
     const std::size_t before = rig.frame.size();
     accord_producer(rig.frame, rig.evidence, rig.witness, rig.payload, &g_retired, scheduler, slack, rig.pc);
     const bool taken = rig.frame.size() != before;
@@ -857,6 +859,52 @@ void tops(Tally& t) {
         }
         t.ok(rig.evidence.empty() && rig.witness.empty() && rig.frame.empty(), "tops: window frames consumed", 0, 0, "tops");
         next_id += NONREUSE + 1;
+    }
+    // frames that left the gate before the producer came to them: they retired z_B at their deadline. The producer
+    // takes their packets, computes and sends nothing for them and writes no payload row; a frame that exits is
+    // counted as an exit all the same; the first frame that is still in the gate is served as usual
+    {
+        static FrameIn ins[4];
+        static FrameOut refs[4];
+        static lat_t Hs[4][N][D];
+        next_id += 20;
+        g_retired = g_admitted;                                // nothing in flight
+        for (int n = 0; n < 4; ++n) {
+            if (n == 1) {                                      // the second of them is a frame that exits
+                ins[n] = FrameIn{};
+                ins[n].frame = next_id + n; ins[n].epoch = 21;
+                logits_with_lead(g, 0, THETA_EXIT + 5, ins[n].zB);
+                write_frame(rig.frame, ins[n].frame, ins[n].epoch, ins[n].zB, Hs[0]);
+            } else {
+                offer(next_id + n, ins[n], refs[n], Hs[n], true);
+            }
+        }
+        bool late = true;
+        for (int n = 0; n < 3; ++n) {                          // three frames retire while the producer has taken none
+            in = ins[n];
+            const Visible v = serve(&late, false);
+            t.ok(is_base(v) && ((v.flags & OF_EXIT) != 0) == (n == 1) && ((v.flags & OF_DEADLINE) != 0) == (n == 1),
+                 "tops: a frame without a producer retires z_B", v.flags, n, "tops");
+        }
+        static u32 before[PAYLOAD_WORDS], pc0[PC_COUNT];
+        for (int n = 0; n < PAYLOAD_WORDS; ++n) before[n] = rig.payload[n];
+        for (int n = 0; n < PC_COUNT; ++n) pc0[n] = rig.pc[n];
+        bool taken = true;
+        for (int n = 0; n < 3; ++n) taken = produce(rig, ins[n].scheduler, -1, true) && taken;
+        bool untouched = true, no_work = true;
+        for (int n = 0; n < PAYLOAD_WORDS; ++n) untouched = untouched && before[n] == rig.payload[n];
+        for (int n = PC_REQ_R1; n < PC_COUNT; ++n) no_work = no_work && (n == PC_SKIPPED || rig.pc[n] == pc0[n]);
+        t.ok(taken && rig.evidence.empty() && rig.witness.empty() && untouched && no_work,
+             "tops: nothing is computed for frames that have left", 0, 1, "tops");
+        t.ok(rig.pc[PC_FRAMES] == pc0[PC_FRAMES] + 3 && rig.pc[PC_SKIPPED] == pc0[PC_SKIPPED] + 2 && rig.pc[PC_EXIT] == pc0[PC_EXIT] + 1,
+             "tops: skipped frames are counted, an exit as an exit", rig.pc[PC_SKIPPED] - pc0[PC_SKIPPED], 2, "tops");
+        t.ok(produce(rig, ins[3].scheduler, -1, true) && !rig.evidence.empty() && rig.frame.empty(),
+             "tops: the producer is back in step", 0, 1, "tops");
+        const u32 dropped = rig.cc[CC_DROPPED];
+        in = ins[3];
+        compare_visible(serve(&no, false), in, refs[3], t, "tops: the frame after skipped ones");
+        t.ok(rig.pc[PC_SKIPPED] == pc0[PC_SKIPPED] + 2 && rig.cc[CC_DROPPED] == dropped, "tops: a frame in the gate is not skipped", 0, 0, "tops");
+        next_id += 5;
     }
     // a producer that ignores the window writes the slot of a frame that is still being served: that frame loses
     // its correction at replay and nothing else happens; the later frame is served from the slot it wrote
