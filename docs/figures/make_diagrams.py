@@ -832,6 +832,174 @@ def fig_repo_map() -> SVG:
     return s
 
 
+# ======================================================================================= paper Fig. 1
+def _ledger() -> dict:
+    return json.loads((ROOT / "ledger" / "paper_reported.json").read_text(encoding="utf-8"))
+
+
+def fig_queues_tails() -> SVG:
+    L = _ledger()
+    F1, cfg, own = L["fig1_dataflow"], L["config"], L["table4_ownership"]["optimized"]
+    Q, bar = F1["queues_depth_max_occupancy"], F1["lut_bar_optimized"]
+    cap = L["table4_ownership"]["zu3eg_capacity"]["lut"]
+    tails = dict(zip(cfg["conditional_tails_kcycles"]["order"], cfg["conditional_tails_kcycles"]["optimized"]))
+    lat = cfg["latency_budget_kcycles"]["optimized"]
+    s = SVG(W, 664, "Queues, latency tails and LUT ownership on the transaction path (after the paper's Fig. 1)",
+            "The stages of one frame's transaction in three trust layers, each with the queue depth and maximum "
+            "occupancy, the tensor shapes and formats, and the conditional latency tails the paper reports for the "
+            "optimized build, followed by the post-route LUT ownership bar. All numbers are values reported in the "
+            "paper, read from ledger/paper_reported.json.")
+
+    def queue(b, key, col):
+        depth, occ = Q[key]
+        x0, x1, y = b["x"] + 12, b["x"] + b["w"] - 12, b["y"] + b["h"] - 24
+        tw = text_width(f"{occ} / {depth}", F_SMALL)
+        w = x1 - x0 - tw - 8
+        s.rect(x0, y, w, 12, rx=2, sw=1.2, fill="#FFFFFF", stroke=col)
+        s.rect(x0, y, w * occ / depth, 12, rx=2, sw=1.2, fill=col, stroke=col)
+        s.text(x1, y + 11, f"{occ} / {depth}", size=F_SMALL, anchor="end")
+
+    def stage(x, y, w, h, title, lines, kind, q=None):
+        b = s.box(x, y, w, h, title, [(ln, SUB) for ln in lines], kind=kind, valign="top")
+        if q:
+            queue(b, q, C[kind][1])
+        return b
+
+    # ---------------------------------------------------------------- base path
+    s.region(10, 10, 930, 128, "base_bg", "BASE PATH", note="every frame; the graph path cannot stall it")
+    fin = stage(24, 44, 150, 84, "AXI4-Stream in", [f"one frame per", f"{cfg['ii_cycles']['optimized'] / 1000:.1f}k cycles (II)"],
+                "white")
+    sbe = stage(198, 44, 292, 84, "Stable Base Engine", ["FINN CNN, q3–q6 roles",
+                f"{cfg['sbe']['dense_equivalent_params_m']}M dense-equivalent parameters",
+                f"at {cfg['sbe']['storage_equivalent_bits']} storage-equivalent bits"], "base")
+    fifo = stage(540, 44, 170, 84, "Base FIFO", ["strict priority"], "base", q="base_fifo")
+    outq = stage(760, 44, 166, 84, "Output queue", [f"p99.9 {lat['p999']:.1f}k of 80k"], "white", q="output")
+    s.line([fin["r"], sbe["l"]], color=ARROW["base"])
+    s.line([sbe["r"], fifo["l"]], color=ARROW["base"])
+    s.label(515, 80, "z_B", color=INK, bg_fill="#F7F7F7")
+    s.line([fifo["r"], outq["l"]], color=ARROW["base"])
+    s.label(735, 80, "z_B", color=INK, bg_fill="#F7F7F7")
+
+    # ---------------------------------------------------------------- speculative
+    s.region(10, 150, 930, 140, "spec_bg", "SPECULATIVE · UNTRUSTED", title_right=True)
+    tr = stage(24, 186, 214, 92, "Integer trunk", ["P: 16×24 payloads (q8)", "q, k: 16×16 words (q10)"], "spec")
+    sp = stage(262, 186, 200, 92, "Bit-plane split", ["q6 code +", "4 residual planes"], "spec")
+    ca = stage(486, 186, 216, 92, "NRE + CA-ARCS", [f"tails: NRE +{tails['NRE']:.2f}k,",
+                                                   f"rescue +{tails['rescue']:.2f}k cycles"], "spec")
+    pw = stage(726, 186, 200, 92, "Proposal + witness", ["queue to the checker"], "spec", q="proposal_witness")
+    s.line([(218, 128), (218, 186)], color=ARROW["base"])
+    s.label(210, 168, "H: 16×128", anchor="end", color=INK, bg_fill="#FFF8F0")
+    s.line([tr["r"], sp["l"]], color=ARROW["spec"])
+    s.line([sp["r"], ca["l"]], color=ARROW["spec"])
+    s.line([ca["r"], pw["l"]], color=ARROW["spec"])
+
+    # ---------------------------------------------------------------- permission boundary
+    s.line([(10, 322), (940, 322)], color=ARROW["err"], sw=1.8, dash="8 5", head=False)
+    s.label(300, 326, "permission boundary", anchor="start", color=ARROW["err"], bold=True)
+
+    # ---------------------------------------------------------------- trusted gate
+    s.region(10, 346, 930, 148, "trust_bg", "TRUSTED GATE", title_right=True)
+    ck = stage(24, 382, 172, 100, "Checker", [f"full pool: {F1['checker_full_pool_candidates']} candidates",
+                                              f"tail +{tails['checker']:.2f}k cycles"], "trust", q="checker")
+    gct = stage(214, 382, 146, 100, "GCT", [f"tail +{tails['GCT']:.2f}k", "cycles"], "trust", q="gct")
+    rp = stage(378, 382, 146, 100, "Replay", ["epoch, owner,", "CRC-16"], "trust", q="replay")
+    ms = stage(542, 382, 132, 100, "Messages", ["gate q5,", "shift q4"], "trust")
+    sh = stage(692, 382, 122, 100, "Shadow", ["q24 state"], "trust", q="shadow")
+    cm = s.box(832, 382, 94, 100, "Commit", [("once per", SUB), ("frame", SUB)], kind="trust", sw=2.0, valign="top")
+    for n, (a, b) in enumerate([(ck, gct), (gct, rp), (rp, ms), (ms, sh), (sh, cm)], start=2):
+        s.line([a["r"], b["l"]], color=ARROW["trust"], sw=1.8 if n == 2 else 1.4)
+        s.badge((a["r"][0] + b["l"][0]) / 2, a["cy"] + 24, n, color=ARROW["trust"], r=9)
+    s.line([cm["r"], (952, cm["cy"]), (952, outq["cy"]), (926, outq["cy"])], color=ARROW["trust"], sw=2.0)
+    s.line([(826, 278), (826, 304), (110, 304), (110, 382)], color=ARROW["spec"], sw=1.8)
+    s.badge(110, 322, 1, color=ARROW["err"])
+
+    # ---------------------------------------------------------------- LUT ownership bar
+    s.text(24, 524, f"Post-route LUTs, optimized build ({bar['total_k']}k of {cap / 1000:.1f}k on the ZU3EG)", size=F_BODY, bold=True)
+    parts = [("base_sbe_tokenizer_fifo", "base", C["base"][0], C["base"][1]),
+             ("speculative_trunk_qk_ca_arcs", "spec.", C["spec"][0], C["spec"][1]),
+             ("gate_checker_gct_replay", "", C["trust"][0], C["trust"][1]),
+             ("gate_messages_shadow_commit", "", "#B5DED5", C["trust"][1])]
+    tot = sum(own[k][0] for k, *_ in parts)
+    x = 24.0
+    for k, name, fill, stroke in parts:
+        w = 912 * own[k][0] / tot
+        s.rect(x, 536, w, 30, rx=3, fill=fill, stroke=stroke)
+        lab = f"{name} {own[k][4]}% · {own[k][0]}k" if name == "base" else (f"{name} {own[k][4]}%" if name else f"{own[k][4]}%")
+        s.text(x + w / 2, 556, lab, size=F_SMALL, anchor="middle", within=(x, x + w))
+        x += w
+    s.text(24, 588, "base path: SBE, tokenizer, FIFO · spec.: trunk, q/k words, CA-ARCS", size=F_SMALL, color=MUTED)
+    gate = f"gate {bar['gate_pct']}% of LUTs · {bar['gate_dsp'][0]} of {bar['gate_dsp'][1]} DSP · proof + visibility state {bar['proof_plus_visibility_kib']} KiB"
+    s.text(936, 588, gate, size=F_SMALL, color=MUTED, anchor="end")
+
+    # ---------------------------------------------------------------- key
+    s.rect(24, 612, 60, 12, rx=2, sw=1.2, fill="#FFFFFF", stroke=MUTED)
+    s.rect(24, 612, 30, 12, rx=2, sw=1.2, fill=MUTED, stroke=MUTED)
+    s.text(92, 623, "a / b: maximum occupancy a of queue depth b", size=F_SMALL)
+    s.badge(446, 618, "1", color=ARROW["err"], r=9)
+    s.text(462, 623, "–", size=F_SMALL)
+    s.badge(486, 618, "6", color=ARROW["trust"], r=9)
+    s.text(504, 623, "transaction steps", size=F_SMALL)
+    s.text(24, 650, "Values reported in the paper (Fig. 1 and Table 4, optimized build); source: ledger/paper_reported.json.",
+           size=F_SMALL, color=MUTED)
+    return s
+
+
+# ======================================================================================= paper Fig. 3(a)
+def fig_toolflow() -> SVG:
+    T = _ledger()["fig3a_toolflow"]
+    s = SVG(W, 766, "Compile-time toolflow of the paper and the repository entry point of each step",
+            "Left: the seven compile-time steps of the paper's Fig. 3(a) with the counts the paper reports. Middle: "
+            "the file of this repository that implements or drives the step. Right: how the step is exercised "
+            "without the vendor tools or a board.")
+    heads = [(24, 290, "Step (paper, Fig. 3a)"), (334, 300, "Entry point in this repository"),
+             (654, 282, "Exercised here by")]
+    for x, w, t in heads:
+        s.text(x, 30, t, size=F_BODY, bold=True)
+    R, O = T["rtl_proofs"], T["pnr_runs"]
+    rows = [
+        ("Brevitas QAT → QONNX", ["q3–q10 roles, 360 epochs,", "5 seeds"], "con",
+         ["accord/train/cli.py", "accord/model/network.py", "slurm/train.sbatch"],
+         ["NumPy training of the same", "objective; torch model equal", "to the integer pipeline"]),
+        ("Contract → C_q10", ["q10 RNE, tie order,", "Commit rule"], "con",
+         ["accord/export/cli.py", "accord/contract.py", "contract/gen_contract.py"],
+         ["JSON round trip and digest;", "header up to date", "(gen_contract.py --check)"]),
+        ("FINN: Stable Base Engine", ["q3–q6 dataflow build"], "base",
+         ["accord/export/to_qonnx.py", "accord/export/finn_build.py", "slurm/export.sbatch"],
+         ["QONNX graph export checked", "for integer tables and", "quantizer annotations"]),
+        ("HLS IPs", ["producer and checker", "(paper: 2 IPs)"], "spec",
+         ["hls/src/accord_*_top.cpp", "hls/scripts/run_hls.tcl", "hls/Makefile"],
+         ["C simulation of the kernels,", "bit-exact against golden", "vectors of the reference"]),
+        ("RTL proofs", [f"{R['reference'][0]}/{R['reference'][1]} (reference),",
+                        f"{R['optimized'][0]}/{R['optimized'][1]} (optimized)"], "trust",
+         ["accord/theory.py", "tests/test_theory.py", "tests/test_checker.py"],
+         ["lemmas, propositions and", "theorems as randomized and", "exhaustive model checks"]),
+        ("Place & route", [f"{O['reference']}/{O['optimized']} runs,", "WNS +0.62/+0.85 ns"], "base",
+         ["hls/scripts/run_hls.tcl", "accord/regmap.py", "accord/hwlayout.py"],
+         ["register map and record", "layouts generated and", "checked against the kernels"]),
+        ("Board campaigns", [f"{T['boards']['reference']}/{T['boards']['optimized']} boards,",
+                             f"{T['bursts']['reference']}/{T['bursts']['optimized']} bursts"], "ps",
+         ["hw/ps/bringup.py", "hw/measure/run_campaign.py", "accord/measure/, accord/stats/"],
+         ["driver and reduction run on", "a software model of the", "overlay; statistics on the ledger"]),
+    ]
+    y = 46
+    for i, (title, sub, kind, entry, how) in enumerate(rows):
+        a = s.box(24, y, 290, 84, title, [(ln, SUB) for ln in sub], kind=kind)
+        b = s.box(334, y, 300, 84, None, [(ln, MOD) for ln in entry], kind="white", align="left")
+        c = s.box(654, y, 282, 84, None, [(ln, SUB) for ln in how], kind="white", align="left")
+        s.badge(24, y, i + 1, color=C[kind][1])
+        s.line([a["r"], b["l"]], color=ARROW["muted"])
+        s.line([b["r"], c["l"]], color=ARROW["muted"])
+        if i < len(rows) - 1:
+            s.line([(a["cx"], y + 84), (a["cx"], y + 98)], color=ARROW["ink"])
+        y += 98
+    s.text(24, y + 8, "Counts in the left column are values reported in the paper (reference/optimized build). Synthesis, "
+           "place and route", size=F_SMALL, color=MUTED)
+    s.text(24, y + 26, "and board runs need the vendor tools and the ZU3EG board; the right column lists what runs "
+           "without them.", size=F_SMALL, color=MUTED)
+    return s
+
+
+
 FIGURES = {
     "system_overview": fig_system_overview,
     "frame_sequence": fig_frame_sequence,
@@ -846,6 +1014,8 @@ FIGURES = {
     "record_layouts": fig_record_layouts,
     "verification_map": fig_verification_map,
     "repo_map": fig_repo_map,
+    "queues_tails": fig_queues_tails,
+    "toolflow": fig_toolflow,
 }
 
 

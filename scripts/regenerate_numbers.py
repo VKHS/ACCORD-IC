@@ -183,6 +183,50 @@ def main() -> int:
     check("Sec. 5", "phi_cert coefficient on A", theory.phi_cert_bound(0, f, 0) - 0.36, tc["phi_cert_coeff_on_A"], 0.0006)
     check("Sec. 5", "Fig. 2 example T_cert", theory.t_cert_eq8(tc["fig2_example_gap"]), tc["fig2_example_T_cert"], 0)
 
+    # ---- Fig. 5: the composites of panel (a) against panels (b)-(e) and the text -----------
+    f5 = L["breadth"]["fig5"]; tasks = f5["tasks"]
+    cb, pa, cc = f5["b_clustervig_over_optimized"], f5["a_composite_plane"], f5["c_codesigned"]
+    top_opt, top_cv = L["breadth"]["top1_opt_pct"], L["breadth"]["top1_clustervig_pct"]
+    for i, t in enumerate(tasks):
+        x, y = pa["peers"]["ClusterViG"][t]                    # AEDP and A_R relative to optimized
+        edp = x * y * top_opt[i] / top_cv[i]                   # EDP99 = A_R * AEDP / Top-1
+        check("Fig. 5", f"ClusterViG AEDP ratio, {t}", x, cb["aedp"][i], 0.06)
+        check("Fig. 5", f"ClusterViG EDP99 ratio = A_R AEDP / Top-1, {t}", edp, cb["edp99"][i], 0.06)
+        check("Fig. 5", f"ClusterViG U_sigma ratio = AEDP / EDP99, {t}", x / edp, cb["u_sigma"][i], 0.06)
+        check("Fig. 5", f"EDP99 share of the log ratio (%), {t}", 100 * comp.log_share(edp, x),
+              cb["edp99_log_share_pct"][i], 0.6)
+    prods = [x * y for peer in pa["peers"].values() for x, y in peer.values()]
+    lo_hi = L["breadth"]["peer_product_ratio_range"]
+    check("Fig. 5", "smallest peer product A_R AEDP / optimized", min(prods), lo_hi[0], 0.08)
+    check("Fig. 5", "largest peer product A_R AEDP / optimized", max(prods), lo_hi[1], 0.08)
+    ref_tot, opt_tot = L["table4_ownership"]["reference"]["total"], L["table4_ownership"]["optimized"]["total"]
+    u_ref = comp.utilization_sigma(ref_tot[0] * 1e3, ref_tot[1] * 1e3, ref_tot[2], ref_tot[3])
+    u_opt = comp.utilization_sigma(opt_tot[0] * 1e3, opt_tot[1] * 1e3, opt_tot[2], opt_tot[3])
+    hd = L["headline"]
+    check("Fig. 5", "reference build AEDP / optimized, CIFAR-100 (Tables 4-5)",
+          comp.aedp(hd["ref_edp99"], u_ref) / comp.aedp(hd["edp99_opt"], u_opt), pa["reference_build"]["CIFAR-100"][0], 0.03)
+    check("Fig. 5", "reference build A_R / optimized, CIFAR-100 (Tables 4-5)",
+          comp.ar(hd["ref_top1_pct"], u_ref) / comp.ar(hd["top1_opt_pct"], u_opt), pa["reference_build"]["CIFAR-100"][1], 0.005)
+    for pt in cc["all_48_points"]:
+        check("Fig. 5", f"AEDP / anchor factorises, N = {pt['N']}, D = {pt['D']}",
+              cc["aedp_over_anchor_N"][str(pt["N"])] * cc["aedp_over_anchor_D"][str(pt["D"])], pt["aedp_over_anchor"], 0.003)
+    dq, de = f5["d_q6_closure_pct"], f5["e_demand_over_anchor"]
+    c100 = L["breadth"]["cifar100_q6_closure_pct"]
+    check("Fig. 5", "CIFAR-100 q6 closure at N = 16 (%)", dq["N_at_D128"]["CIFAR-100"][0], c100["N16_to_N96_D128"][0], 0)
+    check("Fig. 5", "CIFAR-100 q6 closure at N = 96 (%)", dq["N_at_D128"]["CIFAR-100"][-1], c100["N16_to_N96_D128"][1], 0)
+    check("Fig. 5", "CIFAR-100 q6 closure at D = 64 (%)", dq["D_at_N16"]["CIFAR-100"][0], c100["D64_to_D256_N16"][0], 0)
+    check("Fig. 5", "CIFAR-100 q6 closure at D = 256 (%)", dq["D_at_N16"]["CIFAR-100"][1], c100["D64_to_D256_N16"][1], 0)
+    check("Fig. 5", "CIFAR-100 plane-service demand at N = 96", de["N_at_D128"]["CIFAR-100"][-1],
+          L["breadth"]["plane_service_demand_vs_anchor_at_N96"], 0.05)
+    check("Fig. 5", "anchor q6 closure = the headline 87 %", dq["N_at_D128"]["CIFAR-100"][0], hd["q6_closure_pct"], 0)
+    f1 = L["fig1_dataflow"]["lut_bar_optimized"]
+    check("Fig. 1", "gate LUT share = 6.1 + 6.4 (%)", f1["gate_checker_gct_replay_pct"] + f1["gate_messages_shadow_commit_pct"],
+          f1["gate_pct"], 0.051)
+    check("Fig. 1", "LUT shares sum to 100 (%)", f1["base_pct"] + f1["speculative_pct"] + f1["gate_pct"], 100.0, 0.11)
+    check("Fig. 3", "reference admitted frames = 6.9 + 0.1 + 21.0 (%)",
+          f3["r_frame_2_pct_reference"] + f3["fail_closed_pct_of_frames"]["reference"] + f3["reference_lower_degree_or_base_pct"],
+          f3["admitted_pct_of_frames"]["reference"], 0.051)
+
     # ---- composites (derived only, no printed value to compare with) -----------------------
     own = L["table4_ownership"]["optimized"]["total"]
     u_sigma = comp.utilization_sigma(own[0] * 1e3, own[1] * 1e3, own[2], own[3])

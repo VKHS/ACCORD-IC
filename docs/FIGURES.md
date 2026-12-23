@@ -29,6 +29,8 @@ its text fits, and the scripts stop instead of drawing a label that spills over.
 | 13 | [record_layouts.svg](figures/record_layouts.svg) | byte layout of every record | code (`accord.hwlayout.dtypes()`) |
 | 21 | [verification_map.svg](figures/verification_map.svg) | which test or tool checks each claim | code (the 28-of-28 mutation result from `ACCORD_FULL_MUTATION=1`) |
 | 41 | [repo_map.svg](figures/repo_map.svg) | the directories of the repository | code |
+| 42 | [queues_tails.svg](figures/queues_tails.svg) | queue depth and maximum occupancy per stage, conditional tails and LUT ownership, after the paper's Fig. 1 | paper (Fig. 1, Table 4) |
+| 43 | [toolflow.svg](figures/toolflow.svg) | the paper's compile-time toolflow (Fig. 3a) and the repository entry point of each step | paper (counts); code (file names) |
 
 ## ACCORD-IC: data figures (`scripts/make_figures.py --docs`)
 
@@ -44,9 +46,9 @@ The plotted numbers of each figure are written to [figures/data/](figures/data/)
 | 17 | [paired_controls.svg](figures/paired_controls.svg) | paired CIFAR-100 controls, after the paper's Fig. 4 | paper (Table 5); intervals recomputed by `accord.stats` |
 | 18 | [tost_power.svg](figures/tost_power.svg) | Proposition 2: standard error and power of the equivalence test | code (`accord.stats.paired`); the two points are paper |
 | 19 | [zero_event_bounds.svg](figures/zero_event_bounds.svg) | zero-event Clopper–Pearson bounds and Table 6's endpoints | code (`accord.stats.bounds`); n per endpoint is paper |
-| 20 | [breadth.svg](figures/breadth.svg) | Top-1 over four tasks; q6 closure at the sweep ends | paper (Sec. 7) |
+| 20 | [breadth.svg](figures/breadth.svg) | breadth over four tasks, after the paper's Fig. 5: composite plane, ClusterViG ratios, 48 co-designed builds, q6 closure and plane-service demand | paper (Fig. 5; scatter points read from its vector graphics by `scripts/read_paper_fig5.py`) |
 
-`python scripts/make_figures.py` (without `--docs`) writes the paper's Figs. 2 and 4 as PNG with their CSV files
+`python scripts/make_figures.py` (without `--docs`) writes the paper's Figs. 2, 4 and 5 as PNG with their CSV files
 to `outputs/figures/`.
 
 ## GNNACC (`gnnacc/docs/figures/make_figures.py`)

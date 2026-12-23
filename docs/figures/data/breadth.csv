@@ -1,5 +1,5 @@
-task,top1_clustervig_pct,top1_opt_pct
-CIFAR-10,99.2,99.7
-CIFAR-100,91.1,93.0
-Imagenette-10,98.8,99.2
-Tiny-ImageNet,79.2,81.2
+task,top1_clustervig_pct,top1_opt_pct,q6_closure_N16,q6_closure_N32,q6_closure_N64,q6_closure_N96,q6_closure_D64,q6_closure_D256,demand_N16,demand_N32,demand_N64,demand_N96,demand_D64,demand_D256
+CIFAR-10,99.2,99.7,91,84,76,69,84,95,1.0,1.52,2.26,2.9,1.45,0.76
+CIFAR-100,91.1,93.0,87,80,72,65,80,91,1.0,1.4,1.98,2.48,1.35,0.81
+Imagenette-10,98.8,99.2,90,83,75,68,83,94,1.0,1.48,2.18,2.79,1.42,0.77
+Tiny-ImageNet,79.2,81.2,81,74,66,59,74,85,1.0,1.28,1.68,2.03,1.24,0.87

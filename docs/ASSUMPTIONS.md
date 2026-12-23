@@ -75,8 +75,13 @@ Every number in the calibration report is a held-out statistic and is labelled `
 * **Fig. 2 (b, c), constructed example.** The paper does not publish the seed. `accord/demo.py` searches for
   the lowest seed of its own generator whose destination is open after q6, closed after one uniformly
   disclosed plane, and has Eq. (8) depth 3. The example is this repository's and is labelled as such.
-* **Figs. 3 and 5.** Their data (branch rates, latency budget; breadth over 48 builds) are not in the ledger and
-  are not regenerated.
+* **Figs. 1, 3 and 5.** Every number these figures print is in the ledger (`fig1_dataflow`, `fig3_rates`,
+  `fig3a_toolflow`, `breadth.fig5`) and the figures are redrawn from it. The marker positions of Fig. 5 (a) and
+  (c) are not printed in the paper; `scripts/read_paper_fig5.py` reads them from the vector graphics of the
+  figure and the ledger keeps them to three decimals, which is the plotting precision of the figure and no more.
+  Two consistency properties of those points are checked by `scripts/regenerate_numbers.py`: the ClusterViG
+  points reproduce the ratios printed in panel (b), and the 48 AEDP values of panel (c) factorise into a factor
+  of N times a factor of D.
 * **Tables.** `ledger/paper_reported.json` is a transcription of the accepted paper. A quantity the paper does
   not report is left out of the ledger, not filled in.
 

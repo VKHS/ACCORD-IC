@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="664" viewBox="0 0 960 664" role="img" aria-labelledby="t d">
+<title id="t">Queues, latency tails and LUT ownership on the transaction path (after the paper&#x27;s Fig. 1)</title>
+<desc id="d">The stages of one frame&#x27;s transaction in three trust layers, each with the queue depth and maximum occupancy, the tensor shapes and formats, and the conditional latency tails the paper reports for the optimized build, followed by the post-route LUT ownership bar. All numbers are values reported in the paper, read from ledger/paper_reported.json.</desc>
+<defs><marker id="ah0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="at0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="ahB3122E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B3122E"/></marker><marker id="atB3122E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B3122E"/></marker></defs>
+<rect width="960" height="664" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="930.0" height="128.0" rx="10" fill="#F7F7F7" stroke="#4D4D4D" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre" font-weight="bold">BASE PATH</text>
+<text x="928.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">every frame; the graph path cannot stall it</text>
+<rect x="24.0" y="44.0" width="150.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="99.0" y="64.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">AXI4-Stream in</text>
+<text x="99.0" y="82.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">one frame per</text>
+<text x="99.0" y="99.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">31.0k cycles (II)</text>
+<rect x="198.0" y="44.0" width="292.0" height="84.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="344.0" y="64.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Stable Base Engine</text>
+<text x="344.0" y="82.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">FINN CNN, q3–q6 roles</text>
+<text x="344.0" y="99.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0.84M dense-equivalent parameters</text>
+<text x="344.0" y="116.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">at 1.44 storage-equivalent bits</text>
+<rect x="540.0" y="44.0" width="170.0" height="84.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="625.0" y="64.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Base FIFO</text>
+<text x="625.0" y="82.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">strict priority</text>
+<rect x="552.0" y="104.0" width="108.8" height="12.0" rx="2" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.2"/>
+<rect x="552.0" y="104.0" width="81.6" height="12.0" rx="2" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.2"/>
+<text x="698.0" y="115.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">3 / 4</text>
+<rect x="760.0" y="44.0" width="166.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="843.0" y="64.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Output queue</text>
+<text x="843.0" y="82.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">p99.9 36.0k of 80k</text>
+<rect x="772.0" y="104.0" width="104.8" height="12.0" rx="2" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.2"/>
+<rect x="772.0" y="104.0" width="52.4" height="12.0" rx="2" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.2"/>
+<text x="914.0" y="115.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">2 / 4</text>
+<path d="M174.0,86.0 L198.0,86.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<path d="M490.0,86.0 L540.0,86.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<rect x="500.9" y="67.7" width="28.2" height="16.2" fill="#F7F7F7" fill-opacity="0.94" stroke="none"/>
+<text x="515.0" y="80.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">z_B</text>
+<path d="M710.0,86.0 L760.0,86.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<rect x="720.9" y="67.7" width="28.2" height="16.2" fill="#F7F7F7" fill-opacity="0.94" stroke="none"/>
+<text x="735.0" y="80.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">z_B</text>
+<rect x="10.0" y="150.0" width="930.0" height="140.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="928.0" y="172.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="end" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">SPECULATIVE · UNTRUSTED</text>
+<rect x="24.0" y="186.0" width="214.0" height="92.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="131.0" y="206.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Integer trunk</text>
+<text x="131.0" y="224.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">P: 16×24 payloads (q8)</text>
+<text x="131.0" y="241.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">q, k: 16×16 words (q10)</text>
+<rect x="262.0" y="186.0" width="200.0" height="92.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="362.0" y="206.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Bit-plane split</text>
+<text x="362.0" y="224.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">q6 code +</text>
+<text x="362.0" y="241.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">4 residual planes</text>
+<rect x="486.0" y="186.0" width="216.0" height="92.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="594.0" y="206.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">NRE + CA-ARCS</text>
+<text x="594.0" y="224.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tails: NRE +0.92k,</text>
+<text x="594.0" y="241.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">rescue +0.31k cycles</text>
+<rect x="726.0" y="186.0" width="200.0" height="92.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="826.0" y="206.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Proposal + witness</text>
+<text x="826.0" y="224.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">queue to the checker</text>
+<rect x="738.0" y="254.0" width="122.3" height="12.0" rx="2" fill="#FFFFFF" stroke="#8F4A00" stroke-width="1.2"/>
+<rect x="738.0" y="254.0" width="61.1" height="12.0" rx="2" fill="#8F4A00" stroke="#8F4A00" stroke-width="1.2"/>
+<text x="914.0" y="265.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">16 / 32</text>
+<path d="M218.0,128.0 L218.0,186.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<rect x="136.5" y="155.7" width="76.5" height="16.2" fill="#FFF8F0" fill-opacity="0.94" stroke="none"/>
+<text x="210.0" y="168.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">H: 16×128</text>
+<path d="M238.0,232.0 L262.0,232.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M462.0,232.0 L486.0,232.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M702.0,232.0 L726.0,232.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<path d="M10.0,322.0 L940.0,322.0" fill="none" stroke="#B3122E" stroke-width="1.8" stroke-dasharray="8 5"/>
+<rect x="297.0" y="313.6" width="160.9" height="16.2" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
+<text x="300.0" y="326.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#B3122E" xml:space="preserve" style="white-space:pre" font-weight="bold">permission boundary</text>
+<rect x="10.0" y="346.0" width="930.0" height="148.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
+<text x="928.0" y="368.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="end" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">TRUSTED GATE</text>
+<rect x="24.0" y="382.0" width="172.0" height="100.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="110.0" y="402.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Checker</text>
+<text x="110.0" y="420.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">full pool: 15 candidates</text>
+<text x="110.0" y="437.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tail +0.28k cycles</text>
+<rect x="36.0" y="458.0" width="110.8" height="12.0" rx="2" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.2"/>
+<rect x="36.0" y="458.0" width="55.4" height="12.0" rx="2" fill="#0B6155" stroke="#0B6155" stroke-width="1.2"/>
+<text x="184.0" y="469.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">4 / 8</text>
+<rect x="214.0" y="382.0" width="146.0" height="100.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="287.0" y="402.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">GCT</text>
+<text x="287.0" y="420.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">tail +0.24k</text>
+<text x="287.0" y="437.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">cycles</text>
+<rect x="226.0" y="458.0" width="68.3" height="12.0" rx="2" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.2"/>
+<rect x="226.0" y="458.0" width="25.6" height="12.0" rx="2" fill="#0B6155" stroke="#0B6155" stroke-width="1.2"/>
+<text x="348.0" y="469.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">12 / 32</text>
+<rect x="378.0" y="382.0" width="146.0" height="100.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="451.0" y="402.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Replay</text>
+<text x="451.0" y="420.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">epoch, owner,</text>
+<text x="451.0" y="437.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">CRC-16</text>
+<rect x="390.0" y="458.0" width="76.5" height="12.0" rx="2" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.2"/>
+<rect x="390.0" y="458.0" width="38.3" height="12.0" rx="2" fill="#0B6155" stroke="#0B6155" stroke-width="1.2"/>
+<text x="512.0" y="469.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">8 / 16</text>
+<rect x="542.0" y="382.0" width="132.0" height="100.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="608.0" y="402.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Messages</text>
+<text x="608.0" y="420.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gate q5,</text>
+<text x="608.0" y="437.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">shift q4</text>
+<rect x="692.0" y="382.0" width="122.0" height="100.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="753.0" y="402.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Shadow</text>
+<text x="753.0" y="420.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">q24 state</text>
+<rect x="704.0" y="458.0" width="60.8" height="12.0" rx="2" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.2"/>
+<rect x="704.0" y="458.0" width="60.8" height="12.0" rx="2" fill="#0B6155" stroke="#0B6155" stroke-width="1.2"/>
+<text x="802.0" y="469.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">3 / 3</text>
+<rect x="832.0" y="382.0" width="94.0" height="100.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="2.0"/>
+<text x="879.0" y="402.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Commit</text>
+<text x="879.0" y="420.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">once per</text>
+<text x="879.0" y="437.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">frame</text>
+<path d="M196.0,432.0 L214.0,432.0" fill="none" stroke="#0B6155" stroke-width="1.8" marker-end="url(#ah0B6155)"/>
+<circle cx="205.0" cy="456.0" r="9.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="205.0" y="460.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">2</text>
+<path d="M360.0,432.0 L378.0,432.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<circle cx="369.0" cy="456.0" r="9.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="369.0" y="460.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">3</text>
+<path d="M524.0,432.0 L542.0,432.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<circle cx="533.0" cy="456.0" r="9.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="533.0" y="460.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">4</text>
+<path d="M674.0,432.0 L692.0,432.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<circle cx="683.0" cy="456.0" r="9.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="683.0" y="460.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">5</text>
+<path d="M814.0,432.0 L832.0,432.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
+<circle cx="823.0" cy="456.0" r="9.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="823.0" y="460.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">6</text>
+<path d="M926.0,432.0 L952.0,432.0 L952.0,86.0 L926.0,86.0" fill="none" stroke="#0B6155" stroke-width="2.0" marker-end="url(#ah0B6155)"/>
+<path d="M826.0,278.0 L826.0,304.0 L110.0,304.0 L110.0,382.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<circle cx="110.0" cy="322.0" r="11.0" fill="#FFFFFF" stroke="#B3122E" stroke-width="1.8"/>
+<text x="110.0" y="326.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#B3122E" xml:space="preserve" style="white-space:pre" font-weight="bold">1</text>
+<text x="24.0" y="524.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Post-route LUTs, optimized build (31.1k of 70.6k on the ZU3EG)</text>
+<rect x="24.0" y="536.0" width="686.2" height="30.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="367.1" y="556.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">base 75.2% · 23.4k</text>
+<rect x="710.2" y="536.0" width="111.4" height="30.0" rx="3" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="765.9" y="556.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">spec. 12.2%</text>
+<rect x="821.6" y="536.0" width="55.7" height="30.0" rx="3" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="849.5" y="556.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">6.1%</text>
+<rect x="877.4" y="536.0" width="58.6" height="30.0" rx="3" fill="#B5DED5" stroke="#0B6155" stroke-width="1.4"/>
+<text x="906.7" y="556.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">6.4%</text>
+<text x="24.0" y="588.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">base path: SBE, tokenizer, FIFO · spec.: trunk, q/k words, CA-ARCS</text>
+<text x="936.0" y="588.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">gate 12.5% of LUTs · 7 of 75 DSP · proof + visibility state 33.4 KiB</text>
+<rect x="24.0" y="612.0" width="60.0" height="12.0" rx="2" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.2"/>
+<rect x="24.0" y="612.0" width="30.0" height="12.0" rx="2" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.2"/>
+<text x="92.0" y="623.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">a / b: maximum occupancy a of queue depth b</text>
+<circle cx="446.0" cy="618.0" r="9.0" fill="#FFFFFF" stroke="#B3122E" stroke-width="1.8"/>
+<text x="446.0" y="622.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#B3122E" xml:space="preserve" style="white-space:pre" font-weight="bold">1</text>
+<text x="462.0" y="623.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">–</text>
+<circle cx="486.0" cy="618.0" r="9.0" fill="#FFFFFF" stroke="#0B6155" stroke-width="1.8"/>
+<text x="486.0" y="622.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">6</text>
+<text x="504.0" y="623.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">transaction steps</text>
+<text x="24.0" y="650.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Values reported in the paper (Fig. 1 and Table 4, optimized build); source: ledger/paper_reported.json.</text>
+</svg>

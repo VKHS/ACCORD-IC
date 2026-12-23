@@ -4,6 +4,7 @@
 #   make csim       C simulation of the kernels on both design points, full vector suites
 #   make mutation   the complete mutation suite (all 28 kernel mutants; slower than `make test`)
 #   make numbers    recompute the paper's derived numbers from ledger/paper_reported.json
+#   make tables     rewrite docs/TABLES.md (the paper's tables with the derived columns recomputed)
 #   make figures    regenerate the paper's figures as PNG with CSV under outputs/ (needs `pip install -e ".[plots]"`)
 #   make docs-figures  redraw the committed figures of docs/figures (block diagrams and data figures)
 #   make clean      remove build products and generated outputs (not runs/)
@@ -18,7 +19,7 @@
 PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 
-.PHONY: test csim mutation numbers figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: test csim mutation numbers tables figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -31,6 +32,9 @@ mutation:
 
 numbers:
 	$(PYTHON) scripts/regenerate_numbers.py --json outputs/derived_numbers.json
+
+tables:
+	$(PYTHON) scripts/make_tables.py
 
 figures:
 	$(PYTHON) scripts/make_figures.py

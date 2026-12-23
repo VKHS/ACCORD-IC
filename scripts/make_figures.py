@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Regenerate the repository's figures from the ledger and from this repository's own code.
 
-    python scripts/make_figures.py [--out outputs/figures] [--only fig2 fig4]
+    python scripts/make_figures.py [--out outputs/figures] [--only fig2 fig4 fig5]
+    python scripts/make_figures.py --docs [--only breadth ...]     the committed SVGs of docs/figures
 
 fig2_certification.png    low-bit certification, after paper Fig. 2
     (a) bit-product bands and the measured reach probabilities   ledger/paper_reported.json
@@ -11,6 +12,11 @@ fig2_certification.png    low-bit certification, after paper Fig. 2
 fig4_paired_controls.png  paired CIFAR-100 controls, after paper Fig. 4
     (a) Top-1 vs p99 EDP, (b) energy-latency plane, (c) paired gains, zoom: equivalence
     values from ledger/paper_reported.json; intervals recomputed by accord.stats from n01/n10
+fig5_breadth.png          breadth over four tasks, after paper Fig. 5
+    (a) composite plane, (b) ClusterViG ÷ optimized, (c) 48 co-designed N–D builds,
+    (d) q6 closure, (e) plane-service demand
+    values from ledger/paper_reported.json; the scatter coordinates of (a) and (c) were read from
+    the paper's vector figure by scripts/read_paper_fig5.py
 
 The constructed example in fig2 (b, c) is a stand-in: its operands are drawn from a seeded
 generator and satisfy the properties the paper describes (open after q6, closed after one plane,
@@ -20,6 +26,7 @@ written next to a CSV holding the plotted numbers.
 from __future__ import annotations
 
 import argparse
+import math
 import csv
 import json
 import pathlib
@@ -893,53 +900,182 @@ def ownership(out: pathlib.Path, name: str = "ownership", ext: str = ".png") -> 
               [(camp, k, *T4[camp][k]) for camp in ("reference", "optimized") for k in keys])
 
 
+TASK_COL = {"CIFAR-10": "#2a78d6", "CIFAR-100": "#eb6834", "Imagenette-10": "#1baf7a", "Tiny-ImageNet": "#4a3aa7"}
+TASK_SHORT = {"CIFAR-10": "C10", "CIFAR-100": "C100", "Imagenette-10": "Img", "Tiny-ImageNet": "Tiny"}
+PEER_MARK = {"ViG": "o", "MobileViG": "s", "GreedyViG": "^", "ClusterViG": "D"}
+
+
+def _heat_table(ax, rows, cols, values, colour, fmt, split):
+    """Value table with one tinted cell per entry; ``split`` is the column index where the D block starts."""
+    ax.set_xlim(-0.5, len(cols) + 0.1)
+    ax.set_ylim(len(rows) - 0.5, -0.5)
+    ax.axis("off")
+    for r, row in enumerate(values):
+        for c, v in enumerate(row):
+            x = c + (0.3 if c >= split else 0.0)
+            fc = colour(v)
+            ax.add_patch(plt.Rectangle((x - 0.46, r - 0.42), 0.92, 0.84, fc=fc, ec="none"))
+            ax.text(x, r, fmt(v), ha="center", va="center", fontsize=7.5, color=_ink_on(fc))
+    for r, name in enumerate(rows):
+        ax.text(-0.62, r, name, ha="right", va="center", fontsize=7.5, color=fs.INK2)
+    for c, name in enumerate(cols):
+        ax.text(c + (0.3 if c >= split else 0.0), len(rows) - 0.38, name, ha="center", va="top", fontsize=7.5,
+                color=fs.INK2)
+
+
+def _mix(c0: str, c1: str, w: float) -> str:
+    a = [int(c0[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#%02x%02x%02x" % tuple(int(round(x + (y - x) * w)) for x, y in zip(a, b))
+
+
 def breadth(out: pathlib.Path, name: str = "breadth", ext: str = ".png") -> None:
+    """After the paper's Fig. 5: breadth over four tasks (all five panels)."""
     B = ledger()["breadth"]
-    fig = plt.figure(figsize=(W7, 2.9))
+    F = B["fig5"]
+    tasks = F["tasks"]
+    fig = plt.figure(figsize=(W7, 5.15))
     ov = fs.overlay(fig)
-    fs.title(fig, 0.3, 2.64, "Breadth: four tasks, and q6 closure across graph sizes (Sec. 7, Fig. 5)", size=10.5)
-    ov.text(0.3, 2.42, "values reported in the paper", fontsize=7.5, color=fs.INK2, va="center")
-    fs.title(fig, 0.3, 2.10, "(a)  Top-1 (%)", size=9)
-    ov.scatter([1.32], [2.135], s=fs.pt(8) ** 2, marker="o", c=fs.MUTED)
-    ov.text(1.42, 2.135, "ClusterViG", fontsize=7.5, color=fs.INK2, va="center")
-    ov.scatter([2.22], [2.135], s=fs.pt(8) ** 2, marker="s", c=fs.BLUE)
-    ov.text(2.32, 2.135, "ACCORD-IC, optimized", fontsize=7.5, color=fs.INK2, va="center")
-    ax = fs.axes_in(fig, 1.35, 0.45, 2.35, 1.45)
-    fs.style(ax, grid="x")
-    tasks = B["tasks"]
-    ax.set_ylim(-0.6, len(tasks) - 0.4)
-    ax.set_yticks(range(len(tasks))[::-1])
-    ax.set_yticklabels(tasks, fontsize=8, color=fs.INK2)
-    for j, t in enumerate(tasks):
-        y = len(tasks) - 1 - j
-        a_, b_ = B["top1_clustervig_pct"][j], B["top1_opt_pct"][j]
-        ax.plot([a_, b_], [y, y], color=fs.BASE, lw=fs.pt(2), zorder=2)
-        fs.dot(ax, a_, y, fs.MUTED, size=8)
-        fs.dot(ax, b_, y, fs.BLUE, marker="s", size=8)
-        fs.lab(ax, b_, y, f"{b_:g}", dx=7, size=7.5)
-        fs.lab(ax, a_, y, f"{a_:g}", dx=-7, ha="right", size=7.5, color=fs.MUTED)
-    ax.set_xlim(74, 102)
-    ax.tick_params(axis="x", labelsize=7.5)
-    fs.title(fig, 4.15, 2.10, "(b)  ACCORD-IC q6 closure (%), sweep ends", size=9)
-    axb = fs.axes_in(fig, 4.95, 0.45, 2.0, 1.45)
-    fs.style(axb, grid="x")
-    c = B["cifar100_q6_closure_pct"]
-    rows_ = [("N 16 → 96, D 128", c["N16_to_N96_D128"]), ("D 64 → 256, N 16", c["D64_to_D256_N16"])]
-    axb.set_ylim(-0.6, 1.6)
-    axb.set_yticks([1, 0])
-    axb.set_yticklabels([r[0] for r in rows_], fontsize=8, color=fs.INK2)
-    for y, (lab_, (a_, b_)) in zip((1, 0), rows_):
-        axb.annotate("", xy=(b_, y), xytext=(a_, y),
-                     arrowprops=dict(arrowstyle="-|>", color=fs.BASE, lw=fs.pt(2), shrinkA=4, shrinkB=5))
-        fs.dot(axb, a_, y, RAMP[0], size=8)
-        fs.dot(axb, b_, y, fs.BLUE, size=8)
-        fs.lab(axb, a_, y, f"{a_:g}", dy=11, ha="center", size=7.5)
-        fs.lab(axb, b_, y, f"{b_:g}", dy=11, ha="center", size=7.5)
-    axb.set_xlim(55, 100)
-    axb.tick_params(axis="x", labelsize=7.5)
+    fs.title(fig, 0.3, 4.89, "Breadth over four tasks (after the paper's Fig. 5)", size=10.5)
+    ov.text(0.3, 4.67, "values reported in the paper; panels (a) and (c) read from the figure's vector coordinates "
+            "(ledger: breadth → fig5)", fontsize=7.5, color=fs.INK2, va="center")
+    # keys: colour = task in (a)-(c); marker = design in (a)
+    x = 0.3
+    for t in tasks:
+        ov.scatter([x + 0.05], [4.45], s=fs.pt(8) ** 2, marker="o", c=TASK_COL[t])
+        ov.text(x + 0.16, 4.45, t, fontsize=7.5, color=fs.INK2, va="center")
+        x += 0.33 + 0.063 * len(t)
+    x = 0.3
+    for lab_, mk, size in [("ViG", "o", 7), ("MobileViG", "s", 7), ("GreedyViG", "^", 7), ("ClusterViG", "D", 6.2),
+                           ("ACCORD-IC reference build", "P", 7.5), ("optimized build; anchor in (c)", "*", 11)]:
+        ov.scatter([x + 0.05], [4.27], s=fs.pt(size) ** 2, marker=mk, c=fs.INK if mk == "*" else fs.MUTED, linewidths=0)
+        ov.text(x + 0.16, 4.27, lab_, fontsize=7.5, color=fs.INK2, va="center")
+        x += 0.33 + 0.058 * len(lab_)
+
+    # ---------------------------------------------------------------- (a) composite plane
+    fs.title(fig, 0.3, 3.98, "(a)  Composites ÷ optimized ACCORD-IC", size=9)
+    ax = fs.axes_in(fig, 0.72, 2.42, 2.1, 1.38)
+    fs.style(ax, grid=None, spines=("bottom", "left"))
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(0.8, 17)
+    ax.set_ylim(0.37, 1.13)
+    for k in (1, 2, 3, 5):
+        xs = np.array([max(0.8, k / 1.13), min(17.0, k / 0.37)])
+        ax.plot(xs, k / xs, color=fs.GRID, lw=fs.pt(1.5), zorder=1)
+        ax.text(k / 1.07 * 1.05, 1.07, f"{k}×", fontsize=7, color=fs.MUTED, ha="left", va="center")
+    A = F["a_composite_plane"]
+    ax.scatter([1], [1], marker="*", s=fs.pt(13) ** 2, c=fs.INK, zorder=5, linewidths=0)
+    for t in tasks:
+        px, py = A["reference_build"][t]
+        ax.scatter([px], [py], marker="P", s=fs.pt(7.5) ** 2, c=TASK_COL[t], edgecolors=fs.SURFACE,
+                   linewidths=fs.pt(0.8), zorder=4)
+        for peer, mk in PEER_MARK.items():
+            px, py = A["peers"][peer][t]
+            ax.scatter([px], [py], marker=mk, s=fs.pt(7 if mk != "D" else 6.2) ** 2, c=TASK_COL[t],
+                       edgecolors=fs.SURFACE, linewidths=fs.pt(0.8), zorder=3)
+    ax.set_xticks([1, 2, 5, 10])
+    ax.set_xticklabels(["1", "2", "5", "10"])
+    ax.set_yticks([0.4, 0.6, 0.8, 1.0])
+    ax.set_yticklabels(["0.4", "0.6", "0.8", "1"])
+    ax.minorticks_off()
+    ax.tick_params(labelsize=7.5)
+    ax.set_xlabel("AEDP ÷ optimized (log)", fontsize=8)
+    ax.set_ylabel("$A_R$ ÷ optimized (log)", fontsize=8)
+
+    # ---------------------------------------------------------------- (b) ClusterViG ÷ optimized
+    fs.title(fig, 3.12, 3.98, "(b)  ClusterViG ÷ optimized", size=9)
+    axb = fs.axes_in(fig, 3.42, 2.62, 1.42, 1.18)
+    fs.style(axb, grid="y", spines=("bottom",))
+    axb.set_yscale("log")
+    Cb = F["b_clustervig_over_optimized"]
+    for i, t in enumerate(tasks):
+        e, u, tot = Cb["edp99"][i], Cb["u_sigma"][i], Cb["aedp"][i]
+        col = TASK_COL[t]
+        axb.add_patch(plt.Rectangle((i - 0.36, 1), 0.72, e - 1, fc=col, ec=fs.SURFACE, lw=fs.pt(2), zorder=3))
+        axb.add_patch(plt.Rectangle((i - 0.36, e), 0.72, tot - e, fc=_mix(col, fs.SURFACE, 0.55), ec=fs.SURFACE,
+                                    lw=fs.pt(2), zorder=3))
+        axb.text(i, math.sqrt(e), f"{e:g}", ha="center", va="center", fontsize=7.5, color="#ffffff", zorder=4)
+        axb.text(i, math.sqrt(e * tot), f"{u:g}", ha="center", va="center", fontsize=7.5, color=fs.INK, zorder=4)
+        axb.text(i, tot * 1.07, f"×{tot:g}", ha="center", va="bottom", fontsize=7.5, color=fs.INK)
+        axb.text(i, 0.80, f"{TASK_SHORT[t]}\n{Cb['edp99_log_share_pct'][i]}%", ha="center", va="top", fontsize=7.5,
+                 color=fs.INK2, linespacing=1.3)
+    axb.set_xlim(-0.6, 3.6)
+    axb.set_ylim(1, 9.5)
+    axb.set_xticks([])
+    axb.set_yticks([1, 2, 5])
+    axb.set_yticklabels(["1", "2", "5"])
+    axb.minorticks_off()
+    axb.tick_params(labelsize=7.5)
+    axb.set_ylabel("ratio (log)", fontsize=8)
+    ov.text(3.12, 2.05, "dark: EDP99 ratio · light: $U_Σ$ ratio", fontsize=7, color=fs.MUTED, va="center")
+    ov.text(3.12, 1.92, "%: EDP99 share of the log ratio", fontsize=7, color=fs.MUTED, va="center")
+
+    # ---------------------------------------------------------------- (c) co-designed N-D
+    fs.title(fig, 5.12, 3.98, "(c)  Co-designed N–D", size=9)
+    axc = fs.axes_in(fig, 5.52, 2.42, 1.48, 1.38)
+    fs.style(axc, grid="y", spines=("bottom", "left"))
+    axc.set_xscale("log")
+    Cc = F["c_codesigned"]
+    for pt_ in Cc["all_48_points"]:
+        axc.scatter([pt_["aedp_over_anchor"]] * 4, pt_["top1_minus_anchor_pp"], s=fs.pt(3.2) ** 2, c=fs.LIGHT,
+                    zorder=2, linewidths=0)
+    fN = [Cc["aedp_over_anchor_N"][str(n)] for n in B["N"]]
+    fD = [Cc["aedp_over_anchor_D"][str(d)] for d in B["D"]]
+    for t in tasks:
+        axc.plot(fN, Cc["top1_minus_anchor_pp_N_slice_D128"][t], color=TASK_COL[t], lw=fs.pt(1.6), marker="o",
+                 ms=fs.pt(4.2), mec=fs.SURFACE, mew=fs.pt(0.6), zorder=4)
+        axc.plot(fD, Cc["top1_minus_anchor_pp_D_slice_N16"][t], color=TASK_COL[t], lw=fs.pt(1.3), ls=(0, (3, 1.6)),
+                 marker="s", ms=fs.pt(3.8), mec=fs.SURFACE, mew=fs.pt(0.6), zorder=3)
+    axc.scatter([1], [0], marker="*", s=fs.pt(11) ** 2, c=fs.INK, zorder=6, linewidths=0)
+    axc.set_xlim(0.7, 3.4)
+    axc.set_ylim(-0.75, 1.15)
+    axc.set_xticks([0.8, 1, 1.5, 2, 3])
+    axc.set_xticklabels(["0.8", "1", "1.5", "2", "3"])
+    axc.minorticks_off()
+    axc.set_yticks([-0.5, 0, 0.5, 1])
+    axc.tick_params(labelsize=7.5)
+    axc.set_xlabel("AEDP ÷ anchor (log)", fontsize=8)
+    axc.set_ylabel("Top-1 − anchor (pp)", fontsize=8)
+    hc = [Line2D([], [], color=fs.MUTED, lw=fs.pt(1.6), marker="o", ms=fs.pt(4.2)),
+          Line2D([], [], color=fs.MUTED, lw=fs.pt(1.3), ls=(0, (3, 1.6)), marker="s", ms=fs.pt(3.8)),
+          Line2D([], [], color=fs.LIGHT, ls="", marker="o", ms=fs.pt(3.2))]
+    fig.legend(hc, ["N slice, D = 128", "D slice, N = 16", "all 48 builds"], loc="lower right",
+               bbox_to_anchor=(7.02 / W7, 2.44 / 5.15), fontsize=7, handlelength=1.8, labelspacing=0.25, borderpad=0.2)
+
+    # ---------------------------------------------------------------- (d), (e) tables
+    cols = ["16★", "32", "64", "96", "64", "256"]
+    Dq, De = F["d_q6_closure_pct"], F["e_demand_over_anchor"]
+    fs.title(fig, 0.3, 1.70, "(d)  q6 closure of requested destinations, %", size=9)
+    axd = fs.axes_in(fig, 1.22, 0.52, 2.18, 1.04)
+    vals = [Dq["N_at_D128"][t] + Dq["D_at_N16"][t] for t in tasks]
+    _heat_table(axd, tasks, cols, vals, lambda v: _mix("#dbe9fb", RAMP[3], (v - 55) / 42), lambda v: f"{v:g}", 4)
+    fs.title(fig, 3.82, 1.70, "(e)  Plane-service demand W ÷ anchor", size=9)
+    axe = fs.axes_in(fig, 4.74, 0.52, 2.18, 1.04)
+    vals = [De["N_at_D128"][t] + De["D_at_N16"][t] for t in tasks]
+
+    def demand_colour(v):
+        return _mix("#f1f0ec", "#c8502a", min(1.0, (v - 1) / 1.9)) if v >= 1 else _mix("#f1f0ec", RAMP[2], (1 - v) / 0.3)
+
+    _heat_table(axe, tasks, cols, vals, demand_colour, lambda v: f"{v:.2f}", 4)
+    for x0 in (1.22, 4.74):
+        ov.text(x0 + 2.18 * (2.0 / 6.4), 0.27, "N (D = 128)", fontsize=7.5, color=fs.INK2, ha="center", va="center")
+        ov.text(x0 + 2.18 * (5.3 / 6.4), 0.27, "D (N = 16)", fontsize=7.5, color=fs.INK2, ha="center", va="center")
+    ov.text(0.3, 0.08, "★ anchor (N = 16, D = 128). AEDP = EDP99 · $U_Σ$, $A_R$ = Top-1 / $U_Σ$; gray lines in (a): "
+            "constant $A_R$ · AEDP = Top-1 · EDP99.", fontsize=7, color=fs.MUTED, va="center")
     fs.save(fig, out / f"{name}{ext}")
-    write_csv(csv_path(out, "breadth.csv"), ["task", "top1_clustervig_pct", "top1_opt_pct"],
-              list(zip(tasks, B["top1_clustervig_pct"], B["top1_opt_pct"])))
+    stem = "fig5" if name.startswith("fig5") else "breadth"
+    write_csv(csv_path(out, f"{stem}_composites.csv"), ["design", "task", "AEDP_over_optimized", "AR_over_optimized"],
+              [("ACCORD-IC reference", t, *A["reference_build"][t]) for t in tasks]
+              + [(peer, t, *A["peers"][peer][t]) for peer in PEER_MARK for t in tasks])
+    write_csv(csv_path(out, f"{stem}_codesigned.csv"), ["N", "D", "AEDP_over_anchor", "top1_minus_anchor_pp_sorted"],
+              [(q["N"], q["D"], q["aedp_over_anchor"], " ".join(f"{v:g}" for v in q["top1_minus_anchor_pp"]))
+               for q in Cc["all_48_points"]])
+    write_csv(csv_path(out, f"{stem}_tables.csv" if stem == "fig5" else "breadth.csv"),
+              ["task", "top1_clustervig_pct", "top1_opt_pct"] + [f"q6_closure_{c}" for c in ("N16", "N32", "N64", "N96", "D64", "D256")]
+              + [f"demand_{c}" for c in ("N16", "N32", "N64", "N96", "D64", "D256")],
+              [(t, B["top1_clustervig_pct"][i], B["top1_opt_pct"][i], *(Dq["N_at_D128"][t] + Dq["D_at_N16"][t]),
+                *(De["N_at_D128"][t] + De["D_at_N16"][t])) for i, t in enumerate(tasks)])
 
 
 DOCS_FIGURES = {
@@ -954,7 +1090,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=None, help="output directory (default outputs/figures, or docs/figures with --docs)")
     ap.add_argument("--only", nargs="*", default=None,
-                    help="fig2 fig4 for the paper figures; with --docs, names from DOCS_FIGURES")
+                    help="fig2 fig4 fig5 for the paper figures; with --docs, names from DOCS_FIGURES")
     ap.add_argument("--docs", action="store_true",
                     help="write the committed SVG figures of docs/figures (CSV data in docs/figures/data)")
     a = ap.parse_args()
@@ -970,7 +1106,7 @@ def main() -> int:
         return 0
     out = pathlib.Path(a.out) if a.out else ROOT / "outputs" / "figures"
     out.mkdir(parents=True, exist_ok=True)
-    for name, fn in (("fig2", fig2), ("fig4", fig4)):
+    for name, fn in (("fig2", fig2), ("fig4", fig4), ("fig5", lambda o: breadth(o, name="fig5_breadth"))):
         if a.only is None or name in a.only:
             fn(out)
             print("wrote", name)

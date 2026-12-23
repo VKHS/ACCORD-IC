@@ -84,7 +84,8 @@ def objective(net: AccordNet, out: dict, y, weights: dict, with_parts: bool = Fa
     loss = ce_base + ce_full + P.total(pen, weights)
     if not with_parts:
         return loss, {}
-    return loss, dict(ce_base=float(ce_base), ce_full=float(ce_full), **{k: float(v) for k, v in pen.items()})
+    return loss, dict(ce_base=float(ce_base.detach()), ce_full=float(ce_full.detach()),
+                      **{k: float(v.detach()) if torch.is_tensor(v) else float(v) for k, v in pen.items()})
 
 
 @torch.no_grad()

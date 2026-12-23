@@ -340,7 +340,8 @@
         0.6
       ]
     },
-    "fail_closed_top1_effect_pp_max": 0.1
+    "fail_closed_top1_effect_pp_max": 0.1,
+    "reference_lower_degree_or_base_pct": 21.0
   },
   "stop_depth_tables": {
     "E_Tstop_range": {
@@ -925,6 +926,559 @@
         91
       ]
     },
-    "plane_service_demand_vs_anchor_at_N96": 2.5
+    "plane_service_demand_vs_anchor_at_N96": 2.5,
+    "fig5": {
+      "source": "Panels (b), (d) and (e): numbers printed in the figure. Panels (a) and (c): marker positions read from the vector graphics of the figure with scripts/read_paper_fig5.py, rounded to three decimals; they carry the plotting precision of the figure, not more.",
+      "tasks": [
+        "CIFAR-10",
+        "CIFAR-100",
+        "Imagenette-10",
+        "Tiny-ImageNet"
+      ],
+      "a_composite_plane": {
+        "reference_build": {
+          "CIFAR-10": [
+            1.476,
+            0.883
+          ],
+          "CIFAR-100": [
+            1.355,
+            0.91
+          ],
+          "Imagenette-10": [
+            1.447,
+            0.895
+          ],
+          "Tiny-ImageNet": [
+            1.239,
+            0.961
+          ]
+        },
+        "peers": {
+          "ViG": {
+            "CIFAR-10": [
+              11.863,
+              0.435
+            ],
+            "CIFAR-100": [
+              12.364,
+              0.481
+            ],
+            "Imagenette-10": [
+              13.158,
+              0.464
+            ],
+            "Tiny-ImageNet": [
+              11.229,
+              0.505
+            ]
+          },
+          "MobileViG": {
+            "CIFAR-10": [
+              8.374,
+              0.45
+            ],
+            "CIFAR-100": [
+              5.85,
+              0.583
+            ],
+            "Imagenette-10": [
+              4.986,
+              0.645
+            ],
+            "Tiny-ImageNet": [
+              5.594,
+              0.69
+            ]
+          },
+          "GreedyViG": {
+            "CIFAR-10": [
+              7.327,
+              0.436
+            ],
+            "CIFAR-100": [
+              6.634,
+              0.638
+            ],
+            "Imagenette-10": [
+              5.956,
+              0.583
+            ],
+            "Tiny-ImageNet": [
+              7.268,
+              0.714
+            ]
+          },
+          "ClusterViG": {
+            "CIFAR-10": [
+              5.443,
+              0.417
+            ],
+            "CIFAR-100": [
+              5.549,
+              0.638
+            ],
+            "Imagenette-10": [
+              5.055,
+              0.61
+            ],
+            "Tiny-ImageNet": [
+              6.574,
+              0.689
+            ]
+          }
+        }
+      },
+      "b_clustervig_over_optimized": {
+        "aedp": [
+          5.4,
+          5.5,
+          5.1,
+          6.6
+        ],
+        "edp99": [
+          2.3,
+          3.6,
+          3.1,
+          4.6
+        ],
+        "u_sigma": [
+          2.4,
+          1.5,
+          1.6,
+          1.4
+        ],
+        "edp99_log_share_pct": [
+          49,
+          75,
+          70,
+          82
+        ]
+      },
+      "c_codesigned": {
+        "aedp_over_anchor_N": {
+          "16": 1.0,
+          "32": 1.28,
+          "64": 1.72,
+          "96": 2.22
+        },
+        "aedp_over_anchor_D": {
+          "64": 0.78,
+          "128": 1.0,
+          "256": 1.36
+        },
+        "top1_minus_anchor_pp_N_slice_D128": {
+          "CIFAR-10": [
+            0.0,
+            0.138,
+            0.15,
+            0.15
+          ],
+          "CIFAR-100": [
+            0.0,
+            0.25,
+            0.43,
+            0.52
+          ],
+          "Imagenette-10": [
+            0.0,
+            0.15,
+            0.258,
+            0.312
+          ],
+          "Tiny-ImageNet": [
+            0.0,
+            0.325,
+            0.559,
+            0.676
+          ]
+        },
+        "top1_minus_anchor_pp_D_slice_N16": {
+          "CIFAR-10": [
+            -0.247,
+            0.0,
+            0.138
+          ],
+          "CIFAR-100": [
+            -0.45,
+            0.0,
+            0.25
+          ],
+          "Imagenette-10": [
+            -0.27,
+            0.0,
+            0.15
+          ],
+          "Tiny-ImageNet": [
+            -0.585,
+            0.0,
+            0.325
+          ]
+        },
+        "all_48_points": [
+          {
+            "N": 16,
+            "D": 64,
+            "aedp_over_anchor": 0.78,
+            "top1_minus_anchor_pp": [
+              -0.585,
+              -0.45,
+              -0.27,
+              -0.247
+            ]
+          },
+          {
+            "N": 16,
+            "D": 128,
+            "aedp_over_anchor": 1.0,
+            "top1_minus_anchor_pp": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "N": 16,
+            "D": 256,
+            "aedp_over_anchor": 1.36,
+            "top1_minus_anchor_pp": [
+              0.138,
+              0.15,
+              0.25,
+              0.325
+            ]
+          },
+          {
+            "N": 32,
+            "D": 64,
+            "aedp_over_anchor": 0.998,
+            "top1_minus_anchor_pp": [
+              -0.26,
+              -0.2,
+              -0.12,
+              -0.11
+            ]
+          },
+          {
+            "N": 32,
+            "D": 128,
+            "aedp_over_anchor": 1.28,
+            "top1_minus_anchor_pp": [
+              0.138,
+              0.15,
+              0.25,
+              0.325
+            ]
+          },
+          {
+            "N": 32,
+            "D": 256,
+            "aedp_over_anchor": 1.741,
+            "top1_minus_anchor_pp": [
+              0.15,
+              0.3,
+              0.5,
+              0.65
+            ]
+          },
+          {
+            "N": 64,
+            "D": 64,
+            "aedp_over_anchor": 1.342,
+            "top1_minus_anchor_pp": [
+              -0.026,
+              -0.02,
+              -0.012,
+              -0.011
+            ]
+          },
+          {
+            "N": 64,
+            "D": 128,
+            "aedp_over_anchor": 1.72,
+            "top1_minus_anchor_pp": [
+              0.15,
+              0.258,
+              0.43,
+              0.559
+            ]
+          },
+          {
+            "N": 64,
+            "D": 256,
+            "aedp_over_anchor": 2.339,
+            "top1_minus_anchor_pp": [
+              0.15,
+              0.408,
+              0.68,
+              0.884
+            ]
+          },
+          {
+            "N": 96,
+            "D": 64,
+            "aedp_over_anchor": 1.731,
+            "top1_minus_anchor_pp": [
+              0.039,
+              0.042,
+              0.07,
+              0.091
+            ]
+          },
+          {
+            "N": 96,
+            "D": 128,
+            "aedp_over_anchor": 2.22,
+            "top1_minus_anchor_pp": [
+              0.15,
+              0.312,
+              0.52,
+              0.676
+            ]
+          },
+          {
+            "N": 96,
+            "D": 256,
+            "aedp_over_anchor": 3.019,
+            "top1_minus_anchor_pp": [
+              0.15,
+              0.462,
+              0.77,
+              1.001
+            ]
+          }
+        ]
+      },
+      "d_q6_closure_pct": {
+        "N_at_D128": {
+          "N": [
+            16,
+            32,
+            64,
+            96
+          ],
+          "CIFAR-10": [
+            91,
+            84,
+            76,
+            69
+          ],
+          "CIFAR-100": [
+            87,
+            80,
+            72,
+            65
+          ],
+          "Imagenette-10": [
+            90,
+            83,
+            75,
+            68
+          ],
+          "Tiny-ImageNet": [
+            81,
+            74,
+            66,
+            59
+          ]
+        },
+        "D_at_N16": {
+          "D": [
+            64,
+            256
+          ],
+          "CIFAR-10": [
+            84,
+            95
+          ],
+          "CIFAR-100": [
+            80,
+            91
+          ],
+          "Imagenette-10": [
+            83,
+            94
+          ],
+          "Tiny-ImageNet": [
+            74,
+            85
+          ]
+        }
+      },
+      "e_demand_over_anchor": {
+        "N_at_D128": {
+          "N": [
+            16,
+            32,
+            64,
+            96
+          ],
+          "CIFAR-10": [
+            1.0,
+            1.52,
+            2.26,
+            2.9
+          ],
+          "CIFAR-100": [
+            1.0,
+            1.4,
+            1.98,
+            2.48
+          ],
+          "Imagenette-10": [
+            1.0,
+            1.48,
+            2.18,
+            2.79
+          ],
+          "Tiny-ImageNet": [
+            1.0,
+            1.28,
+            1.68,
+            2.03
+          ]
+        },
+        "D_at_N16": {
+          "D": [
+            64,
+            256
+          ],
+          "CIFAR-10": [
+            1.45,
+            0.76
+          ],
+          "CIFAR-100": [
+            1.35,
+            0.81
+          ],
+          "Imagenette-10": [
+            1.42,
+            0.77
+          ],
+          "Tiny-ImageNet": [
+            1.24,
+            0.87
+          ]
+        }
+      }
+    }
+  },
+  "fig1_dataflow": {
+    "caption": "Runtime dataflow by trust layer, with queue depth (max. occupancy), latency tails and LUT ownership (optimized build)",
+    "queues_depth_max_occupancy": {
+      "base_fifo": [
+        4,
+        3
+      ],
+      "proposal_witness": [
+        32,
+        16
+      ],
+      "checker": [
+        8,
+        4
+      ],
+      "gct": [
+        32,
+        12
+      ],
+      "replay": [
+        16,
+        8
+      ],
+      "shadow": [
+        3,
+        3
+      ],
+      "output": [
+        4,
+        2
+      ]
+    },
+    "tails_kcycles": {
+      "rescue": 0.31,
+      "checker": 0.28,
+      "gct": 0.24
+    },
+    "ii_kcycles": 31.0,
+    "p999_kcycles": 36.0,
+    "checker_full_pool_candidates": 15,
+    "shapes": {
+      "H": "16x128",
+      "P": "16x24 (q8)",
+      "q_k": "16x16 (q10)",
+      "split": "q6 code + 4 residual planes",
+      "messages": "gate q5, shift q4",
+      "shadow": "q24"
+    },
+    "lut_bar_optimized": {
+      "total_k": 31.1,
+      "base_pct": 75.2,
+      "base_k": 23.4,
+      "speculative_pct": 12.2,
+      "gate_checker_gct_replay_pct": 6.1,
+      "gate_messages_shadow_commit_pct": 6.4,
+      "gate_pct": 12.5,
+      "gate_dsp": [
+        7,
+        75
+      ],
+      "proof_plus_visibility_kib": 33.4
+    }
+  },
+  "fig3a_toolflow": {
+    "steps": [
+      {
+        "name": "Brevitas QAT -> QONNX",
+        "detail": "q3-q10 roles, 360 epochs, 5 seeds"
+      },
+      {
+        "name": "Contract -> C_q10",
+        "detail": "q10 RNE, tie order, Commit rule"
+      },
+      {
+        "name": "FINN: SBE",
+        "detail": "q3-q6"
+      },
+      {
+        "name": "HLS: 2 IPs",
+        "detail": "producer, checker"
+      },
+      {
+        "name": "RTL proofs",
+        "detail": "192/192 (ref.), 224/224 (opt.)"
+      },
+      {
+        "name": "Place & route",
+        "detail": "20/32 runs, WNS +0.62/+0.85 ns"
+      },
+      {
+        "name": "Board campaigns",
+        "detail": "8/10 boards, 1280/1600 bursts"
+      }
+    ],
+    "rtl_proofs": {
+      "reference": [
+        192,
+        192
+      ],
+      "optimized": [
+        224,
+        224
+      ]
+    },
+    "pnr_runs": {
+      "reference": 20,
+      "optimized": 32
+    },
+    "boards": {
+      "reference": 8,
+      "optimized": 10
+    },
+    "bursts": {
+      "reference": 1280,
+      "optimized": 1600
+    }
   }
 }

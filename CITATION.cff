@@ -5,7 +5,8 @@ type: software
 authors:
   - family-names: "Khalili Sadaghiani"
     given-names: "Abdolvahab"
-    affiliation: "Linköping University"
+    affiliation: "Division of Electronics and Computer Engineering, Linköping University, Linköping, Sweden"
+    email: "abdolvahab.khalili.sadaghiani@liu.se"
     orcid: "https://orcid.org/0000-0003-4870-2768"
 license: MIT
 repository-code: "https://github.com/VKHS/ACCORD-IC"
@@ -22,11 +23,13 @@ preferred-citation:
   authors:
     - family-names: "Khalili Sadaghiani"
       given-names: "Abdolvahab"
-      affiliation: "Linköping University"
+      affiliation: "Division of Electronics and Computer Engineering, Linköping University, Linköping, Sweden"
+      email: "abdolvahab.khalili.sadaghiani@liu.se"
       orcid: "https://orcid.org/0000-0003-4870-2768"
     - family-names: "Nunez-Yanez"
       given-names: "Jose"
-      affiliation: "Linköping University"
+      affiliation: "Division of Electronics and Computer Engineering, Linköping University, Linköping, Sweden; Universidad Politécnica de Madrid (UPM), Madrid, Spain"
+      email: "jose.nunez-yanez@liu.se"
   collection-title: "Proceedings of the 32nd Asia and South Pacific Design Automation Conference (ASPDAC '27)"
   conference:
     name: "32nd Asia and South Pacific Design Automation Conference (ASP-DAC 2027)"

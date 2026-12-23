@@ -49,7 +49,11 @@ def test_figure_scripts_render(tmp_path):
     mod.fs.setup()
     mod.fig2(tmp_path)
     mod.fig4(tmp_path)
-    for name in ("fig2_certification.png", "fig4_paired_controls.png"):
+    mod.breadth(tmp_path, name="fig5_breadth")
+    for name in ("fig2_certification.png", "fig4_paired_controls.png", "fig5_breadth.png"):
         assert (tmp_path / name).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    codesigned = (tmp_path / "fig5_codesigned.csv").read_text().splitlines()
+    assert len(codesigned) == 1 + 12 and codesigned[0].startswith("N,D,")           # 12 (N, D) pairs, four tasks each
+    assert len((tmp_path / "fig5_composites.csv").read_text().splitlines()) == 1 + 5 * 4
     zoom = (tmp_path / "fig4_zoom.csv").read_text().splitlines()
     assert zoom[1].split(",")[-1] == "0" and zoom[2].split(",")[-1] == "1"      # ungated: no; matched: equivalent

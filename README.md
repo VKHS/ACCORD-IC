@@ -3,7 +3,8 @@
 **Contract-checked relation transactions for low-bit dynamic CNN–GNN inference**
 
 The implementation of the ASP-DAC 2027 paper *ACCORD-IC: Contract-Checked Relation Transactions for Low-Bit Dynamic
-CNN–GNN Inference* by Abdolvahab Khalili Sadaghiani and Jose Nunez-Yanez (Linköping University),
+CNN–GNN Inference* by Abdolvahab Khalili Sadaghiani (Linköping University) and Jose Nunez-Yanez (Linköping
+University and Universidad Politécnica de Madrid),
 [doi:10.1145/3840404.3848358](https://doi.org/10.1145/3840404.3848358). The repository also holds **GNNACC**, a
 separate quantised graph-layer accelerator for the Ultra96-V2 ([`gnnacc/`](gnnacc/)).
 
@@ -41,7 +42,7 @@ Values reported in the paper (`ledger/paper_reported.json`) for the optimized CI
 | Trusted gate | **12.5 %** of the system's LUTs, 7 of 75 DSPs |
 | Relation path | +0.06 mJ per frame for **+6.4 pp** Top-1 over the base engine |
 
-The code here reproduces the protocol bit for bit, recomputes the paper's 142 derived numbers from its inputs, and
+The code here reproduces the protocol bit for bit, recomputes the paper's 183 derived numbers from its inputs, and
 plots the values the paper reports from the ledger (Figures 7 and 14–20);
 [Three kinds of numbers](#three-kinds-of-numbers) keeps reported, simulated and measured values apart.
 
@@ -184,8 +185,11 @@ paper's Table 6 endpoints, recomputed; they agree with the printed bounds within
 
 <img src="docs/figures/breadth.svg" width="100%" alt="Breadth over four tasks">
 
-*Figure 20. Breadth, as reported in the paper: Top-1 over four tasks against ClusterViG, and q6 closure at the ends
-of the N and D sweeps.*
+*Figure 20. Breadth over four tasks, redrawn after the paper's Fig. 5. (a) A_R against AEDP relative to the optimized
+build for the reference build and four ViG designs; (b) ClusterViG's AEDP ratio split into its EDP99 and U_Σ
+factors; (c) the 48 co-designed N–D builds; (d) q6 closure and (e) plane-service demand over the N and D sweeps.
+All values are the paper's; the scatter points of (a) and (c) were read from its vector figure by
+`scripts/read_paper_fig5.py`.*
 
 ## 6. Verification
 
@@ -198,7 +202,7 @@ of the N and D sweeps.*
 | Test suite | 353 tests pass; `tests/test_torch_model.py` needs PyTorch and Brevitas | `pytest` |
 | C simulation of the three kernels, two design points | 0 mismatches against the golden vectors; every attack refused | `make csim` |
 | Mutation testing of the kernels | 28 of 28 mutants detected | `make mutation` |
-| The paper's derived numbers | 142 of 142 agree within rounding | `make numbers` |
+| The paper's derived numbers | 183 of 183 agree within rounding | `make numbers` |
 | GNNACC tests and C simulation for Q = 1, 2, 4, 8 | every test passes | `make gnnacc-test`, `make gnnacc-csim` |
 | GNNACC mutation testing | 33 of 33 counted mutants detected (2 equivalent by design) | `python3 gnnacc/hls/mutation_test.py --ap-include …` |
 
@@ -308,6 +312,17 @@ repository chose one.
 
 *Figure 41. The directories of the repository and what each holds; `gnnacc/` is a separate accelerator with its own
 flow.*
+
+<img src="docs/figures/queues_tails.svg" width="100%" alt="Queues, latency tails and LUT ownership on the transaction path">
+
+*Figure 42. The transaction path with the queue depth and maximum occupancy of every stage, the conditional
+latency tails and the post-route LUT ownership of the optimized build, after the paper's Fig. 1 (values reported in
+the paper).*
+
+<img src="docs/figures/toolflow.svg" width="100%" alt="Compile-time toolflow and the repository entry point of each step">
+
+*Figure 43. The paper's compile-time toolflow (Fig. 3a) with the counts it reports, the file of this repository
+behind each step, and what exercises the step without the vendor tools or a board.*
 
 ## Quick start
 

@@ -14,7 +14,7 @@ no Vitis or Vivado, no FINN and no board.
 | C simulation, anchor design point | 218,067 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 530 top-level checks, 0 failures | `make -C hls csim` |
 | C simulation, second design point | 141,790 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 414 top-level checks, 0 failures | `make -C hls csim` |
 | Mutation testing of the kernels | all 28 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py` |
-| Paper's derived numbers | 142 of 142 recomputed values agree with the printed ones within rounding | `python scripts/regenerate_numbers.py` |
+| Paper's derived numbers | 183 of 183 recomputed values agree with the printed ones within rounding | `python scripts/regenerate_numbers.py` |
 | GNNACC (`gnnacc/`, run later, see below) | 94 tests pass | `make gnnacc-test` |
 | Documentation figures (run with the figures, December 2026) | 21 tests pass: every image and local link of a document exists, every figure is listed and on the front page, the block diagrams redraw byte for byte, the plots redraw | `pytest tests/test_docs_figures.py` |
 | Whole repository at that point, with the GNNACC C++ parts enabled | 353 tests pass, 1 skipped (`tests/test_torch_model.py`: Brevitas not installed); both C-simulation design points and all 28 ACCORD-IC mutants as above; 33 of 33 counted GNNACC mutants | `GNNACC_AP_INCLUDE=… pytest` |

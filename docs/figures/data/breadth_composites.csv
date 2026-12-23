@@ -1,0 +1,21 @@
+design,task,AEDP_over_optimized,AR_over_optimized
+ACCORD-IC reference,CIFAR-10,1.476,0.883
+ACCORD-IC reference,CIFAR-100,1.355,0.91
+ACCORD-IC reference,Imagenette-10,1.447,0.895
+ACCORD-IC reference,Tiny-ImageNet,1.239,0.961
+ViG,CIFAR-10,11.863,0.435
+ViG,CIFAR-100,12.364,0.481
+ViG,Imagenette-10,13.158,0.464
+ViG,Tiny-ImageNet,11.229,0.505
+MobileViG,CIFAR-10,8.374,0.45
+MobileViG,CIFAR-100,5.85,0.583
+MobileViG,Imagenette-10,4.986,0.645
+MobileViG,Tiny-ImageNet,5.594,0.69
+GreedyViG,CIFAR-10,7.327,0.436
+GreedyViG,CIFAR-100,6.634,0.638
+GreedyViG,Imagenette-10,5.956,0.583
+GreedyViG,Tiny-ImageNet,7.268,0.714
+ClusterViG,CIFAR-10,5.443,0.417
+ClusterViG,CIFAR-100,5.549,0.638
+ClusterViG,Imagenette-10,5.055,0.61
+ClusterViG,Tiny-ImageNet,6.574,0.689
