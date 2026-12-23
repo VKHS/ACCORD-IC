@@ -176,7 +176,7 @@ def overlay_params(c: Contract) -> dict:
     in_system = pow2(ENVELOPE.q_base * size["base"]) // size["base"] + 2
     return {
         "words_base": size["base"], "words_frame": size["frame"], "words_evidence": size["evidence"],
-        "words_witness": size["witness"], "words_out": size["out"],
+        "words_witness": size["witness"], "words_out": size["out"], "words_payload": size["payload"],
         "depth_base": ENVELOPE.q_base, "depth_evidence": a.NONREUSE, "depth_witness": ENVELOPE.q_witness, "depth_out": ENVELOPE.q_out,
         "t_max": c.t_max, "timer_depth": pow2(in_system), "clock_mhz": ENVELOPE.clock_mhz,
     }

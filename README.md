@@ -43,8 +43,8 @@ Values reported in the paper (`ledger/paper_reported.json`) for the optimized CI
 | Relation path | +0.06 mJ per frame for **+6.4 pp** Top-1 over the base engine |
 
 The code here reproduces the protocol bit for bit in an integer reference model and in C++, builds the relation
-path as the paper's two HLS IPs between stream queues, recomputes the paper's 183 derived numbers from its
-inputs, and plots the values the paper reports from the ledger.
+path as the paper's two HLS IPs with their queues and the payload buffer, recomputes the paper's 183 derived
+numbers from their inputs, and plots the values the paper reports from the ledger.
 [Compatibility with the paper](#5-compatibility-with-the-paper) maps the paper's statements to the code, and
 [Three kinds of numbers](#three-kinds-of-numbers) keeps reported, simulated and measured values apart.
 
@@ -53,7 +53,7 @@ inputs, and plots the values the paper reports from the ledger.
 1. [The relation transaction](#1-the-relation-transaction)
 2. [Certifying identity at low precision](#2-certifying-identity-at-low-precision)
 3. [From a trained network to the contract](#3-from-a-trained-network-to-the-contract)
-4. [The hardware side: two HLS IPs between stream queues](#4-the-hardware-side-two-hls-ips-between-stream-queues)
+4. [The hardware side: two HLS IPs, their queues and the payload buffer](#4-the-hardware-side-two-hls-ips-their-queues-and-the-payload-buffer)
 5. [Compatibility with the paper](#5-compatibility-with-the-paper)
 6. [What the paper reports, recomputed where the code can](#6-what-the-paper-reports-recomputed-where-the-code-can)
 7. [Verification](#7-verification)
@@ -67,15 +67,17 @@ inputs, and plots the values the paper reports from the ledger.
 A frame runs entirely in the programmable logic, through two IPs. The producer IP is the speculative layer: it
 runs the integer trunk, proposes neighbour sets from q6 codes and certifies them with CA-ARCS. The checker IP is
 the trusted gate: it recomputes everything a witness claims from the contract and the canonical evidence, keeps
-the grants in its own Graph Commit Table, replays granted payload and commits once. The PS only moves packets.
+the grants in its own Graph Commit Table, replays granted payload and commits once. The payload stays in the
+payload buffer of the speculative layer until a grant names it. The PS only moves packets.
 
-<img src="docs/figures/frame_sequence.svg" width="100%" alt="One frame through the two IPs, stream to stream">
+<img src="docs/figures/frame_sequence.svg" width="100%" alt="One frame through the two IPs and the payload buffer">
 
 *Figure 2. One frame through the two IPs. The base packet goes to the checker IP through the Base FIFO; the
 producer gets its own copy and the lattice on a separate channel. A frame that passes the exit test retires its
-base logits at once. Otherwise the producer sends the evidence packet (score words and payload rows) and one
-witness record per requested destination, and the checker IP checks, grants, replays and commits. Past the
-deadline a frame retires `z_B`. The 74 % exit rate is the paper's (optimized build).*
+base logits at once. Otherwise the producer writes the payload rows into the payload buffer and sends the
+evidence packet (score words) and one witness record per requested destination; the checker IP checks and
+grants, reads the granted rows through the read port, replays them and commits. Past the deadline a frame
+retires `z_B`. The 74 % exit rate is the paper's (optimized build).*
 
 <img src="docs/figures/checker_obligations.svg" width="100%" alt="The checker's obligations in order">
 
@@ -139,29 +141,33 @@ contract. The base engine goes to QONNX and FINN.*
 *Figure 11. One frozen C_q10 manifest feeds the integer reference, the C++ kernels (through a generated header) and
 the PS side; the golden vectors, the header check and the functional-model test keep them equal.*
 
-## 4. The hardware side: two HLS IPs between stream queues
+## 4. The hardware side: two HLS IPs, their queues and the payload buffer
 
 In the paper the producer and the checker are "distinct HLS IPs generated from the same manifest", which keeps
 grant authority and recomputation physically apart (Sec. 3). Here they are `accord_producer` and `accord_checker`
 (`hls/src/accord_*_top.cpp`): two Vitis HLS projects with disjoint sources, free-running, stream to stream.
-[docs/HARDWARE.md](docs/HARDWARE.md) describes the design and the build.
+Between them lie the witness and evidence queues and the payload buffer of the paper's Fig. 1, a memory of the
+speculative layer with a guarded read port. [docs/HARDWARE.md](docs/HARDWARE.md) describes the design and the
+build.
 
 <img src="docs/figures/hw_ips.svg" width="100%" alt="Block design of the relation-path overlay">
 
 *Figure 12. The block design that `hw/pl/accord_overlay.tcl` builds, by trust layer. No cell of the speculative
-layer is on the base path, a grant has no net, and no memory is shared between the layers. Queue depths in
-packets are the paper's (Fig. 1); depths in words are generated from the contract.*
+layer is on the base path, and a grant has no net. The payload buffer belongs to the speculative layer: the
+producer IP writes it, and the checker IP reads it for granted rows only. Queue depths in packets are the
+paper's (Fig. 1); depths in words are generated from the contract.*
 
-<img src="docs/figures/record_layouts.svg" width="100%" alt="Stream packets word by word">
+<img src="docs/figures/record_layouts.svg" width="100%" alt="Stream packets and the payload buffer word by word">
 
-*Figure 13. Every stream packet word by word. The payload rows travel in the evidence packet with their replay
-tags (frame ID, epoch, owner, CRC); the checker IP reads a row only for a granted entry. `accord/stream.py` and
+*Figure 13. Every stream packet and the payload buffer word by word. A payload row carries its replay tags
+(frame ID, epoch, owner, CRC) and lies in the slot of its frame. `accord/stream.py` and
 `hls/include/accord_stream.h` produce the same words, and a test compares them on both design points.*
 
 <img src="docs/figures/deadline_timer.svg" width="100%" alt="The deadline timer of the trusted layer">
 
 *Figure 14. The deadline timer (`hw/rtl/accord_deadline_timer.v`): one age counter per frame in the system gives
-the checker IP its `DeadlineOK` input. Simulated with Icarus Verilog; eight mutated timers are each caught.*
+the checker IP its `DeadlineOK` input, and the count of retired frames gives the producer IP its frame window.
+Simulated with Icarus Verilog; twelve mutated timers are each caught.*
 
 <img src="docs/figures/word_lengths.svg" width="100%" alt="Word lengths of the relation path">
 
@@ -173,8 +179,8 @@ Values for the contract of the C simulation.*
 <img src="docs/figures/queues_tails.svg" width="100%" alt="Queues, latency tails and LUT ownership on the transaction path">
 
 *Figure 16. The transaction path with the queue depth and maximum occupancy of every stage, the conditional
-latency tails and the post-route LUT ownership of the optimized build, after the paper's Fig. 1 (values reported in
-the paper).*
+latency tails, the payload buffer with its guarded path to replay, and the post-route LUT ownership of the
+optimized build, after the paper's Fig. 1 (values reported in the paper).*
 
 <img src="docs/figures/toolflow.svg" width="100%" alt="Compile-time toolflow and the repository entry point of each step">
 
@@ -205,10 +211,11 @@ implementation the paper pins down, and where they are:
 | Producer and checker are distinct HLS IPs generated from the same manifest (Sec. 3, Fig. 3a) | `accord_producer`, `accord_checker`; one header and the block-design parameters from `contract/gen_contract.py` |
 | The checker is the sole grant source; "token to GCT only" (Table 2) | the grant is minted and consumed inside the checker IP and has no port |
 | Request rule `R_i = L(a, b★, γ_i, π_i, τ_i)`; tie order (score, source, coordinate) (Sec. 3) | a five-axis table with three class tables; two tie keys per token |
-| "payload read only after grant"; replay of the "current payload; epoch, IDs, CRC" (Fig. 1) | four tags on every payload row; rows are read for granted entries only |
+| Payload buffer in the speculative layer: "q8; guarded read port"; "payload read only after grant" (Fig. 1) | a block memory between the IPs: the producer IP writes it, the checker IP reads a row only for a granted entry; no stream carries payload |
+| Replay of the "current payload; epoch, IDs, CRC" (Fig. 1) | four tags on every payload row (frame ID, epoch, owner, CRC), checked for every row read |
 | Base FIFO, strict priority, never stalled by the sidecar (Fig. 1) | the base path has no producer cell, and the checker IP never blocks on the producer |
 | Queue depths: Base FIFO 4, proposal and witness 32, output 4 (Fig. 1) | the FIFO depths of the block design |
-| 12-bit frame IDs, 4-frame non-reuse; 200 MHz; `T_max` = 80k cycles (Table 4) | header format, the checker IP's ID rule, the deadline timer, the clock of the block design |
+| 12-bit frame IDs, 4-frame non-reuse; 200 MHz; `T_max` = 80k cycles (Table 4) | header format, the checker IP's ID rule, four frame slots in the payload buffer, the deadline timer, the clock of the block design |
 | Role formats q10, q8, q6, q5, q4, q24 (Fig. 1, Sec. 3) | typed storage; accumulator widths derived from them |
 | Inference runs in the PL at 200 MHz; "the PS only does DMA and control" (Sec. 7) | `accord/driver.py`: three DMA transfers per burst, counters |
 | Graph-aware quantization in training (Sec. 7) | degree-aware protective masking in `accord/model/functional.py` |
@@ -261,11 +268,11 @@ All values are the paper's; the scatter points of (a) and (c) were read from its
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 438 tests pass (the `ap_int` builds need `ap_int.h`, the torch tests PyTorch and Brevitas, the flow tests tclsh and Icarus Verilog; each is skipped where its tool is missing) | `pytest` |
+| Test suite | 446 tests pass (the `ap_int` builds need `ap_int.h`, the torch tests PyTorch and Brevitas, the flow tests tclsh and Icarus Verilog; each is skipped where its tool is missing) | `pytest` |
 | C simulation of the kernels and the two IPs, two design points | 0 mismatches against the golden vectors; every attack refused; every top-level check passes | `make csim` |
 | Word lengths | every narrowed signal inside its derived width; same results with `ap_int` storage and datapaths | `make csim-widths` |
-| Mutation testing of the kernels and top levels | 42 of 42 mutants detected | `make mutation` |
-| Deadline timer RTL | 25 checks pass; 8 of 8 mutated timers caught | `make rtl` |
+| Mutation testing of the kernels and top levels | 48 of 48 mutants detected | `make mutation` |
+| Deadline timer RTL | 29 checks pass; 12 of 12 mutated timers caught | `make rtl` |
 | Seeded campaigns of the C++ kernels | 8.2 million honest frames and 2.6 million injected faults in 23 classes: no identity, visibility, admission or liveness event | `make campaign` (smoke), `make campaign-full` |
 | The paper's derived numbers | 183 of 183 agree within rounding | `make numbers` |
 | GNNACC tests and C simulation for Q = 1, 2, 4, 8 | every test passes | `make gnnacc-test`, `make gnnacc-csim` |
@@ -385,8 +392,8 @@ More GNNACC figures (click to open full size):
 | Contract from a trained model, calibration | `accord/export/` |
 | Exit test and request rule `L(a, b★, γ, π, τ)`; tie order (score, source, coordinate) | `accord/policy.py`, `accord/contract.py` |
 | The two HLS IPs (producer, checker) and their kernels; C simulation, mutation tests | `hls/`, `contract/gen_contract.py`, `scripts/make_golden.py`, `tests/test_hls_csim.py` |
-| Stream formats; word lengths; software model of the PL | `hls/include/accord_stream.h`, `accord/stream.py`, `accord/widths.py`, `accord/pl.py` |
-| Deadline (`T_max`), block design, queue depths, build | `hw/rtl/accord_deadline_timer.v`, `hw/pl/accord_overlay.tcl`, `hw/pl/build_overlay.sh` |
+| Stream formats and the layout of the payload buffer; word lengths; software model of the PL | `hls/include/accord_stream.h`, `accord/stream.py`, `accord/widths.py`, `accord/pl.py` |
+| Payload buffer with its guarded read port, deadline (`T_max`), block design, queue depths, build | `hw/pl/accord_overlay.tcl`, `hw/rtl/accord_deadline_timer.v`, `hw/pl/build_overlay.sh` |
 | PS side: DMA and control; register maps; board scripts | `accord/driver.py`, `accord/regmap.py`, `hw/ps/`, `hw/measure/` |
 | Seeded campaigns and model studies | `hls/tb/campaign.cpp`, `scripts/run_campaign.py`, `scripts/run_studies.py`, `ledger/model_*.json` |
 | Statistics: exact McNemar, TOST, zero-event Clopper–Pearson, burst-stratified bootstrap | `accord/stats/` |

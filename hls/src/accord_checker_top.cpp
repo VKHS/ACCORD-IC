@@ -2,13 +2,14 @@
 //
 //   1  base logits from the Base FIFO: frame ID, epoch, z_B. The ID must not repeat within the non-reuse
 //      window. A frame whose margins close the exit test retires z_B at once and waits for nothing.
-//   2  evidence of this frame (assumption A5): the q10 words, and the payload rows, which stay in the packet
-//      buffer of this IP (the payload buffer). Packets of other frames are dropped by frame ID and epoch.
+//   2  evidence of this frame (assumption A5): the q10 score words. Packets of other frames are dropped by
+//      frame ID and epoch.
 //   3  witness records of this frame until the end record. Each is checked by the independent checker, which
 //      recomputes the request, the bounds over the full pool, closure, the tie and rescue flags and the
 //      omission predicate; a grant goes straight into the Graph Commit Table. No port carries a grant.
-//   4  replay: a payload row is read from the payload buffer only for a granted entry, and must carry the
-//      frame ID and epoch of this frame, its owner and a valid CRC.
+//   4  replay: a payload row is read through the read port of the payload buffer only for a granted entry,
+//      each row once, and must carry the frame ID and epoch of this frame, its owner and a valid CRC. The
+//      row is copied before it is checked, and what is checked is what the messages use.
 //   5  messages and correction in shadow state, then the one Commit: z_B + dz_G iff Adm_C, ReplayOK, RangeOK,
 //      DeadlineOK and no checker fault (Eq. 2); otherwise z_B. A frame whose deadline passes while it is
 //      served retires z_B at that point: nothing more is taken from the producer and nothing more is computed.
@@ -39,11 +40,13 @@ bool take(axis_stream& s, u32* buf, int cap, int& n) {
 }  // namespace
 
 void accord_checker(axis_stream& s_base, axis_stream& s_evidence, axis_stream& s_witness, axis_stream& m_out,
-                    volatile const bool* deadline_expired, bool fault_in, u32 burst, u32 counters[CC_COUNT]) {
+                    const u32 payload[PAYLOAD_WORDS], volatile const bool* deadline_expired, bool fault_in, u32 burst,
+                    u32 counters[CC_COUNT]) {
 #pragma HLS INTERFACE axis port = s_base
 #pragma HLS INTERFACE axis port = s_evidence
 #pragma HLS INTERFACE axis port = s_witness
 #pragma HLS INTERFACE axis port = m_out
+#pragma HLS INTERFACE bram port = payload
 #pragma HLS INTERFACE ap_none port = deadline_expired
 #pragma HLS INTERFACE ap_none port = fault_in
 #pragma HLS INTERFACE s_axilite port = burst
@@ -57,7 +60,7 @@ void accord_checker(axis_stream& s_base, axis_stream& s_evidence, axis_stream& s
     static int recent[NONREUSE];
     static int recent_n = 0, recent_pos = 0;
     // packets being assembled; a packet cut short by a deadline is finished, and dropped, by a later frame
-    static u32 ebuf[EVID_WORDS];        // the evidence packet; its row part is the payload buffer
+    static u32 ebuf[EVID_WORDS];
     static int en = 0;
     static u32 wbuf[WIT_WORDS];
     static int wn = 0;
@@ -135,16 +138,22 @@ void accord_checker(axis_stream& s_base, axis_stream& s_evidence, axis_stream& s
         if (stalled || *deadline_expired) {
             gate.retire_base(zB, checker.fault(), o);   // DeadlineOK false: z_B retires, nothing more is computed
         } else {
-            // 4. replay: payload rows of granted entries only, out of the payload buffer
-            for (int j = 0; j < N; ++j) { ev.row_epoch[j] = -1; ev.row_id[j] = -1; ev.row_crc[j] = -1; ev.row_frame[j] = -1; }
+            // 4. replay: the payload rows of granted entries, and no others, through the read port
+            bool fetched[N];
+            for (int j = 0; j < N; ++j) {
+                fetched[j] = false;
+                ev.row_epoch[j] = -1; ev.row_id[j] = -1; ev.row_crc[j] = -1; ev.row_frame[j] = -1;
+            }
         replay:
             for (int d = 0; d < N; ++d) {
                 if (!gct.has(d)) continue;
                 const Grant& g = gct.entry(d);
                 for (int m = 0; m < g.nmem; ++m) {
                     const int j = g.members[m];
-                    if (j < 0 || j >= N) continue;
-                    unpack_payload_row(ebuf + EVID_ROWS_AT + j * PROW_WORDS, ev, j);
+                    if (j < 0 || j >= N || fetched[j]) continue;
+                    read_payload_row(payload, id, j, ev);
+                    fetched[j] = true;
+                    cnt[CC_ROWS] += 1;
                 }
             }
             // 5. shadow messages and the one Commit

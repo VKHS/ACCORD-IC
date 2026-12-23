@@ -10,12 +10,13 @@
 # What the design contains, by trust layer (paper Fig. 1):
 #   base         dma_base (base packets in, output packets out), base_fifo (the Base FIFO), out_fifo. Nothing
 #                of the producer is on this path: its copy of the base logits comes on its own DMA channel
-#   speculative  dma_producer, accord_producer, evidence_fifo, witness_fifo
-#   trusted      accord_checker (checker, GCT, payload buffer, replay, messages, shadow state, Commit) and
-#                deadline_timer
-# A grant has no net in this design: it is created and consumed inside accord_checker. The payload rows reach
-# the checker IP inside the evidence packets and are read there for granted entries only, so there is no memory
-# that both layers could write.
+#   speculative  dma_producer, accord_producer, evidence_fifo, witness_fifo and payload_buffer, the memory
+#                with the payload rows ("q8; guarded read port")
+#   trusted      accord_checker (checker, GCT, replay, messages, shadow state, Commit) and deadline_timer
+# A grant has no net in this design: it is created and consumed inside accord_checker. The producer IP holds
+# the write port of the payload buffer and the checker IP its read port, which it uses for granted rows only;
+# payload reaches the trusted layer on no other way. The one signal from the trusted layer into the
+# speculative one is the timer's count of retired frames, which the producer needs for its frame window.
 #
 # Queue depths are the paper's (Fig. 1), in packets, converted to words with the packet sizes of the contract.
 # The design parameters come from the same manifest as the two IPs: contract/gen_contract.py --overlay-params
@@ -31,7 +32,7 @@ set part     xczu3eg-sbva484-1-e
 
 # packet sizes in 32-bit words (hls/include/accord_stream.h), queue depths in packets (Fig. 1), deadline in
 # cycles (Table 4) and the number of frames the deadline timer can follow: the anchor of the paper
-array set P {words_base 11 words_frame 523 words_evidence 385 words_witness 8 words_out 12
+array set P {words_base 11 words_frame 523 words_evidence 257 words_witness 8 words_out 12 words_payload 512
              depth_base 4 depth_evidence 4 depth_witness 32 depth_out 4
              t_max 80000 timer_depth 16 clock_mhz 200}
 if {[info exists ::env(ACCORD_OVERLAY_PARAMS)] && $::env(ACCORD_OVERLAY_PARAMS) ne ""} {
@@ -90,13 +91,27 @@ foreach q {base evidence witness out} {
     set_property -dict [list CONFIG.FIFO_DEPTH $fifo($q) CONFIG.TDATA_NUM_BYTES 4 CONFIG.HAS_TLAST 1] [get_bd_cells ${q}_fifo]
 }
 
+# ---------------------------------------------------------------- payload buffer (speculative layer)
+# One block memory with two ports. Port A is written by the producer IP (the trunk's payload rows with their
+# replay tags); port B is the guarded read port: the checker IP enables it only while it replays a granted
+# entry. Both IPs address it through an HLS bram interface (32-bit byte addresses). The PS has no port to it.
+create_bd_cell -type ip -vlnv xilinx.com:ip:blk_mem_gen payload_buffer
+set_property -dict [list CONFIG.Memory_Type {True_Dual_Port_RAM} CONFIG.use_bram_block {Stand_Alone} \
+    CONFIG.Enable_32bit_Address {true} CONFIG.Use_Byte_Write_Enable {true} CONFIG.Byte_Size {8} \
+    CONFIG.Write_Width_A {32} CONFIG.Read_Width_A {32} CONFIG.Write_Width_B {32} CONFIG.Read_Width_B {32} \
+    CONFIG.Write_Depth_A [fifo_words $P(words_payload)] CONFIG.Register_PortA_Output_of_Memory_Primitives {false} \
+    CONFIG.Register_PortB_Output_of_Memory_Primitives {false} CONFIG.Use_RSTA_Pin {true} CONFIG.Use_RSTB_Pin {true}] \
+    [get_bd_cells payload_buffer]
+connect_bd_intf_net [get_bd_intf_pins accord_producer/payload_PORTA] [get_bd_intf_pins payload_buffer/BRAM_PORTA]
+connect_bd_intf_net [get_bd_intf_pins accord_checker/payload_PORTA] [get_bd_intf_pins payload_buffer/BRAM_PORTB]
+
 # ---------------------------------------------------------------- streams
 # base logits: PS -> Base FIFO -> checker. No cell of the speculative layer is on this path.
 connect_bd_intf_net [get_bd_intf_pins dma_base/M_AXIS_MM2S] [get_bd_intf_pins base_fifo/S_AXIS]
 connect_bd_intf_net [get_bd_intf_pins base_fifo/M_AXIS] [get_bd_intf_pins accord_checker/s_base]
 # the producer's packets (a copy of the base logits, then the lattice): PS -> producer, on its own channel
 connect_bd_intf_net [get_bd_intf_pins dma_producer/M_AXIS_MM2S] [get_bd_intf_pins accord_producer/s_frame]
-# evidence (score words and payload rows) and witness records: producer -> checker
+# evidence (score words) and witness records: producer -> checker
 connect_bd_intf_net [get_bd_intf_pins accord_producer/m_evidence] [get_bd_intf_pins evidence_fifo/S_AXIS]
 connect_bd_intf_net [get_bd_intf_pins evidence_fifo/M_AXIS] [get_bd_intf_pins accord_checker/s_evidence]
 connect_bd_intf_net [get_bd_intf_pins accord_producer/m_witness] [get_bd_intf_pins witness_fifo/S_AXIS]
@@ -113,6 +128,8 @@ connect_bd_net [get_bd_pins accord_checker/m_out_TVALID] [get_bd_pins deadline_t
 connect_bd_net [get_bd_pins out_fifo/s_axis_tready] [get_bd_pins deadline_timer/out_tready]
 connect_bd_net [get_bd_pins deadline_timer/expired] [get_bd_pins accord_checker/deadline_expired]
 connect_bd_net [get_bd_pins fault_none/dout] [get_bd_pins accord_checker/fault_in]
+# frames that have left the gate: the producer's frame window keeps it from writing a slot that is still in use
+connect_bd_net [get_bd_pins deadline_timer/retired] [get_bd_pins accord_producer/retired]
 
 # ---------------------------------------------------------------- clock, reset, AXI4-Lite and DMA memory
 foreach c {accord_producer/ap_clk accord_checker/ap_clk deadline_timer/clk dma_base/s_axi_lite_aclk dma_base/m_axi_mm2s_aclk

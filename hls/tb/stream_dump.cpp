@@ -4,10 +4,11 @@
 //
 // frames.txt: the number of frames, then per frame
 //   id epoch scheduler slack deadline_expired fault_in   z_B (NCLS values)   H (N * D values, token by token)
-// Output, per frame: the evidence packet with its payload rows (E), the witness records (W) and the output
-// packet (O), each as a word count followed by the words; at the end the counters of the producer (PC) and
-// of the checker (CC). tests/test_stream.py compares these lines with the Python model of the PL
-// (accord/pl.py); the same lines serve as reference traces for an RTL simulation of the IPs.
+// Output, per frame: the evidence packets (E) and witness records (W) in the two queues, the frame's slot of
+// the payload buffer (M) and the output packet (O), each as a word count followed by the words; at the end
+// the counters of the producer (PC) and of the checker (CC). tests/test_stream.py compares these lines with
+// the Python model of the PL (accord/pl.py); the same lines serve as reference traces for an RTL simulation
+// of the IPs.
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -21,9 +22,10 @@ int main(int argc, char** argv) {
     std::ifstream in(argv[1]);
     long frames = 0;
     if (!(in >> frames)) { std::fprintf(stderr, "cannot read %s\n", argv[1]); return 2; }
-    static u32 pc[PC_COUNT], cc[CC_COUNT];
+    static u32 pc[PC_COUNT], cc[CC_COUNT], payload[PAYLOAD_WORDS];
     static lat_t H[N][D];
     axis_stream frame, base, evidence, witness, out;
+    u32 retired = 0;                           // output packets so far: what the deadline timer shows the producer
     for (long f = 0; f < frames; ++f) {
         long long id, epoch, scheduler, slack, expired_in, fault;
         i64 zB[NCLS];
@@ -32,7 +34,8 @@ int main(int argc, char** argv) {
         for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) { long long v; in >> v; H[i][d] = static_cast<i32>(v); }
         if (!in) { std::fprintf(stderr, "frames file ended early\n"); return 2; }
         write_frame(frame, id, epoch, zB, H);
-        accord_producer(frame, evidence, witness, static_cast<int>(scheduler), slack, pc);
+        accord_producer(frame, evidence, witness, payload, &retired, static_cast<int>(scheduler), slack, pc);
+        if (!frame.empty()) { std::fprintf(stderr, "frame %ld: the producer did not take its packet\n", f); return 2; }
         // print what the producer sent, then hand it on unchanged
         axis_stream e2, w2;
         std::printf("E %zu", evidence.size());
@@ -41,9 +44,12 @@ int main(int argc, char** argv) {
         while (!witness.empty()) { const axis_t x = witness.read(); std::printf(" %u", axis_word(x)); w2.write(x); }
         while (!e2.empty()) evidence.write(e2.read());
         while (!w2.empty()) witness.write(w2.read());
+        std::printf("\nM %d", SLOT_WORDS);
+        for (int n = 0; n < SLOT_WORDS; ++n) std::printf(" %u", payload[payload_at(id, 0) + n]);
         write_base(base, id, epoch, zB);
         bool expired = expired_in != 0;
-        accord_checker(base, evidence, witness, out, &expired, fault != 0, 1, cc);
+        accord_checker(base, evidence, witness, out, payload, &expired, fault != 0, 1, cc);
+        ++retired;
         std::printf("\nO %d", OUT_WORDS);
         for (int n = 0; n < OUT_WORDS; ++n) std::printf(" %u", axis_word(out.read()));
         std::printf("\n");

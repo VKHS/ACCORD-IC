@@ -161,7 +161,7 @@ def _other_frame(e):
 
 
 def test_a_valid_payload_row_of_another_frame_is_not_replayed():
-    """Paper Fig. 1, payload buffer: "current payload; epoch, IDs, CRC". A row with a valid CRC, the right
+    """Paper Fig. 1, replay: "current payload; epoch, IDs, CRC". A row with a valid CRC, the right
     owner and the same epoch still fails replay when its frame ID is not the frame being committed."""
     c, ev, zB, _ = build(2)
     assert (ev.row_frame == ev.frame).all()

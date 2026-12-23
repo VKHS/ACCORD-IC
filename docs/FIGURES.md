@@ -16,8 +16,8 @@ its text fits, and the scripts stop instead of drawing a label that spills over.
 
 | Fig. | File | Shows | Numbers |
 |---|---|---|---|
-| 1 | [system_overview.svg](figures/system_overview.svg) | one frame's relation transaction by trust layer, with the module of every block | code (module names) |
-| 2 | [frame_sequence.svg](figures/frame_sequence.svg) | one frame through the two IPs, stream to stream: base packet, frame packet, evidence, witness records, output packet | code; the 74 % exit rate is paper |
+| 1 | [system_overview.svg](figures/system_overview.svg) | one frame's relation transaction by trust layer, with the payload buffer in the speculative layer and the module of every block | code (module names) |
+| 2 | [frame_sequence.svg](figures/frame_sequence.svg) | one frame through the two IPs and the payload buffer: base packet, frame packet, the frame window, payload rows, evidence, witness records, reads of granted rows, output packet | code; the 74 % exit rate is paper |
 | 3 | [checker_obligations.svg](figures/checker_obligations.svg) | the checker's checks in order and the reason code of each | code (reason codes checked against `accord_types.h`) |
 | 4 | [gate_commit.svg](figures/gate_commit.svg) | GCT allocation, replay, shadow state and the Commit predicate | code (`T_max` from `accord/config.py`) |
 | 5 | [bitplane_split.svg](figures/bitplane_split.svg) | q10 word = q6 code + residual planes; residual intervals; the term budget of Eq. (4) | code (`accord/theory.py`) |
@@ -25,11 +25,11 @@ its text fits, and the scripts stop instead of drawing a label that spills over.
 | 9 | [rescue_bound.svg](figures/rescue_bound.svg) | the omission bound of Eq. (12) as composed in `accord/rescue.py`, and who evaluates Eq. (13) | code |
 | 10 | [training_export.svg](figures/training_export.svg) | training recipe, penalties, bit allocation and export to the contract | paper (recipe and penalty weights via the ledger) |
 | 11 | [contract_flow.svg](figures/contract_flow.svg) | where a contract comes from and what reads it | code |
-| 12 | [hw_ips.svg](figures/hw_ips.svg) | the block design of `hw/pl/accord_overlay.tcl` by trust layer: the two HLS IPs, the queues, the DMA channels and the deadline timer | code (queue depths in words from `accord.stream.sizes`; depths in packets are paper, Fig. 1) |
-| 13 | [record_layouts.svg](figures/record_layouts.svg) | every stream packet word by word, with the bit fields of the header, the payload-row tags, the witness words and the output flags | code (`accord/stream.py`) |
-| 14 | [deadline_timer.svg](figures/deadline_timer.svg) | the deadline timer: a queue of age counters, what starts and releases one, and `expired` | code (`hw/rtl/accord_deadline_timer.v`; `T_max` from `accord/config.py`) |
+| 12 | [hw_ips.svg](figures/hw_ips.svg) | the block design of `hw/pl/accord_overlay.tcl` by trust layer: the two HLS IPs, the queues, the payload buffer with its two ports, the DMA channels and the deadline timer | code (depths in words from `accord.stream.sizes`; depths in packets are paper, Fig. 1) |
+| 13 | [record_layouts.svg](figures/record_layouts.svg) | every stream packet and the payload buffer word by word, with the bit fields of the header, the payload-row tags, the witness words and the output flags | code (`accord/stream.py`) |
+| 14 | [deadline_timer.svg](figures/deadline_timer.svg) | the deadline timer: a queue of age counters, what starts and releases one, `expired` for the checker IP and `retired` for the producer IP | code (`hw/rtl/accord_deadline_timer.v`; `T_max` from `accord/config.py`) |
 | 15 | [word_lengths.svg](figures/word_lengths.svg) | role formats of the paper and the derived width and bound of every accumulator of the relation path | code (`accord/widths.py`, for the contract of the C simulation) |
-| 16 | [queues_tails.svg](figures/queues_tails.svg) | queue depth and maximum occupancy per stage, conditional tails and LUT ownership, after the paper's Fig. 1 | paper (Fig. 1, Table 4) |
+| 16 | [queues_tails.svg](figures/queues_tails.svg) | queue depth and maximum occupancy per stage, conditional tails, the payload buffer with its guarded path to replay, and LUT ownership, after the paper's Fig. 1 | paper (Fig. 1, Table 4) |
 | 17 | [toolflow.svg](figures/toolflow.svg) | the paper's compile-time toolflow (Fig. 3a) and the repository entry point of each step | paper (counts); code (file names) |
 | 20 | [request_rule.svg](figures/request_rule.svg) | the request table `L(a, b★, γ, π, τ)` and the tie order by source and coordinate key | code (`accord/contract.py`; keys of the C-simulation contract) |
 | 26 | [verification_map.svg](figures/verification_map.svg) | which test or tool checks each claim | code (the mutant counts are read from `tests/test_hls_csim.py`; the full run is `ACCORD_FULL_MUTATION=1`) |

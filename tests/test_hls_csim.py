@@ -202,20 +202,38 @@ def test_producer_and_checker_ips_share_no_certification_or_grant_code():
 
 
 @pytest.mark.parametrize("name,files,call", [
-    ("producer", PRODUCER_IP, "accord_producer(a, a, a, 0, -1, pc);"),
-    ("checker", CHECKER_IP, "bool e = false; accord_checker(a, a, a, a, &e, false, 1, cc);"),
+    ("producer", PRODUCER_IP, "u32 r = 0; accord_producer(a, a, a, mem, &r, 0, -1, pc);"),
+    ("checker", CHECKER_IP, "bool e = false; accord_checker(a, a, a, a, mem, &e, false, 1, cc);"),
 ])
 def test_each_ip_links_from_its_own_sources_alone(csim, tmp_path, name, files, call):
     """Each IP is a complete program by itself: no symbol of the other side is needed to link it."""
     main = tmp_path / "main.cpp"
     main.write_text('#include "accord_top.h"\nusing namespace accord;\n'
-                    "int main(int argc, char**) {\n  static axis_stream a; static u32 pc[PC_COUNT], cc[CC_COUNT];\n"
-                    "  (void)argc; (void)pc; (void)cc;\n"
+                    "int main(int argc, char**) {\n  static axis_stream a; static u32 pc[PC_COUNT], cc[CC_COUNT], mem[PAYLOAD_WORDS];\n"
+                    "  (void)argc; (void)pc; (void)cc; (void)mem;\n"
                     f"  if (argc > 9) {{ {call} }}\n  return 0;\n}}\n")
     r = sh(["g++", "-std=c++17", "-O1", "-Wall", "-Wextra", "-Wno-unknown-pragmas", "-Wno-unused-label", f"-I{HLS / 'include'}",
             f"-I{HLS / 'sim'}", f"-I{csim / 'include_test'}", *[HLS / f for f in files], main, "-o", tmp_path / name])
     assert r.returncode == 0, r.stderr[-3000:]
     assert sh([tmp_path / name]).returncode == 0
+
+
+def test_the_checker_ip_reads_the_payload_buffer_in_the_replay_loop_only():
+    """Paper Fig. 1: the payload buffer has a guarded read port, and payload is read only after a grant. In the
+    checker IP the port is named in one statement, the read of a member of a Graph Commit Table entry; the port
+    is read-only by type, and the producer IP only writes."""
+    text = (HLS / "src" / "accord_checker_top.cpp").read_text()
+    body = text[text.index("void accord_checker("):]
+    code = [ln.strip() for ln in body.splitlines() if not ln.strip().startswith(("//", "#pragma"))]
+    hits = [ln for ln in code if re.search(r"\bpayload\b", ln)]
+    assert len(hits) == 2 and "const u32 payload[PAYLOAD_WORDS]" in hits[0] and hits[1] == "read_payload_row(payload, id, j, ev);"
+    replay = body[body.index("replay:"):body.index("// 5. shadow messages")]
+    assert replay.count("read_payload_row(payload, id, j, ev);") == 1
+    assert "if (!gct.has(d)) continue;" in replay and "const int j = g.members[m];" in replay and "fetched[j]" in replay
+    producer = (HLS / "src" / "accord_producer_top.cpp").read_text()
+    assert "read_payload_row" not in producer and producer.count("write_payload(payload, ev, id);") == 1
+    # the rows are written before anything that names the frame is sent
+    assert producer.index("write_payload(payload, ev, id);") < producer.index("m_evidence.write(") < producer.index("producer_certify(id, epoch, zB, ev, scheduler, slack, m_witness, cnt);")
 
 
 def test_only_the_checker_translation_unit_can_form_a_grant_tag():
@@ -279,10 +297,23 @@ MUTANTS = [
      "(ended || taken >= MAX_RECORDS))) {", "(ended || taken >= MAX_RECORDS + 100))) {", M),
     ("checker IP closes every output packet", "src/accord_checker_top.cpp", "const bool close = out_count >= burst;",
      "const bool close = true;", M),
-    ("replay reads a row of the wrong source", "src/accord_checker_top.cpp",
-     "unpack_payload_row(ebuf + EVID_ROWS_AT + j * PROW_WORDS, ev, j);",
-     "unpack_payload_row(ebuf + EVID_ROWS_AT + ((j + 1) % N) * PROW_WORDS, ev, j);", M),
     ("producer IP sends packets for an exiting frame", "src/accord_producer_top.cpp", "if (exit_test(zB)) {", "if (false) {", M),
+    # the payload buffer and the frame window
+    ("replay reads a row of the wrong source", "include/accord_stream.h",
+     "row[w] = payload[payload_at(id, j) + w];", "row[w] = payload[payload_at(id, (j + 1) % N) + w];", M),
+    ("replay reads the slot of another frame", "include/accord_stream.h",
+     "row[w] = payload[payload_at(id, j) + w];", "row[w] = payload[payload_at(id + 1, j) + w];", M),
+    ("replay reads a granted row once per grant", "src/accord_checker_top.cpp",
+     "if (j < 0 || j >= N || fetched[j]) continue;", "if (j < 0 || j >= N) continue;", M),
+    ("replay reads every row of the slot", "src/accord_checker_top.cpp",
+     "            bool fetched[N];\n",
+     "            bool fetched[N];\n            for (int j = 0; j < N; ++j) { read_payload_row(payload, id, j, ev); cnt[CC_ROWS] += 1; }\n", M),
+    ("producer IP ignores the frame window", "src/accord_producer_top.cpp",
+     "if (static_cast<i32>(admitted - *retired) >= NONREUSE) return;", "", M),
+    ("producer IP writes the rows into the next slot", "src/accord_producer_top.cpp",
+     "write_payload(payload, ev, id);", "write_payload(payload, ev, id + 1);", M),
+    ("the frame window is one frame too wide", "src/accord_producer_top.cpp",
+     "(admitted - *retired) >= NONREUSE) return;", "(admitted - *retired) > NONREUSE) return;", M),
     ("evidence words lose their sign on the wire", "include/accord_stream.h",
      "const i32 v = sext((in[n + c / 2] >> (16 * (c % 2))) & 0xFFFFu, 16);\n            ok = ok && in_format(v, BR);\n            ev.q[i][c] = v;",
      "const i32 v = static_cast<i32>((in[n + c / 2] >> (16 * (c % 2))) & 0xFFFFu);\n            ok = ok && in_format(v, BR);\n            ev.q[i][c] = v;", M),
@@ -296,7 +327,8 @@ SAMPLE = {"rne tie-to-even flipped", "checker skips tie flag", "checker accepts 
           "gate skips the payload frame ID", "checker IP takes records of another frame",
           "packets of the same frame ID in another epoch pass", "checker IP ignores the non-reuse window",
           "checker IP keeps working past the deadline", "checker IP accepts evidence outside the q10 format",
-          "replay reads a row of the wrong source"}
+          "replay reads a row of the wrong source", "replay reads the slot of another frame",
+          "replay reads every row of the slot", "producer IP ignores the frame window"}
 
 
 def _selected():

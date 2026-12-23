@@ -1,12 +1,16 @@
-"""Stream formats of the two IPs (hls/include/accord_stream.h, word for word).
+"""Stream formats of the two IPs and the layout of the payload buffer (hls/include/accord_stream.h, word
+for word).
 
     base      z_B of a frame from the Base FIFO to the checker IP: header, then one word per class
     frame     the producer's packet: a copy of the base packet, then the lattice H, four entries per word
-    evidence  the canonical evidence of a frame from the trunk to the checker IP: header; q and k as q10
-              words, two per word; then the q8 payload rows with their replay tags (frame ID, epoch, owner,
-              CRC), which the checker IP keeps as its payload buffer
+    evidence  the score words of the canonical evidence of a frame from the trunk to the checker IP: header;
+              q and k as q10 words, two per word
     witness   one record per requested destination, then an end record; every record is its own packet
     output    the visible logits of a frame: header, flag word, one word per class
+
+    payload buffer   a memory of the speculative layer with NONREUSE frame slots. The trunk writes the q8
+              payload rows of a frame, each with its replay tags (frame ID, epoch, owner, CRC), into the
+              frame's slot; the checker IP reads a row only for a granted entry
 
 Words are 32 bits. The header holds the frame ID (ID_BITS bits, 12 in the paper), the 16-bit epoch and a
 4-bit record kind. Packets are lists of Python ints; the last word of an evidence packet, a witness record
@@ -30,7 +34,7 @@ FLAG_NAMES = ("commit", "exit", "adm_ok", "replay_ok", "range_ok", "deadline_ok"
 PC = dict(frames=0, exit=1, req_r1=2, req_r2=3, refused=4, rescue=5, W=6, WQ=7, stop0=8)
 PC_COUNT = PC["stop0"] + 9
 CC = dict(frames=0, exit=1, commit=2, fail_adm=3, fail_replay=4, fail_range=5, fail_deadline=6, fail_fault=7,
-          id_reuse=8, grants=9, rescues=10, dropped=11, rframe0=12, rframe1=13, rframe2=14, reason0=15)
+          id_reuse=8, grants=9, rescues=10, dropped=11, rows=12, rframe0=13, rframe1=14, rframe2=15, reason0=16)
 CC_COUNT = CC["reason0"] + 13
 REASONS = ("ok", "refused", "frame", "epoch", "dest", "digest", "request", "rescue_flag", "cardinality",
            "masks", "closure", "tie_flag", "rescue_predicate")
@@ -42,10 +46,12 @@ def sizes(a: Anchor, ncls: int) -> dict:
         raise ValueError("lattice, payload and word packing need D and d_c multiples of 4 and an even d_s")
     if a.H_BITS != 8 or a.PAY_BITS != 8 or a.BR > 16:
         raise ValueError("lattice entries and payloads travel as bytes, score words in 16-bit fields")
+    if (1 << a.ID_BITS) % a.NONREUSE:
+        raise ValueError("the slot of a frame follows its ID only if the ID range is a multiple of the non-reuse window")
     row = a.DC // 4 + 2
-    return dict(base=1 + ncls, lattice=a.N * a.D // 4, frame=1 + ncls + a.N * a.D // 4, payload_row=row,
-                evidence_rows_at=1 + a.N * a.DS, evidence=1 + a.N * a.DS + a.N * row, witness=4 + (a.NCAND + 3) // 4,
-                out=2 + ncls, max_records=4 * a.N)
+    return dict(base=1 + ncls, lattice=a.N * a.D // 4, frame=1 + ncls + a.N * a.D // 4, evidence=1 + a.N * a.DS,
+                witness=4 + (a.NCAND + 3) // 4, out=2 + ncls, max_records=4 * a.N,
+                payload_row=row, payload_slot=a.N * row, payload=a.NONREUSE * a.N * row)
 
 
 def _u32(v: int) -> int:
@@ -101,7 +107,14 @@ def unpack_frame(a: Anchor, words, ncls: int) -> tuple[int, int, np.ndarray, np.
     return frame, epoch, zB, unpack_lattice(a, words[1 + ncls:])
 
 
-# ------------------------------------------------------------------------------------------ payload rows
+# ------------------------------------------------------------------------------------------ payload buffer
+def payload_at(a: Anchor, frame: int, j: int) -> int:
+    """First word of row j of this frame in the payload buffer. Frames with consecutive IDs lie in different
+    slots as long as fewer than NONREUSE of them are in flight."""
+    row = a.DC // 4 + 2
+    return ((int(frame) & ((1 << a.ID_BITS) - 1)) % a.NONREUSE) * a.N * row + j * row
+
+
 def pack_payload_row(a: Anchor, ev: Evidence, j: int) -> list[int]:
     """One row: the payload bytes; CRC-16 and owner; row epoch and frame ID (the replay tags)."""
     b = (np.asarray(ev.P[j], dtype=np.int64) & 0xFF).reshape(-1, 4)
@@ -119,27 +132,18 @@ def unpack_payload_row(a: Anchor, words) -> tuple[np.ndarray, int, int, int, int
 
 
 # ------------------------------------------------------------------------------------------ evidence packet
-def pack_evidence(a: Anchor, ev: Evidence, rows: Evidence | None = None) -> list[int]:
-    """Header, score words, payload rows. ``rows`` gives the payload rows when they are not those of ``ev``."""
+def pack_evidence(a: Anchor, ev: Evidence) -> list[int]:
+    """Header and score words."""
     out = [head_word(a, ev.frame, ev.epoch)]
     for i in range(a.N):
         for x in (ev.q[i], ev.k[i]):
             for c in range(0, a.DS, 2):
                 out.append((int(x[c]) & 0xFFFF) | ((int(x[c + 1]) & 0xFFFF) << 16))
-    for j in range(a.N):
-        out += pack_payload_row(a, ev if rows is None else rows, j)
     return out
 
 
-def evidence_row(a: Anchor, words, j: int) -> list[int]:
-    """The words of payload row j inside an evidence packet."""
-    row = a.DC // 4 + 2
-    at = 1 + a.N * a.DS + j * row
-    return list(words[at:at + row])
-
-
 def unpack_evidence(a: Anchor, words) -> tuple[int, int, np.ndarray, np.ndarray]:
-    """(frame ID, epoch, q, k) of an evidence packet; the payload rows stay in the packet."""
+    """(frame ID, epoch, q, k) of an evidence packet."""
     frame, epoch, _ = head_fields(a, words[0])
     q = np.zeros((a.N, a.DS), dtype=np.int64)
     k = np.zeros((a.N, a.DS), dtype=np.int64)

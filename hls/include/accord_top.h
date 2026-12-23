@@ -2,14 +2,18 @@
 // HLS IPs generated from the same manifest", so that grant authority and recomputation are physically apart.
 //
 //   src/accord_producer_top.cpp   speculative layer: integer trunk, admission, NRE and CA-ARCS. Reads its
-//                                 copy of the base logits and the lattice, writes the canonical evidence
-//                                 (score words and payload rows) and one witness record per requested
-//                                 destination.
-//   src/accord_checker_top.cpp    trusted gate: the independent checker, the Graph Commit Table, the payload
-//                                 buffer and replay, messages, shadow state and the single Commit. Reads the
-//                                 base logits from the Base FIFO, the evidence and the witness records; reads
-//                                 a payload row only for a granted entry; writes the visible logits once per
-//                                 frame.
+//                                 copy of the base logits and the lattice, writes the payload rows of the
+//                                 frame into the payload buffer, and sends the score words of the canonical
+//                                 evidence and one witness record per requested destination.
+//   src/accord_checker_top.cpp    trusted gate: the independent checker, the Graph Commit Table, replay,
+//                                 messages, shadow state and the single Commit. Reads the base logits from
+//                                 the Base FIFO, the evidence and the witness records; reads a payload row
+//                                 through the read port of the payload buffer only for a granted entry;
+//                                 writes the visible logits once per frame.
+//
+// The payload buffer is a memory of the speculative layer between the two IPs (Fig. 1: "q8; guarded read
+// port"): the producer IP holds its write port, the checker IP its read port. Payload reaches the trusted
+// layer on no other way, so a row nobody was granted never crosses the permission boundary.
 //
 // The two translation units share no certification code: the checker IP is built without accord_certify.h
 // and the producer IP without the checker or the gate. A grant never leaves the checker IP: it goes from
@@ -29,7 +33,9 @@ enum ProducerCounter : int {
 // Counters of the checker IP.
 enum CheckerCounter : int {
     CC_FRAMES = 0, CC_EXIT, CC_COMMIT, CC_FAIL_ADM, CC_FAIL_REPLAY, CC_FAIL_RANGE, CC_FAIL_DEADLINE, CC_FAIL_FAULT,
-    CC_ID_REUSE, CC_GRANTS, CC_RESCUES, CC_DROPPED, CC_RFRAME0, CC_RFRAME1, CC_RFRAME2,
+    CC_ID_REUSE, CC_GRANTS, CC_RESCUES, CC_DROPPED,
+    CC_ROWS,                                // payload rows read through the read port: granted rows, each once per frame
+    CC_RFRAME0, CC_RFRAME1, CC_RFRAME2,
     CC_REASON0,                             // CC_REASON0 + r: verdicts with checker reason r (accord_types.h)
     CC_COUNT = CC_REASON0 + 13
 };
@@ -39,14 +45,20 @@ static_assert(DB + 1 <= 9, "stop-depth counters");
 void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Evidence& ev, int scheduler, i64 slack,
                       axis_stream& m_witness, u32 counters[PC_COUNT]);
 
-void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream& m_witness, int scheduler, i64 slack,
-                     u32 counters[PC_COUNT]);
+// payload is the write port of the payload buffer. retired is the number of frames that have left the gate
+// (the count of output packets, from the deadline timer): the producer takes a frame only while fewer than
+// NONREUSE frames lie between it and the last retired one, so the slot it writes is never the slot of a
+// frame that is still being served.
+void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream& m_witness, u32 payload[PAYLOAD_WORDS],
+                     volatile const u32* retired, int scheduler, i64 slack, u32 counters[PC_COUNT]);
 
-// deadline_expired comes from the deadline timer (hw/rtl/accord_deadline_timer.v): the oldest frame in the
-// system, which is the one being served, has been there for more than T_max cycles. fault_in is the
-// escalation input of an external fault monitor. burst is the number of output packets after which TLAST is
-// set (0 or 1: every packet), so that one DMA transfer can receive a burst of frames.
+// payload is the read port of the payload buffer. deadline_expired comes from the deadline timer
+// (hw/rtl/accord_deadline_timer.v): the oldest frame in the system, which is the one being served, has been
+// there for more than T_max cycles. fault_in is the escalation input of an external fault monitor. burst is
+// the number of output packets after which TLAST is set (0 or 1: every packet), so that one DMA transfer can
+// receive a burst of frames.
 void accord_checker(axis_stream& s_base, axis_stream& s_evidence, axis_stream& s_witness, axis_stream& m_out,
-                    volatile const bool* deadline_expired, bool fault_in, u32 burst, u32 counters[CC_COUNT]);
+                    const u32 payload[PAYLOAD_WORDS], volatile const bool* deadline_expired, bool fault_in, u32 burst,
+                    u32 counters[CC_COUNT]);
 
 }  // namespace accord

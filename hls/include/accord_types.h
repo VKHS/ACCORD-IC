@@ -20,7 +20,7 @@ inline bool in_format(i64 v, int bits) {
 }
 
 // Canonical evidence of one frame (assumption A5): q10 words and q8 payloads with their replay
-// tags (paper Fig. 1, payload buffer: "current payload; epoch, IDs, CRC").
+// tags (paper Fig. 1, replay: "current payload; epoch, IDs, CRC").
 struct Evidence {
     word_t q[N][DS];
     word_t k[N][DS];

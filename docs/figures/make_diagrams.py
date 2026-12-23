@@ -90,9 +90,8 @@ def fig_system_overview() -> SVG:
     s.label(550, 168, "z_B", anchor="end", color=INK, bg_fill="#FFF8F0")
     s.line([adm["r"], (606, 313), (606, 260)], color=ARROW["spec"])
     s.label(616, 300, "R_i ∈ {0, 1, 2}", anchor="start", color=INK, bg_fill="#FFF8F0")
-    s.text(82, 292, "payload rows P,", size=F_SMALL, color=INK)
-    s.text(82, 309, "read only after", size=F_SMALL, color=INK)
-    s.text(82, 326, "a grant", size=F_SMALL, color=INK)
+    pb = s.box(24, 280, 176, 66, "Payload buffer", [("q8 rows with tags;", SUB), ("guarded read port", SUB)], kind="spec")
+    s.line([(112, 260), (112, 280)], color=ARROW["spec"])
 
     # ---------------------------------------------------------------- permission boundary
     s.line([(10, 390), (930, 390)], color=ARROW["err"], sw=1.8, dash="8 5", head=False)
@@ -102,7 +101,7 @@ def fig_system_overview() -> SVG:
     # ---------------------------------------------------------------- trusted gate
     s.region(10, 412, 920, 252, "trust_bg", "TRUSTED GATE")
     nx = 22 + text_width("TRUSTED GATE", F_TITLE, bold=True) + 18
-    s.text(nx, 434, "· separate IPs; each reads the contract", size=F_SMALL, color=MUTED, within=(nx - 1, 436))
+    s.text(nx, 434, "· one HLS IP of its own; it reads the contract", size=F_SMALL, color=MUTED, within=(nx - 1, 480))
     ck = s.box(690, 452, 230, 88, "Independent checker", [("separate IP, sole grant source", SUB),
                                                           ("recomputes bounds, ties, R_i", SUB),
                                                           ("checker.py", MOD)], kind="trust")
@@ -133,8 +132,9 @@ def fig_system_overview() -> SVG:
     s.badge(272, 564, 5, color=ARROW["trust"])
     s.line([sh["r"], cm["l"]], color=ARROW["trust"])
     s.badge(500, 564, 6, color=ARROW["trust"])
-    # payload rows from the trunk to the replay port (dashed: only after a grant)
-    s.line([(70, 260), (70, 372), (446, 372), (446, 452)], color=ARROW["spec"], dash="5 4")
+    # payload rows from the payload buffer to replay (the granted path: only after a grant)
+    s.line([(70, pb["b"][1]), (70, 376), (446, 376), (446, 452)], color=ARROW["trust"], dash="5 4")
+    s.label(258, 380, "payload read only after a grant", color=INK, bg_fill="#FFFFFF")
     # Commit writes the visible output (return path on the right margin)
     s.line([cm["r"], (944, 608), (944, 82), (920, 82)], color=ARROW["trust"], sw=2.0)
 
@@ -156,29 +156,30 @@ def fig_system_overview() -> SVG:
 
 # ======================================================================================= sequence
 def fig_frame_sequence() -> SVG:
-    s = SVG(W, 776, "One frame through the two IPs, stream to stream",
+    s = SVG(W, 910, "One frame through the two IPs and the payload buffer",
             "Sequence of one frame in the programmable logic. The PS sends the base packet to the Base FIFO and, on a "
             "separate DMA channel, the frame packet (a copy of the base logits and the lattice) to the producer IP. "
             "The base packet starts the deadline timer and reaches the checker IP. A frame that passes the exit test "
-            "retires its base logits at once. Otherwise the producer sends the evidence packet, which carries the "
-            "score words and the payload rows, and one witness record per requested destination; the checker IP "
-            "checks every record, keeps the grants in its own Graph Commit Table, reads granted payload rows from "
-            "its payload buffer and commits once. The output packet returns to the PS by DMA.")
-    heads = [("PS", "DMA and counters", "ps"), ("Base path", "Base FIFO, timer", "base"),
-             ("Producer IP", "accord_producer", "spec"), ("Queues", "evidence, witness", "white"),
-             ("Checker IP", "accord_checker", "trust")]
+            "retires its base logits at once. Otherwise the producer writes the payload rows into the payload buffer "
+            "and sends the evidence packet with the score words and one witness record per requested destination; "
+            "the checker IP checks every record, keeps the grants in its own Graph Commit Table, reads the granted "
+            "payload rows through the read port of the payload buffer and commits once. The output packet returns "
+            "to the PS by DMA.")
+    heads = [("PS", "DMA, counters", "ps"), ("Base path", "Base FIFO, timer", "base"),
+             ("Producer IP", "accord_producer", "spec"), ("Payload buffer", "block memory", "spec"),
+             ("Queues", "evidence, witness", "white"), ("Checker IP", "accord_checker", "trust")]
     xs = []
     for k, (t, sub, kind) in enumerate(heads):
-        x = 20 + k * 186
-        s.box(x, 12, 176, 56, t, [(sub, MOD if "_" in sub else SUB)], kind=kind, pad=6)
-        xs.append(x + 88)
+        x = 14 + k * 157
+        s.box(x, 12, 147, 56, t, [(sub, MOD if "_" in sub else SUB)], kind=kind, pad=6, size=F_SMALL)
+        xs.append(x + 73.5)
     for x in xs:
-        s.line([(x, 68), (x, 702)], color="#9A9A9A", sw=1.2, dash="4 4", head=False)
-    PS, BP, PR, QM, CK = xs
+        s.line([(x, 68), (x, 834)], color="#9A9A9A", sw=1.2, dash="4 4", head=False)
+    PS, BP, PR, PB, QM, CK = xs
 
-    def msg(y, a, b, text, color=ARROW["ps"], ret=False, lx=None):
+    def msg(y, a, b, text, color=ARROW["ps"], ret=False, lx=None, anchor="middle"):
         s.line([(a, y), (b, y)], color=color, sw=1.5, dash="6 4" if ret else None)
-        s.label(lx if lx is not None else (a + b) / 2, y - 6, text, color=INK, size=F_SMALL)
+        s.label(lx if lx is not None else (a + b) / 2, y - 6, text, color=INK, size=F_SMALL, anchor=anchor)
 
     def frame(y0, y1, tag, cond, x0=8, x1=952):
         s.rect(x0, y0, x1 - x0, y1 - y0, kind="note", rx=4, sw=1.2, fill="none")
@@ -189,32 +190,41 @@ def fig_frame_sequence() -> SVG:
         s.text(x0 + tw + 8, y0 + 15, cond, size=F_SMALL, color=MUTED)
 
     msg(98, PS, BP, "base packet: ID, epoch, z_B")
-    msg(128, PS, PR, "frame packet: copy of z_B, lattice H (own DMA channel)", lx=(PS + PR) / 2 + 40)
-    msg(158, BP, CK, "base packet from the Base FIFO; the timer counts this frame's age", color=ARROW["base"],
+    msg(128, PS, PR, "frame packet: copy of z_B, lattice H (own DMA channel)", lx=(PS + PR) / 2 + 30)
+    msg(158, BP, PR, "retired", color=ARROW["base"], ret=True)
+    s.label(PR + 12, 152, "frames that have left the gate: the producer takes a frame", anchor="start")
+    s.label(PR + 12, 169, "only while fewer than 4 are in flight (its frame window)", anchor="start")
+    msg(200, BP, CK, "base packet from the Base FIFO; the timer counts this frame's age", color=ARROW["base"],
         lx=(BP + CK) / 2)
-    frame(174, 220, "alt", "[exit test passes]")
-    s.text(130, 210, "the producer sends nothing and the checker IP retires z_B at once (paper: 74% of frames, optimized build)",
+    D = 42
+    frame(174 + D, 220 + D, "alt", "[exit test passes]")
+    s.text(130, 210 + D, "the producer writes and sends nothing; the checker IP retires z_B at once (paper: 74% of frames, optimized build)",
            size=F_SMALL)
-    frame(228, 660, "else", "[relation work]")
-    msg(270, PR, QM, "evidence packet", color=ARROW["spec"])
-    s.label(QM + 12, 266, "q, k (q10); payload rows P (q8) with their", anchor="start")
-    s.label(QM + 12, 283, "tags: frame ID, epoch, owner, CRC", anchor="start")
-    frame(300, 360, "loop", "[every destination i with R_i > 0]", x0=16, x1=944)
-    msg(346, PR, QM, "witness record: a claim", color=ARROW["spec"])
-    msg(388, PR, QM, "end record", color=ARROW["spec"])
-    msg(422, QM, CK, "words as they arrive", color=ARROW["spec"])
-    s.box(578, 434, 366, 148, None,
+    frame(228 + D, 748 + D, "else", "[relation work]")
+    msg(272 + D, PR, PB, "write port", color=ARROW["spec"])
+    s.label(PB + 12, 266 + D, "payload rows P (q8), each with its tags:", anchor="start")
+    s.label(PB + 12, 283 + D, "frame ID, epoch, owner, CRC", anchor="start")
+    msg(316 + D, PR, QM, "evidence packet: q, k as q10 words", color=ARROW["spec"], lx=PB + 12, anchor="start")
+    frame(334 + D, 394 + D, "loop", "[every destination i with R_i > 0]", x0=16, x1=944)
+    msg(380 + D, PR, QM, "witness record: a claim", color=ARROW["spec"], lx=PB + 12, anchor="start")
+    msg(422 + D, PR, QM, "end record", color=ARROW["spec"], lx=PB + 12, anchor="start")
+    msg(456 + D, QM, CK, "words as they arrive", color=ARROW["spec"])
+    s.box(578, 468 + D, 366, 82, None,
           [("packets of this frame ID and epoch are taken,", SUB), ("all others are dropped; neither queue is waited on", SUB),
-           ("check: request, bounds, closure, flags", SUB), ("grant → GCT, inside the IP", SUB),
-           ("replay: only granted rows are read from the", SUB), ("payload buffer; epoch, IDs, CRC must hold", SUB),
-           ("then messages, shadow state, Commit", SUB)],
+           ("check: request, bounds, closure, flags", SUB), ("grant → GCT, inside the IP", SUB)],
           kind="trust", align="left", size=F_SMALL)
-    msg(612, BP, CK, "deadline_expired: past T_max the frame retires z_B and nothing more is taken", color=ARROW["base"], ret=True,
+    frame(566 + D, 640 + D, "loop", "[every granted row, once]", x0=16, x1=944)
+    msg(606 + D, CK, PB, "read port: one row, for a granted entry only", color=ARROW["trust"])
+    msg(630 + D, PB, CK, "the row with its tags", color=ARROW["spec"], ret=True)
+    s.box(578, 650 + D, 366, 48, None,
+          [("replay: frame ID, epoch, owner, CRC of each row", SUB), ("then messages, shadow state, the one Commit", SUB)],
+          kind="trust", align="left", size=F_SMALL)
+    msg(730 + D, BP, CK, "deadline_expired: past T_max the frame retires z_B and nothing more is taken", color=ARROW["base"], ret=True,
         lx=(BP + CK) / 2 - 60)
-    msg(688, CK, PS, "output packet: flags and the visible logits, written once per frame", color=ARROW["trust"])
-    s.box(20, 712, 920, 56, None,
-          [("The PS moves packets and reads counters; it takes no part in the protocol. A grant has no port: the checker", SUB),
-           ("mints it and the Graph Commit Table consumes it inside the checker IP, so nothing outside can present one.", SUB)],
+    msg(778 + D, CK, PS, "output packet: flags and the visible logits, written once per frame", color=ARROW["trust"])
+    s.box(20, 802 + D, 920, 56, None,
+          [("The PS moves packets and reads counters; it takes no part in the protocol and has no port to the payload buffer. A grant", SUB),
+           ("has no port either: the checker mints it and the Graph Commit Table consumes it inside the checker IP.", SUB)],
           kind="white", align="left", size=F_SMALL)
     return s
 
@@ -644,12 +654,13 @@ def fig_hw_ips() -> SVG:
     size = st.sizes(A, 10)
     fw = {q: _fifo_words(d * size[q]) for q, d in (("base", E.q_base), ("witness", E.q_witness), ("evidence", A.NONREUSE),
                                                     ("out", E.q_out))}
-    s = SVG(W, 718, "Block design of the relation-path overlay: two HLS IPs between AXI4-Stream queues",
+    s = SVG(W, 718, "Block design of the relation-path overlay: two HLS IPs, their queues and the payload buffer",
             "The cells of hw/pl/accord_overlay.tcl by trust layer. Base path: one DMA, the Base FIFO to the checker IP "
             "and the output FIFO back to the PS. Speculative layer: a second DMA that feeds the producer IP, which "
-            "writes the evidence queue and the witness queue. Trusted layer: the checker IP, which reads the Base "
-            "FIFO and the two queues and is the only writer of the output stream, and the deadline timer. No cell of "
-            "the speculative layer is on the base path, and no memory is shared between the layers.")
+            "writes the evidence queue, the witness queue and the payload buffer. Trusted layer: the checker IP, "
+            "which reads the Base FIFO and the two queues, reads granted rows through the read port of the payload "
+            "buffer and is the only writer of the output stream, and the deadline timer. No cell of the speculative "
+            "layer is on the base path; the one signal into it from the trusted layer is the count of retired frames.")
     # PS column
     s.region(10, 10, 150, 622, "ps_bg", "PS")
     s.box(22, 52, 126, 160, "dma_base", [("MM2S: base", SUB), ("packets", SUB), ("S2MM: output", SUB), ("packets", SUB)],
@@ -665,22 +676,25 @@ def fig_hw_ips() -> SVG:
     # speculative layer
     s.region(170, 240, 432, 392, "spec_bg", "Speculative layer")
     s.box(184, 282, 190, 336, "accord_producer", [("HLS IP 1", SUB), ("", SUB), ("integer trunk", SUB), ("admission, NRE", SUB),
-                                                         ("CA-ARCS", SUB), ("", SUB), ("no grant leaves", SUB), ("or enters here", SUB)],
-                 kind="spec", size=F_SMALL)
-    ev_f = s.box(402, 296, 188, 96, "evidence_fifo", [(f"{A.NONREUSE} packets · {fw['evidence']} words", SUB), ("score words and", SUB),
-                                                       ("payload rows", SUB)], kind="spec", size=F_SMALL)
-    wi_f = s.box(402, 414, 188, 76, "witness_fifo", [(f"{E.q_witness} records · {fw['witness']} words", SUB)], kind="spec",
+                                                  ("CA-ARCS", SUB), ("", SUB), ("frame window:", SUB),
+                                                  (f"{A.NONREUSE} frames in flight", SUB), ("", SUB), ("no grant leaves", SUB),
+                                                  ("or enters here", SUB)], kind="spec", size=F_SMALL)
+    pay = s.box(402, 282, 188, 112, "payload_buffer", [(f"memory · {size['payload']} words", SUB),
+                                                       (f"{A.NONREUSE} frame slots of {A.N} rows", SUB), ("port A: write", SUB),
+                                                       ("port B: guarded read", SUB)], kind="spec", size=F_SMALL)
+    ev_f = s.box(402, 408, 188, 58, "evidence_fifo", [(f"{A.NONREUSE} packets · {fw['evidence']} words", SUB)], kind="spec",
+                 size=F_SMALL)
+    wi_f = s.box(402, 480, 188, 58, "witness_fifo", [(f"{E.q_witness} records · {fw['witness']} words", SUB)], kind="spec",
                  size=F_SMALL)
     # trusted layer
     s.region(612, 10, 338, 622, "trust_bg", "Trusted layer")
-    s.box(626, 52, 310, 430, "accord_checker", [("HLS IP 2", SUB), ("", SUB), ("frame ID and non-reuse window", SUB),
+    s.box(626, 52, 310, 476, "accord_checker", [("HLS IP 2", SUB), ("", SUB), ("frame ID and non-reuse window", SUB),
                                                 ("independent checker", SUB), ("Graph Commit Table", SUB),
-                                                ("payload buffer, read for grants only", SUB), ("replay: epoch, IDs, CRC", SUB),
+                                                ("replay: granted rows only,", SUB), ("epoch, IDs, CRC of each", SUB),
                                                 ("messages, shadow state", SUB), ("the one Commit (Eq. 2)", SUB), ("", SUB),
                                                 ("only writer of the output stream", SUB)], kind="trust", size=F_SMALL)
-    s.box(626, 512, 310, 106, "deadline_timer  (RTL)", [("one age counter per frame in the system;", SUB),
-                                                          ("watches base packets entering the Base", SUB),
-                                                          ("FIFO and output packets leaving", SUB)], kind="trust", size=F_SMALL)
+    s.box(626, 556, 310, 64, "deadline_timer  (RTL)", [("one age counter per frame in the system", SUB)], kind="trust",
+          size=F_SMALL)
     # streams
     s.line([(148, 178), base_f["l"]], color=ARROW["base"])
     s.line([base_f["r"], (626, 178)], color=ARROW["base"])
@@ -690,12 +704,18 @@ def fig_hw_ips() -> SVG:
     for b, col in ((ev_f, ARROW["spec"]), (wi_f, ARROW["spec"])):
         s.line([(374, b["cy"]), b["l"]], color=col)
         s.line([b["r"], (626, b["cy"])], color=col)
-    s.line([(700, 512), (700, 482)], color=ARROW["trust"])
-    s.label(744, 502, "expired", color=ARROW["trust"], bg_fill="#F1FAF8")
+    # payload: written by the producer, read by the checker for granted rows (the granted path)
+    s.line([(374, pay["cy"]), pay["l"]], color=ARROW["spec"])
+    s.line([pay["r"], (626, pay["cy"])], color=ARROW["trust"], sw=1.8)
+    s.line([(700, 556), (700, 528)], color=ARROW["trust"])
+    s.label(712, 547, "expired", color=ARROW["trust"], bg_fill="#F1FAF8", anchor="start")
+    # frames that have left the gate, for the producer's frame window
+    s.line([(626, 590), (374, 590)], color=ARROW["trust"], dash="5 4")
+    s.label(500, 584, "retired frames", color=ARROW["trust"], bg_fill="#FFF8F0")
     s.box(10, 646, 940, 62, None,
-          [("Cells and streams as hw/pl/accord_overlay.tcl creates them; tests/test_overlay_flow.py reads them back from the script.", SUB),
-           ("Queue depths in packets are the paper's (Fig. 1): Base FIFO 4, witness 32, output 4; the evidence queue holds 4 packets.", SUB),
-           ("FIFO depths in words are for the anchor packet sizes; contract/gen_contract.py --overlay-params gives them for a contract.", SUB)],
+          [("Cells and connections as hw/pl/accord_overlay.tcl creates them; tests/test_overlay_flow.py reads them back from the script.", SUB),
+           ("Queue depths in packets are the paper's (Fig. 1): Base FIFO 4, witness 32, output 4; evidence queue and payload buffer hold 4 frames.", SUB),
+           ("Depths in words are for the anchor packet sizes; contract/gen_contract.py --overlay-params gives them for a contract.", SUB)],
           kind="note", align="left", size=F_SMALL)
     return s
 
@@ -703,11 +723,11 @@ def fig_hw_ips() -> SVG:
 def fig_record_layouts() -> SVG:
     from accord import stream as st
     size = st.sizes(A, 10)
-    s = SVG(W, 912, "Stream packets word by word (accord/stream.py)",
+    s = SVG(W, 980, "Stream packets and the payload buffer word by word (accord/stream.py)",
             "Every packet as a strip of 32-bit words, not to scale: the header word with frame ID, epoch and kind; the "
-            "base packet; the producer's frame packet; the evidence packet with the score words and the payload rows; "
-            "the two tag words of a payload row; a witness record with the bit fields of its second and third word; "
-            "the end record; and the output packet with its flag word.")
+            "base packet; the producer's frame packet; the evidence packet with the score words; the payload buffer "
+            "with its frame slots, and a payload row with its two tag words; a witness record with the bit fields of "
+            "its second and third word; the end record; and the output packet with its flag word.")
     XL, X0, X1 = 24, 250, 936
 
     def row(y, name, words, note, cells, kind):
@@ -751,10 +771,15 @@ def fig_record_layouts() -> SVG:
         "spec")
     y += 66
     row(y, "Evidence packet", size["evidence"], "producer → checker (A5)",
-        [("header", 1.0), ("q[0], k[0]: 16 words", 2.1), ("…  q10 words in 16-bit fields  …", 3.0), ("row 0", 0.9), ("…  payload rows  …", 1.9),
-         ("row 15", 0.9)], "spec")
+        [("header", 1.0), ("q[0]: 8 words", 1.5), ("k[0]: 8 words", 1.5), ("…  q10 words in 16-bit fields, two per word  …", 4.2),
+         ("q[15]", 1.0), ("k[15]", 1.0)], "spec")
     y += 68
-    row(y, "Payload row", size["payload_row"], "inside the evidence packet",
+    row(y, "Payload buffer", size["payload"], "memory, speculative layer",
+        [(f"slot {k}: rows 0 … {A.N - 1}", 1) for k in range(A.NONREUSE)], "con")
+    s.text(X0, y + 54, f"slot of a frame = frame ID mod {A.NONREUSE}; written by the producer IP, read by the checker IP for granted rows only",
+           size=11.5, color=MUTED)
+    y += 72
+    row(y, "Payload row", size["payload_row"], "in a slot of the buffer",
         [("P: 24 q8 values, four per word (6 words)", 6), ("tag word 1", 1.7), ("tag word 2", 1.7)], "con")
     y += 60
     bits(y, "tag word 1", [("", 31, 28, 2), ("owner: source token (12 bits)", 27, 16, 8), ("CRC-16 of the row", 15, 0, 8)])
@@ -842,12 +867,13 @@ def fig_word_lengths() -> SVG:
 
 
 def fig_deadline_timer() -> SVG:
-    s = SVG(W, 508, "The deadline timer of the trusted layer (hw/rtl/accord_deadline_timer.v)",
+    s = SVG(W, 530, "The deadline timer of the trusted layer (hw/rtl/accord_deadline_timer.v)",
             "Frames enter the Base FIFO and retire from the checker IP in the same order, so the timer keeps a queue of "
             "saturating cycle counters, one per frame in the system. A counter starts when the header word of a base "
             "packet enters the Base FIFO and is released when the last word of an output packet leaves the checker "
-            "IP. The head of the queue is the oldest frame; the checker IP is told when that frame is older than T_max.")
-    s.region(10, 10, 940, 342, "trust_bg", "accord_deadline_timer", note=f"T_MAX = {A.T_MAX:,} cycles · DEPTH = 16 counters")
+            "IP. The head of the queue is the oldest frame; the checker IP is told when that frame is older than T_max. "
+            "The timer also counts the output packets: the producer IP reads this count for its frame window.")
+    s.region(10, 10, 940, 310, "trust_bg", "accord_deadline_timer", note=f"T_MAX = {A.T_MAX:,} cycles · DEPTH = 16 counters")
     obs = s.box(26, 62, 250, 96, "base packet entering", [("tvalid ∧ tready on the stream", SUB), ("into the Base FIFO;", SUB),
                                                           ("word 0 of every BASE_WORDS", SUB)], kind="base", size=F_SMALL)
     ret = s.box(26, 196, 250, 96, "output packet leaving", [("tvalid ∧ tready on the checker's", SUB), ("output stream; the last word", SUB),
@@ -866,17 +892,20 @@ def fig_deadline_timer() -> SVG:
     cmp = s.box(820, 108, 118, 112, "compare", [("age of the", SUB), ("head", SUB), ("> T_MAX", dict(size=F_SMALL, mono=True))],
                 kind="white", size=F_SMALL)
     s.line([(xs[0]["cx"] + 20, 220), (xs[0]["cx"] + 20, 232), (810, 232), (810, 164), cmp["l"]], color=ARROW["trust"])
-    s.text(26, 314, "Packets are told apart by counting words, not by TLAST, so a DMA burst is timed frame by frame. The timer drives neither",
-           size=12.0, color=MUTED)
-    s.text(26, 332, "stream. If a frame ever finds no free counter, expired stays high until reset: the gate then retires base logits only.",
-           size=12.0, color=MUTED)
-    s.box(10, 366, 940, 60, "Checker IP", [("samples expired while it serves a frame: past T_max the frame retires z_B and nothing more is taken from the producer", SUB)],
-                kind="trust", size=F_SMALL)
-    s.line([(879, 220), (879, 366)], color=ARROW["trust"])
-    s.label(868, 296, "expired", color=ARROW["trust"], anchor="end", bg_fill="#F1FAF8")
-    s.box(10, 440, 940, 58, None,
-          [("DeadlineOK of Eq. (2) is false for a frame that has been in the system for more than T_max cycles. The producer has no", SUB),
-           ("connection to the timer. Simulated with Icarus Verilog (make -C hw/rtl test); eight mutated timers are caught by the testbench.", SUB)],
+    s.box(10, 334, 390, 88, "Producer IP", [("reads retired, the count of output packets:", SUB),
+                                            (f"it takes frame a only when frame a − {A.NONREUSE} has retired,", SUB),
+                                            ("so no slot of the payload buffer is rewritten in use", SUB)], kind="spec", size=F_SMALL)
+    s.box(414, 334, 536, 88, "Checker IP", [("samples expired while it serves a frame: past T_max the frame", SUB),
+                                            ("retires z_B and nothing more is taken from the producer", SUB)], kind="trust", size=F_SMALL)
+    s.line([(150, 292), (150, 334)], color=ARROW["trust"])
+    s.label(162, 308, "retired", color=ARROW["trust"], anchor="start", bg_fill="#F1FAF8")
+    s.line([(879, 220), (879, 334)], color=ARROW["trust"])
+    s.label(868, 276, "expired", color=ARROW["trust"], anchor="end", bg_fill="#F1FAF8")
+    s.box(10, 436, 940, 84, None,
+          [("Packets are told apart by counting words, not by TLAST, so a DMA burst is timed frame by frame. The timer drives neither stream.", SUB),
+           ("If a frame ever finds no free counter, expired stays high until reset: the gate then retires base logits only.", SUB),
+           ("DeadlineOK of Eq. (2) is false for a frame that has been in the system for more than T_max cycles. Nothing from the", SUB),
+           (f"producer reaches the timer. Simulated with Icarus Verilog (make -C hw/rtl test); {_timer_mutants()} mutated timers are each caught.", SUB)],
           kind="note", align="left", size=F_SMALL)
     return s
 
@@ -935,6 +964,15 @@ def fig_request_rule() -> SVG:
 
 
 # ======================================================================================= verification
+def _timer_mutants() -> int:
+    """Number of mutated timers in tests/test_overlay_flow.py, read from the test file itself."""
+    import re
+    txt = (ROOT / "tests" / "test_overlay_flow.py").read_text(encoding="utf-8")
+    block = txt[txt.index("TIMER_MUTANTS = ["):]
+    block = block[:block.index("\n]")]
+    return len(re.findall(r'^    \("', block, re.M))
+
+
 def _mutant_counts() -> tuple:
     """(all mutants, mutants in every run) of tests/test_hls_csim.py, read from the test file itself."""
     import re
@@ -982,7 +1020,7 @@ def fig_verification_map() -> SVG:
         ("golden vectors from the reference, every output bit, on two contracts", "scripts/make_golden.py", "pass"),
         ("attacks a vector cannot express: modified, replayed or second grants, second Commit",
          "hls/tb/tb_accord.cpp", "pass"),
-        ("the two IPs stream to stream: every golden case, stale packets, a silent producer, bursts",
+        ("the two IPs and the payload buffer: every golden case, stale packets, the frame window, bursts",
          "hls/tb/tb_accord.cpp, part 3", "pass"),
         ("word lengths: every narrowed signal checked; ap_int storage and datapaths as in synthesis",
          "make -C hls csim-range csim-apint", "pass"),
@@ -996,7 +1034,7 @@ def fig_verification_map() -> SVG:
          "test_stream.py", "pass"),
         ("PS driver over a software PL with DMA TLAST semantics; the bring-up comparison",
          "test_driver.py, test_bringup.py, test_regmap.py", "pass"),
-        ("HLS and block-design scripts under recording stand-ins; deadline timer RTL, 8 mutants",
+        (f"HLS and block-design scripts under recording stand-ins; deadline timer RTL, {_timer_mutants()} mutants",
          "test_overlay_flow.py (tclsh, Icarus Verilog)", "pass"),
         ("McNemar, TOST, Clopper–Pearson, bootstrap; the paper's derived numbers",
          "test_stats.py, test_ledger.py", "pass"),
@@ -1069,8 +1107,9 @@ def fig_queues_tails() -> SVG:
     s = SVG(W, 664, "Queues, latency tails and LUT ownership on the transaction path (after the paper's Fig. 1)",
             "The stages of one frame's transaction in three trust layers, each with the queue depth and maximum "
             "occupancy, the tensor shapes and formats, and the conditional latency tails the paper reports for the "
-            "optimized build, followed by the post-route LUT ownership bar. All numbers are values reported in the "
-            "paper, read from ledger/paper_reported.json.")
+            "optimized build, the payload buffer of the speculative layer with its guarded path to replay, and the "
+            "post-route LUT ownership bar. All numbers are values reported in the paper, read from "
+            "ledger/paper_reported.json.")
 
     def queue(b, key, col):
         depth, occ = Q[key]
@@ -1105,10 +1144,11 @@ def fig_queues_tails() -> SVG:
     # ---------------------------------------------------------------- speculative
     s.region(10, 150, 930, 140, "spec_bg", "SPECULATIVE · UNTRUSTED", title_right=True)
     tr = stage(24, 186, 214, 92, "Integer trunk", ["P: 16×24 payloads (q8)", "q, k: 16×16 words (q10)"], "spec")
-    sp = stage(262, 186, 200, 92, "Bit-plane split", ["q6 code +", "4 residual planes"], "spec")
-    ca = stage(486, 186, 216, 92, "NRE + CA-ARCS", [f"tails: NRE +{tails['NRE']:.2f}k,",
+    sp = stage(250, 186, 146, 92, "Bit-plane split", ["q6 code +", "4 residual planes"], "spec")
+    ca = stage(408, 186, 170, 92, "NRE + CA-ARCS", [f"tails: NRE +{tails['NRE']:.2f}k,",
                                                    f"rescue +{tails['rescue']:.2f}k cycles"], "spec")
-    pw = stage(726, 186, 200, 92, "Proposal + witness", ["queue to the checker"], "spec", q="proposal_witness")
+    pw = stage(590, 186, 182, 92, "Proposal + witness", ["queue to the checker"], "spec", q="proposal_witness")
+    pay = stage(784, 186, 142, 92, "Payload buffer", ["q8; guarded", "read port"], "spec")
     s.line([(218, 128), (218, 186)], color=ARROW["base"])
     s.label(210, 168, "H: 16×128", anchor="end", color=INK, bg_fill="#FFF8F0")
     s.line([tr["r"], sp["l"]], color=ARROW["spec"])
@@ -1117,7 +1157,7 @@ def fig_queues_tails() -> SVG:
 
     # ---------------------------------------------------------------- permission boundary
     s.line([(10, 322), (940, 322)], color=ARROW["err"], sw=1.8, dash="8 5", head=False)
-    s.label(300, 326, "permission boundary", anchor="start", color=ARROW["err"], bold=True)
+    s.label(130, 326, "permission boundary", anchor="start", color=ARROW["err"], bold=True)
 
     # ---------------------------------------------------------------- trusted gate
     s.region(10, 346, 930, 148, "trust_bg", "TRUSTED GATE", title_right=True)
@@ -1132,8 +1172,11 @@ def fig_queues_tails() -> SVG:
         s.line([a["r"], b["l"]], color=ARROW["trust"], sw=1.8 if n == 2 else 1.4)
         s.badge((a["r"][0] + b["l"][0]) / 2, a["cy"] + 24, n, color=ARROW["trust"], r=9)
     s.line([cm["r"], (952, cm["cy"]), (952, outq["cy"]), (926, outq["cy"])], color=ARROW["trust"], sw=2.0)
-    s.line([(826, 278), (826, 304), (110, 304), (110, 382)], color=ARROW["spec"], sw=1.8)
+    s.line([(pw["cx"], 278), (pw["cx"], 298), (110, 298), (110, 382)], color=ARROW["spec"], sw=1.8)
     s.badge(110, 322, 1, color=ARROW["err"])
+    # the granted path: payload leaves the payload buffer only for replay, after a grant
+    s.line([(910, pay["b"][1]), (910, 310), (rp["cx"], 310), (rp["cx"], 382)], color=ARROW["trust"], dash="5 4")
+    s.label(700, 306, "payload read only after grant", anchor="start", color=INK, bg_fill="#FFFFFF")
 
     # ---------------------------------------------------------------- LUT ownership bar
     s.text(24, 524, f"Post-route LUTs, optimized build ({bar['total_k']}k of {cap / 1000:.1f}k on the ZU3EG)", size=F_BODY, bold=True)

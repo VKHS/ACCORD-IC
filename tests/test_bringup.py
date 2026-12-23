@@ -50,9 +50,9 @@ def test_frames_the_board_retires_at_its_deadline_keep_the_model_in_step():
             self.served = 0
             inner = self.pl.checker.frame
 
-            def frame(base, evidence, witness, **kw):
+            def frame(base, evidence, witness, payload, **kw):
                 self.served += 1
-                return inner(base, evidence, witness, deadline_expired=self.served % 3 == 0)
+                return inner(base, evidence, witness, payload, deadline_expired=self.served % 3 == 0)
             self.pl.checker.frame = frame
 
     board = LateBoard(c)

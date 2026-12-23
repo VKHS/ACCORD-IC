@@ -2,7 +2,7 @@
 
 The frozen trunk turns the lattice H into the q10 words q, k and the q8 payloads P that the
 checker certifies rank identity over. Every payload row carries the frame epoch, the frame ID, its
-source id and a CRC (paper Fig. 1, payload buffer: "current payload; epoch, IDs, CRC"), so that replay
+source id and a CRC (paper Fig. 1, replay of the "current payload; epoch, IDs, CRC"), so that replay
 can detect payload that is stale, belongs to another frame or source, or is corrupted.
 """
 from __future__ import annotations

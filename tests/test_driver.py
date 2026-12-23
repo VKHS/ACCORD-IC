@@ -3,7 +3,8 @@
 The fakes offer the PYNQ calls the driver uses (DMA channels with ``transfer`` and ``wait``, ``allocate``, an
 MMIO with ``read`` and ``write``) and put the PL model of accord/pl.py behind them. The receive channel ends
 its transfer at TLAST as an AXI DMA does, and the board model sets TLAST where the checker IP sets it: on
-every ``burst``-th output packet.
+every ``burst``-th output packet. A burst waits at the producer's port, and the producer runs ahead of the
+checker as far as its frame window allows.
 """
 import numpy as np
 import pytest
@@ -27,6 +28,7 @@ class Board:
         self.out = None
         self.garble_id, self.producer_dead = garble_id, producer_dead
         self.burst, self.out_count = 1, 0
+        self.widest = 0                                        # most frames the producer was ahead of retirement
         self.writes = {"producer": [], "checker": []}
         self.transfers = []
 
@@ -46,10 +48,14 @@ class Board:
                 base, frames = b.pending.pop("base"), b.pending.pop("frame")
                 nb, nf, no = b.size["base"], b.size["frame"], b.size["out"]
                 open_ = True                                   # the receive transfer still takes words
+                if not b.producer_dead:
+                    for f in range(len(frames) // nf):         # the DMA holds the burst at the producer's port
+                        b.pl.offer([int(w) for w in frames[f * nf:(f + 1) * nf]])
                 for f in range(len(base) // nb):
-                    if not b.producer_dead:
-                        b.pl.produce([int(w) for w in frames[f * nf:(f + 1) * nf]])
-                    words = b.pl.checker.frame([int(w) for w in base[f * nb:(f + 1) * nb]], b.pl.evidence, b.pl.witness)
+                    while b.pl.produce():                      # the producer runs as far ahead as its frame window allows
+                        pass
+                    b.widest = max(b.widest, b.pl.producer.admitted - b.pl.retired)
+                    words = b.pl.serve([int(w) for w in base[f * nb:(f + 1) * nb]])
                     if b.garble_id:
                         words[0] ^= 1
                     b.out_count += 1
@@ -137,6 +143,10 @@ def test_driver_streams_frames_and_gets_the_reference_result(scheduler, slack):
     assert sum(cnt["checker"]["reasons"].values()) == cnt["producer"]["req_r1"] + cnt["producer"]["req_r2"]
     assert cnt["checker"]["reasons"]["ok"] == cnt["checker"]["grants"] and cnt["checker"]["dropped"] == 0
     assert cnt["checker"]["rframe0"] + cnt["checker"]["rframe1"] + cnt["checker"]["rframe2"] == 36 - exits
+    # inside the burst the producer ran ahead as far as its frame window allows, and no further; the read port
+    # of the payload buffer served granted rows only, each once per frame
+    assert board.widest == c.a.NONREUSE and not board.pl.frames
+    assert cnt["checker"]["rows"] == len(board.pl.payload.reads) == len(set(board.pl.payload.reads)) > 0
     # a second burst of another length continues the frame IDs
     res2 = drv.infer(zB[:5], H[:5])
     assert board.burst == 5 and [r["frame"] for r in res2] == [36, 37, 38, 39, 40] and all(r["id_ok"] for r in res2)

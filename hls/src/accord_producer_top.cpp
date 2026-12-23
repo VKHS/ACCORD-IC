@@ -1,8 +1,14 @@
 // Producer IP: the speculative, untrusted layer (paper Fig. 1). For every frame it reads its copy of the
 // base logits and the lattice from its own stream, and for a frame that does not exit it runs the integer
-// trunk, writes the canonical evidence (the score words and the payload rows with their replay tags), and
-// sends one witness record per requested destination followed by an end record. Nothing it writes carries
-// authority: the checker IP recomputes every claim, and no stream leads from here into the base path.
+// trunk, writes the payload rows with their replay tags into the frame's slot of the payload buffer, sends
+// the score words of the canonical evidence, and sends one witness record per requested destination followed
+// by an end record. Nothing it writes carries authority: the checker IP recomputes every claim, and no stream
+// leads from here into the base path.
+//
+// Frame window. The payload buffer has NONREUSE slots, and frame a uses the slot frame a - NONREUSE used.
+// The producer therefore takes frame a only when frame a - NONREUSE has left the gate, which it sees on
+// `retired`. A producer that ignored the window could only harm itself: replay compares the frame ID of
+// every row it reads, so an overwritten row costs the earlier frame its correction and nothing else.
 #include "accord_certify.h"
 #include "accord_policy.h"
 #include "accord_rescue.h"
@@ -49,11 +55,13 @@ destinations:
     write_end_record(m_witness, id, epoch);
 }
 
-void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream& m_witness, int scheduler, i64 slack,
-                     u32 counters[PC_COUNT]) {
+void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream& m_witness, u32 payload[PAYLOAD_WORDS],
+                     volatile const u32* retired, int scheduler, i64 slack, u32 counters[PC_COUNT]) {
 #pragma HLS INTERFACE axis port = s_frame
 #pragma HLS INTERFACE axis port = m_evidence
 #pragma HLS INTERFACE axis port = m_witness
+#pragma HLS INTERFACE bram port = payload
+#pragma HLS INTERFACE ap_none port = retired
 #pragma HLS INTERFACE s_axilite port = scheduler
 #pragma HLS INTERFACE s_axilite port = slack
 #pragma HLS INTERFACE s_axilite port = counters
@@ -62,16 +70,23 @@ void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream&
     static lat_t H[N][D];
     static Evidence ev;
     static u32 words[EVID_WORDS];
+    static u32 admitted = 0;                  // frames taken so far; reset together with the timer's count
+#pragma HLS reset variable = admitted
+
+    // the frame window: NONREUSE frames are in flight, so the slot of the next frame is still in use
+    if (static_cast<i32>(admitted - *retired) >= NONREUSE) return;
 
     i64 id, epoch, zB[NCLS];
     read_base(s_frame, id, epoch, zB);
     read_lattice(s_frame, H);
+    admitted += 1;
     cnt[PC_FRAMES] += 1;
     if (exit_test(zB)) {
         cnt[PC_EXIT] += 1;                    // a frame that exits through the base engine costs no relation work
     } else {
         trunk(H, id, epoch, ev);
-        pack_evidence(ev, words);             // score words, then the payload rows with their replay tags
+        write_payload(payload, ev, id);       // the rows with their replay tags, before anything names the frame
+        pack_evidence(ev, words);
     evidence:
         for (int n = 0; n < EVID_WORDS; ++n) m_evidence.write(axis_make(words[n], n == EVID_WORDS - 1));
         producer_certify(id, epoch, zB, ev, scheduler, slack, m_witness, cnt);

@@ -67,16 +67,18 @@ def model_counters(pl: PL) -> dict:
 
 
 def replay(pl: PL, got: list[dict], zB, H) -> list[dict]:
-    """The model's output packets for the frames of one burst. The producer runs through the whole burst first,
-    as it may on the board; a frame the board retired at its deadline is served with the deadline expired."""
+    """The model's output packets for the frames of one burst. The whole burst waits at the producer's port, and
+    the producer runs as far ahead of the checker as its frame window allows, as on the board; a frame the board
+    retired at its deadline is served with the deadline expired."""
     a = pl.c.a
     for r, z, h in zip(got, zB, H):
-        pl.produce(st.pack_frame(a, r["frame"], r["epoch"], z, h))
+        pl.offer(st.pack_frame(a, r["frame"], r["epoch"], z, h))
     out = []
     for r, z in zip(got, zB):
+        while pl.produce():
+            pass
         late = not r["exit"] and not r["deadline_ok"]
-        words = pl.checker.frame(st.pack_base(a, r["frame"], r["epoch"], z), pl.evidence, pl.witness, deadline_expired=late)
-        out.append(st.unpack_out(a, words))
+        out.append(st.unpack_out(a, pl.serve(st.pack_base(a, r["frame"], r["epoch"], z), deadline_expired=late)))
     return out
 
 

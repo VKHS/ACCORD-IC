@@ -11,18 +11,18 @@ Vivado, no FINN and no board.
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 438 tests pass, none skipped | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`) |
-| C simulation, anchor design point | 222,059 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,604 top-level checks, 0 failures | `make -C hls csim` |
-| C simulation, second design point | 143,770 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,449 top-level checks, 0 failures | `make -C hls csim` |
+| Test suite | 446 tests pass, none skipped | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`) |
+| C simulation, anchor design point | 222,059 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,861 top-level checks, 0 failures | `make -C hls csim` |
+| C simulation, second design point | 143,770 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,706 top-level checks, 0 failures | `make -C hls csim` |
 | The same with every narrowed signal range-checked, and with `ap_int` storage and datapaths | the same counts, 0 mismatches, no signal outside its derived width | `make -C hls csim-range`, `make -C hls csim-apint AP_INCLUDE=…` |
-| Mutation testing of the kernels and the IP top levels | all 42 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py` |
-| Deadline timer RTL | 25 checks pass; all 8 mutated timers fail the testbench | `make -C hw/rtl test`, `pytest tests/test_overlay_flow.py` |
+| Mutation testing of the kernels and the IP top levels | all 48 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py` |
+| Deadline timer RTL | 29 checks pass; all 12 mutated timers fail the testbench | `make -C hw/rtl test`, `pytest tests/test_overlay_flow.py` |
 | Seeded campaigns of the C++ kernels | 8.2 million honest frames (113.7 million rank decisions) and 2.63 million injected faults: no identity, visibility, admission or liveness event; no fault escaped | `python scripts/run_campaign.py --full` |
 | Campaign mutants | all 11 kernels with one safety obligation removed produce events | `ACCORD_FULL_MUTATION=1 pytest tests/test_model_campaign.py` |
 | Paper's derived numbers | 183 of 183 recomputed values agree with the printed ones within rounding | `python scripts/regenerate_numbers.py` |
 | GNNACC (`gnnacc/`, see below) | 94 tests pass; 33 of 33 counted mutants detected | `make gnnacc-test`, `python3 gnnacc/hls/mutation_test.py` |
 
-The default `pytest` run samples 19 of the 42 mutants and 5 of the 11 campaign mutants; `ACCORD_FULL_MUTATION=1`
+The default `pytest` run samples 22 of the 48 mutants and 5 of the 11 campaign mutants; `ACCORD_FULL_MUTATION=1`
 runs all of them. The C-simulation figures are for `SEED = 7`, `SCALE = 1.0` (the Makefile defaults).
 
 ## The integer reference model
@@ -66,7 +66,7 @@ Two design points are simulated, each with its own generated header and vectors:
 | Cases | 469 (16 through the trunk) | 469 (16 through the trunk) |
 | Golden comparisons / mismatches | 222,059 / 0 | 143,770 / 0 |
 | Attack checks / failures | 242 / 0 | 242 / 0 |
-| Top-level checks / failures | 5,604 / 0 | 5,449 / 0 |
+| Top-level checks / failures | 5,861 / 0 | 5,706 / 0 |
 
 The second point exists so that the kernels are not tied to one set of dimensions. The suites are required by a
 test (`test_golden_suite_covers_every_outcome`) to contain exits, commits, non-commits, rescues, refusals,
@@ -91,36 +91,47 @@ convergence exists here, so the flow has not been run on one; the tie frames in 
 when the contract's biases allow it, and the coverage statistics written with the vectors show what a given
 contract exercises.
 
-## The two IPs, stream to stream
+## The two IPs and the payload buffer
 
 The top-level part of the testbench drives `accord_producer` and `accord_checker` through their AXI4-Stream
-arguments, as the block design connects them.
+arguments and the memory between them, as the block design connects them.
 
 * **Every golden case is replayed through the two IPs** and must give the visible result of the reference:
   logits, `c`, the exit flag and the obligation flags. A case's rewritten witnesses are applied to the records on
-  their way to the checker IP, and its changed payload rows are the rows of the evidence packet. For a frame
+  their way to the checker IP, and its changed payload rows are the rows in the payload buffer. For a frame
   whose deadline has passed the checker IP retires `z_B` without evaluating the other obligations, so only
   `DeadlineOK` is compared there.
 * **What happens between the IPs:** packets of another frame, and of the same frame ID in another epoch, in front
   of the real ones (dropped); a record cut short (dropped); a producer that never ends the frame, sends no
   evidence, or stops inside the evidence packet (the base logits retire with `DeadlineOK` false; the following
   frames drop what was left and are served again); an expired deadline (nothing more is taken or checked); a
-  raised fault input; evidence with a word outside q10 (dropped, nothing granted); payload rows of another frame
-  (the grants are given, replay refuses the rows); a foreign row nobody was granted (never read, the frame
-  commits); a frame ID reused inside the 4-frame window (fails closed) and after it (accepted); a flood of
-  records (the checker IP takes `4 N` and retires); an exiting frame (the producer sends nothing, the checker IP
-  retires at once); output bursts (TLAST on every `burst`-th packet).
+  raised fault input; evidence with a word outside q10 (dropped, nothing granted); a frame ID reused inside the
+  4-frame window (fails closed) and after it (accepted); a flood of records (the checker IP takes `4 N` and
+  retires); an exiting frame (the producer writes and sends nothing, the checker IP retires at once); output
+  bursts (TLAST on every `burst`-th packet).
+* **The payload buffer:** the read port serves one read per granted row and frame, also when several
+  destinations were granted the same row (the row counter of the checker IP against the reference's grants);
+  rows of another frame in the slot (the grants are given, replay refuses the rows); rows nobody was granted
+  and the three other slots filled with arbitrary words (nothing changes); the frame window (with four frames
+  in flight the producer leaves the fifth at its port, takes it when one has retired, and all five are served
+  from their own slots); a producer that ignores the window (the earlier frame of the two that share a slot
+  fails replay and retires its base logits, the later one is served).
 * **The C++ top levels against the Python model of the PL.** `hls/tb/stream_dump.cpp` prints every word that
-  crosses between the IPs; `tests/test_stream.py` requires the evidence, witness and output words and all
-  counters to equal those of `accord/pl.py`, on both design points, including frames with an expired deadline
-  and a raised fault. The same test file checks that a producer running one, four or nine frames ahead of the
-  checker changes nothing, and that bits flipped at random in the witness records never make anything visible
+  crosses between the IPs and the frame's slot of the payload buffer; `tests/test_stream.py` requires the
+  evidence, witness, payload and output words and all counters to equal those of `accord/pl.py`, on both design
+  points, including frames with an expired deadline and a raised fault. The model records every read through
+  the read port: over all frames the reads are the granted rows, each once, and none for a frame that exits,
+  stalls or retires at its deadline. The same test file checks that a producer running ahead inside its window
+  changes nothing, that one running five or nine frames ahead costs exactly the frames whose slot was written
+  again their correction, and that bits flipped at random in the witness records never make anything visible
   that the reference pipeline would not make visible under the same rewritten witnesses.
 
 Separation is tested on the sources: the include closure of the producer IP holds neither the checker, the gate,
 the grant token nor the message kernels, and that of the checker IP holds no certification code of the producer;
 the HLS script builds each IP from exactly its own sources; each IP links from its own sources alone; only the
-checker source holds the grant secret. This is a statement about the C++ and the build scripts, not about
+checker source holds the grant secret; the checker IP names its payload port in one statement, the read of a
+member of a Graph Commit Table entry inside the replay loop, and the producer IP writes a frame's rows before it
+sends anything that names the frame. This is a statement about the C++ and the build scripts, not about
 synthesised logic.
 
 ## Word lengths
@@ -146,31 +157,37 @@ commands and reads back what they ask for. It checks the structure, not the tool
   lists, the part, the 5 ns clock, the export; both ways a tool may pass the script's arguments; its error exits.
 * `hw/pl/accord_overlay.tcl`: exactly two HLS IPs; the base path has no cell of the speculative layer; the
   producer is fed by its own DMA channel only; the producer reaches the checker through the evidence and witness
-  queues only; nothing of the speculative layer drives a pin of the checker, the timer or the output path; the
-  checker is the only writer of the output stream; no net carries a grant; no memory is shared; the queue depths
-  are the paper's for the packet sizes of two contracts; the timer has a counter for every frame that can be in
-  the system; the script stops when timing is not met or an IP is missing.
+  queues only; the payload buffer is the one memory of the design, with the producer on its write port, the
+  checker on its read port and no other connection; nothing of the speculative layer drives a pin of the
+  checker, the timer or the output path, and the one signal into the speculative layer is the timer's count of
+  retired frames; the checker is the only writer of the output stream; no net carries a grant; the queue depths
+  are the paper's for the packet sizes of two contracts, and the memory holds four frame slots; the timer has a
+  counter for every frame that can be in the system; the script stops when timing is not met or an IP is
+  missing.
 * `hw/pl/build_overlay.sh`: from a manifest to a checked bitstream in order, and its error exits.
 * The parameters written into the block-design script equal those generated from the anchor contract, so the two
   cannot drift apart.
 * `hw/rtl/accord_deadline_timer.v` in RTL simulation: age from the header word, expiry exactly one cycle after
   `T_max`, several frames in the system, stalled handshakes, bursts without gaps, a frame entering as another
-  retires, a stray output packet, overflow failing closed. Eight edits of the timer each make the testbench fail.
+  retires, a stray output packet, overflow failing closed, and the count of retired frames at every step. An
+  unknown value counts as a failure. Twelve edits of the timer each make the testbench fail.
 
 ## Mutation testing
 
 `tests/test_hls_csim.py` copies the sources, applies one edit, rebuilds the testbench and requires it not to
-pass. The 42 edits cover rounding (tie direction in the shift and the division, CRC shift), the checker (tie
+pass. The 48 edits cover rounding (tie direction in the shift and the division, CRC shift), the checker (tie
 flag, closure, rescue predicate, digest, a second verdict per destination, evidence epoch, tie order), the gate
 (deadline off by one, payload CRC, ownership, epoch and frame ID, GCT tag, `RangeOK`, `Adm_C`, checker fault),
 the certifier (gap-scheduler tie break, q6 proposal), the omission bound, the shadow saturation, the ReLU, trunk
 rounding, the exit test, the rival tie rule, two cycle counts, and the two IP top levels: records or evidence of
 another frame taken, the epoch of a packet ignored, the non-reuse window ignored, work continued past the
 deadline, the fault input ignored, evidence outside q10 accepted, a record checked before its evidence, a flood
-taken without limit, every output packet closed, a payload row read from the wrong source, packets sent for an
-exiting frame, and the sign of an evidence word lost on the wire. Forty-one must be detected on both design
+taken without limit, every output packet closed, packets sent for an exiting frame, the sign of an evidence
+word lost on the wire, and the payload buffer with its window: a row read from the wrong source or from the
+slot of another frame, a granted row read once per grant, every row of the slot read, rows written into the
+next slot, the frame window ignored or one frame too wide. Forty-seven must be detected on both design
 points; the shadow-saturation edit is required on the second point only, because the anchor's 24-bit shadow
-state does not saturate in the vectors. All 42 were detected in the full run.
+state does not saturate in the vectors. All 48 were detected in the full run.
 
 Surviving mutants in earlier rounds led to the tie-heavy, near-tie and rescue-boundary vector classes, to the
 attack part of the testbench and to the second design point. One edit, the level scheduler's minimum-depth

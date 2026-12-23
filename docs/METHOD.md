@@ -155,7 +155,9 @@ range (`calibrate.py`), writes the manifest, and exports the base engine to QONN
 
 `hls/` holds the method as plain C++17 kernels and, on top of them, the two HLS IPs of the paper: the producer
 (`accord_producer`: trunk, admission, proposal, CA-ARCS) and the checker (`accord_checker`: independent checker,
-Graph Commit Table, payload buffer and replay, messages, shadow state, Commit). They are separate translation
+Graph Commit Table, replay, messages, shadow state, Commit). Between them lies the payload buffer of the paper's
+Fig. 1, a memory of the speculative layer: the producer writes the payload rows of a frame into it, and the
+checker reads a row through the read port only for a granted entry. The two IPs are separate translation
 units built into separate IPs; a test follows their include graphs (the producer is built without the checker,
 the gate and the grant token, the checker without the producer's certification code) and links each IP from its
 own sources alone.
@@ -166,9 +168,10 @@ own sources alone.
 2. attacks the trusted side with what a vector cannot express (modified and replayed grants, a second grant for
    one destination, evidence of another frame or epoch, a second Commit, a gate whose `z_B` differs from the one
    the grants were minted under);
-3. replays every golden case through the two IPs stream to stream, and adds what happens between them: packets
-   of other frames and epochs, a producer that stops (also inside a packet), a reused frame ID, a flood of
-   records, payload rows of another frame, an expired deadline, output bursts.
+3. replays every golden case through the two IPs and the payload buffer, and adds what happens between them:
+   packets of other frames and epochs, a producer that stops (also inside a packet), a reused frame ID, a flood
+   of records, payload rows of another frame, rows nobody was granted, the producer's frame window, a slot
+   overwritten by a later frame, an expired deadline, output bursts.
 
 A mutation suite edits the sources and requires the testbench to fail for each mutant, and the same testbench
 runs with every narrowed signal range-checked and with `ap_int` word lengths ([VERIFICATION.md](VERIFICATION.md)).

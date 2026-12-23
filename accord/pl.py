@@ -1,15 +1,17 @@
-"""Software model of the programmable logic: the two IPs and the queues between them.
+"""Software model of the programmable logic: the two IPs, the payload buffer and the queues between them.
 
 ``ProducerIP`` and ``CheckerIP`` do, packet for packet, what hls/src/accord_producer_top.cpp and
 hls/src/accord_checker_top.cpp do, on top of the integer reference (accord.certify, accord.checker,
 accord.gate). ``PL`` connects them as the block design does: the base packet goes to the checker IP, the
-producer IP gets its own packet (a copy of the base logits and the lattice), and the evidence and witness
-queues run from the producer to the checker. The payload rows travel in the evidence packet and are read by
-the checker's replay stage for granted entries only.
+producer IP gets its own packet (a copy of the base logits and the lattice), the evidence and witness
+queues run from the producer to the checker, and the payload buffer lies between them: the producer IP
+writes the payload rows of a frame into the frame's slot, and the checker's replay stage reads a row through
+the read port for a granted entry only (``PayloadBuffer.reads`` records every read).
 
 The model exists so that the PS driver (accord/driver.py) and the board scripts can be exercised without a
 board, and so that the word streams of the C++ top levels can be compared with an independent implementation
-(tests/test_stream.py). It has no notion of time: the deadline timer of the block design is an input.
+(tests/test_stream.py). It has no notion of time: the deadline timer of the block design is an input, and
+its count of retired frames is the number of frames the checker IP has served.
 """
 from __future__ import annotations
 
@@ -26,6 +28,34 @@ from .gate import GCT, Gate
 from .rescue import RescueBudget
 
 
+class PayloadBuffer:
+    """The payload buffer of the speculative layer (paper Fig. 1: "q8; guarded read port"): NONREUSE frame
+    slots of N tagged rows. The producer IP holds the write port, the checker IP the read port."""
+
+    def __init__(self, c: Contract):
+        self.a = c.a
+        self.size = st.sizes(c.a, c.ncls)
+        self.words = [0] * self.size["payload"]
+        self.reads: list[tuple[int, int]] = []          # (frame ID, row) of every read through the read port
+
+    def write(self, ev: Evidence, frame: int) -> None:
+        """The rows of a frame into its slot (the write port)."""
+        for j in range(self.a.N):
+            at = st.payload_at(self.a, frame, j)
+            self.words[at:at + self.size["payload_row"]] = st.pack_payload_row(self.a, ev, j)
+
+    def slot(self, frame: int) -> list[int]:
+        """The words of the slot this frame uses."""
+        at = st.payload_at(self.a, frame, 0)
+        return self.words[at:at + self.size["payload_slot"]]
+
+    def read_row(self, frame: int, j: int):
+        """Row j of this frame through the read port: (payload row, CRC, owner, row epoch, row frame ID)."""
+        self.reads.append((int(frame), int(j)))
+        at = st.payload_at(self.a, frame, j)
+        return st.unpack_payload_row(self.a, self.words[at:at + self.size["payload_row"]])
+
+
 class ProducerIP:
     """Speculative layer: integer trunk, admission, NRE and CA-ARCS."""
 
@@ -33,6 +63,7 @@ class ProducerIP:
         self.c, self.scheduler = c, scheduler
         self.slack = c.slack if slack is None else slack
         self.counters = [0] * st.PC_COUNT
+        self.admitted = 0                               # frames taken so far
 
     def certify(self, frame: int, epoch: int, zB, ev: Evidence) -> list[list[int]]:
         """Witness records of one frame, the end record last."""
@@ -59,22 +90,29 @@ class ProducerIP:
         records.append(st.end_record(a, frame, epoch))
         return records
 
-    def frame(self, packet: list[int]):
+    def frame(self, packet: list[int], payload: PayloadBuffer, retired: int = 0):
         """One frame from the producer's packet (base copy and lattice): (evidence packet or None, witness
-        records). The evidence packet carries the payload rows with their replay tags."""
+        records), after the payload rows have been written into the frame's slot of the payload buffer.
+
+        ``retired`` is the number of frames that have left the gate. With NONREUSE frames in flight the frame
+        window is closed: nothing is taken and the result is None."""
         c, a = self.c, self.c.a
+        if self.admitted - retired >= a.NONREUSE:
+            return None
         frame, epoch, zB, H = st.unpack_frame(a, packet, c.ncls)
+        self.admitted += 1
         self.counters[st.PC["frames"]] += 1
         if policy.exit_test(c, zB):
             self.counters[st.PC["exit"]] += 1
             return None, []
         ev = trunk(c, H, frame, epoch)
+        payload.write(ev, frame)                        # the rows, before anything names the frame
         return st.pack_evidence(a, ev), self.certify(frame, epoch, zB, ev)
 
 
 class CheckerIP:
-    """Trusted gate: checker, Graph Commit Table, payload buffer and replay, messages, shadow state and the
-    single Commit. Packets are whole lists here; the C++ top level assembles them word by word."""
+    """Trusted gate: checker, Graph Commit Table, replay, messages, shadow state and the single Commit.
+    Packets are whole lists here; the C++ top level assembles them word by word."""
 
     def __init__(self, c: Contract):
         self.c = c
@@ -83,8 +121,8 @@ class CheckerIP:
         self.pending: list[int] | None = None       # a record taken from the queue and not yet dealt with
         self.counters = [0] * st.CC_COUNT
 
-    def frame(self, base: list[int], evidence: deque, witness: deque, *, deadline_expired: bool = False,
-              fault_in: bool = False) -> list[int]:
+    def frame(self, base: list[int], evidence: deque, witness: deque, payload: PayloadBuffer, *,
+              deadline_expired: bool = False, fault_in: bool = False) -> list[int]:
         """Serve one frame. An empty queue is a producer that stays silent until the deadline (the model has
         no clock); ``deadline_expired`` is the timer's answer when the frame is taken up."""
         c, a, cnt = self.c, self.c.a, self.counters
@@ -108,13 +146,13 @@ class CheckerIP:
             ev = Evidence(np.zeros((N, a.DS), dtype=np.int64), np.zeros((N, a.DS), dtype=np.int64),
                           np.zeros((N, a.DC), dtype=np.int64), frame, epoch, np.full(N, -1, dtype=np.int64),
                           np.full(N, -1, dtype=np.int64), np.full(N, -1, dtype=np.int64), np.full(N, -1, dtype=np.int64))
-            have, ended, stalled, taken = None, False, False, 0
-            while not (have is not None and (ended or taken >= size["max_records"])):
+            have, ended, stalled, taken = False, False, False, 0
+            while not (have and (ended or taken >= size["max_records"])):
                 if deadline_expired:                    # past T_max nothing more is taken
                     stalled = True
                     break
                 progress = False
-                if have is None and evidence:
+                if not have and evidence:
                     p = evidence.popleft()
                     progress = True
                     ok = len(p) == size["evidence"] and st.head_is(a, p[0], frame, epoch)
@@ -122,7 +160,7 @@ class CheckerIP:
                         _, _, q, k = st.unpack_evidence(a, p)
                         ok = min(int(q.min()), int(k.min())) >= -a.XBAR and max(int(q.max()), int(k.max())) < a.XBAR
                     if ok:
-                        have, ev.q, ev.k = p, q, k
+                        have, ev.q, ev.k = True, q, k
                     else:
                         cnt[st.CC["dropped"]] += 1
                 if self.pending is None and witness:
@@ -132,7 +170,7 @@ class CheckerIP:
                     if len(p) != size["witness"] or not st.head_is(a, p[0], frame, epoch):
                         cnt[st.CC["dropped"]] += 1      # cut short, too long, or of another frame
                         self.pending, progress = None, True
-                    elif have is not None:
+                    elif have:
                         self.pending, progress = None, True
                         taken += 1
                         if st.head_fields(a, p[0])[2] == st.WK_END:
@@ -150,12 +188,14 @@ class CheckerIP:
             if stalled or deadline_expired:
                 o = Gate(c).retire_base(zB, checker_fault=self.checker.fault)
             else:
-                # replay: payload rows of granted entries only, out of the payload buffer
+                # replay: the payload rows of granted entries, and no others, through the read port
+                fetched = set()
                 for g in gct.entries.values():
                     for j in g.members:
-                        if 0 <= j < N:
-                            ev.P[j], ev.row_crc[j], ev.row_id[j], ev.row_epoch[j], ev.row_frame[j] = \
-                                st.unpack_payload_row(a, st.evidence_row(a, have, j))
+                        if 0 <= j < N and j not in fetched:
+                            ev.P[j], ev.row_crc[j], ev.row_id[j], ev.row_epoch[j], ev.row_frame[j] = payload.read_row(frame, j)
+                            fetched.add(j)
+                            cnt[st.CC["rows"]] += 1
                 o = Gate(c).commit(zB, R, gct, ev, cycles=0, checker_fault=self.checker.fault)
             z = o.z
             flags = ((st.OF_COMMIT if o.c_commit else 0) | (st.OF_ADM if o.adm_ok else 0) | (st.OF_REPLAY if o.replay_ok else 0)
@@ -170,22 +210,50 @@ class CheckerIP:
 
 
 class PL:
-    """The two IPs wired as in the block design. ``frame`` serves one frame and returns its output packet."""
+    """The two IPs, the payload buffer and the queues, wired as in the block design.
+
+    ``offer`` puts a frame packet at the producer's port, ``produce`` lets the producer IP take the next one
+    if its frame window is open, ``serve`` lets the checker IP retire one frame. ``frame`` does all three for
+    one frame and returns its output packet."""
 
     def __init__(self, c: Contract, scheduler: str = "gap", slack: int | None = None):
         self.c = c
         self.producer = ProducerIP(c, scheduler, slack)
         self.checker = CheckerIP(c)
+        self.payload = PayloadBuffer(c)
+        self.frames: deque = deque()                    # frame packets waiting at the producer's port
         self.evidence: deque = deque()
         self.witness: deque = deque()
+        self.retired = 0                                # output packets so far: the count of the deadline timer
 
-    def produce(self, packet: list[int]) -> None:
-        """The producer IP works on one frame packet; what it sends goes into the two queues."""
-        evidence, records = self.producer.frame(packet)
+    def offer(self, packet: list[int]) -> None:
+        """A frame packet arrives at the producer's port."""
+        self.frames.append(packet)
+
+    def produce(self) -> bool:
+        """The producer IP takes the next frame packet, if there is one and its frame window is open; what it
+        sends goes into the two queues and the payload buffer. True when a packet was taken."""
+        if not self.frames:
+            return False
+        got = self.producer.frame(self.frames[0], self.payload, self.retired)
+        if got is None:
+            return False
+        self.frames.popleft()
+        evidence, records = got
         if evidence is not None:
             self.evidence.append(evidence)
         self.witness.extend(records)
+        return True
+
+    def serve(self, base: list[int], *, deadline_expired: bool = False, fault_in: bool = False) -> list[int]:
+        """The checker IP retires one frame."""
+        out = self.checker.frame(base, self.evidence, self.witness, self.payload, deadline_expired=deadline_expired,
+                                 fault_in=fault_in)
+        self.retired += 1
+        return out
 
     def frame(self, base: list[int], packet: list[int], *, deadline_expired: bool = False, fault_in: bool = False) -> list[int]:
-        self.produce(packet)
-        return self.checker.frame(base, self.evidence, self.witness, deadline_expired=deadline_expired, fault_in=fault_in)
+        self.offer(packet)
+        while self.produce():                           # the producer runs as far ahead as its window allows
+            pass
+        return self.serve(base, deadline_expired=deadline_expired, fault_in=fault_in)

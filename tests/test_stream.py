@@ -1,13 +1,16 @@
-"""The stream formats between the two IPs and the software model of the PL.
+"""The stream formats between the two IPs, the payload buffer and the software model of the PL.
 
-* packing and unpacking of every packet are inverse to each other;
-* the PL model (accord/pl.py) gives, frame for frame, the visible result of the reference pipeline;
+* packing and unpacking of every packet are inverse to each other, and the slots of the payload buffer follow
+  the frame IDs;
+* the PL model (accord/pl.py) gives, frame for frame, the visible result of the reference pipeline, and reads
+  through the read port of the payload buffer exactly the rows that were granted;
 * the C++ top levels and the PL model exchange the same words: hls/tb/stream_dump.cpp is compiled and its
-  evidence, witness and output words and its counters are compared with the model's (needs g++);
+  evidence, witness, payload and output words and its counters are compared with the model's (needs g++);
 * packets of other frames or epochs, a stalled producer, a reused frame ID, an expired deadline and payload
   rows of another frame behave in the model as in the C++ testbench;
-* a producer that runs several frames ahead of the checker changes nothing (the payload rows travel with
-  their frame, so nothing a later frame writes can reach an earlier one).
+* inside its frame window the producer may run ahead of the checker without changing anything; a producer
+  that ignores the window overwrites rows that are still needed, which costs those frames their correction
+  at replay and makes nothing else visible.
 """
 import shutil
 import subprocess
@@ -23,7 +26,7 @@ from accord.certify import DestProblem, ca_arcs, to_witness
 from accord.demo import hls_stress_contract, hls_test_contract
 from accord.evidence import trunk
 from accord.pipeline import Faults, run_frame
-from accord.pl import PL, CheckerIP, ProducerIP
+from accord.pl import PL, CheckerIP, PayloadBuffer, ProducerIP
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = {"test": hls_test_contract, "stress": hls_stress_contract}
@@ -58,14 +61,22 @@ def test_packets_round_trip(kind):
     ev = trunk(c, rng.integers(-60, 61, (a.N, a.D)), 77, 9)
     words = st.pack_evidence(a, ev)
     f, e, q, k = st.unpack_evidence(a, words)
-    assert len(words) == size["evidence"] and (f, e) == (77, 9) and (q == ev.q).all() and (k == ev.k).all()
-    assert size["evidence"] == 1 + a.N * a.DS + a.N * size["payload_row"]
+    assert len(words) == size["evidence"] == 1 + a.N * a.DS and (f, e) == (77, 9) and (q == ev.q).all() and (k == ev.k).all()
+    mem = PayloadBuffer(c)
+    assert len(mem.words) == size["payload"] == a.NONREUSE * a.N * size["payload_row"] and size["payload_slot"] == a.N * size["payload_row"]
+    mem.write(ev, 77)
+    assert mem.slot(77) == [w for j in range(a.N) for w in st.pack_payload_row(a, ev, j)]
+    assert sum(w != 0 for w in mem.words) == sum(w != 0 for w in mem.slot(77))          # nothing outside the frame's slot
     for j in range(a.N):
-        row = st.pack_payload_row(a, ev, j)
-        assert row == st.evidence_row(a, words, j)                      # the rows travel in the evidence packet
-        P, crc, owner, epoch, frame = st.unpack_payload_row(a, row)
-        assert len(row) == size["payload_row"] and (P == ev.P[j]).all()
+        P, crc, owner, epoch, frame = mem.read_row(77, j)
+        assert (P == ev.P[j]).all() and len(st.pack_payload_row(a, ev, j)) == size["payload_row"]
         assert (crc, owner, epoch, frame) == (int(ev.row_crc[j]), j, 9, 77)   # the replay tags: epoch, IDs, CRC
+    assert mem.reads == [(77, j) for j in range(a.N)]
+    # consecutive frame IDs lie in different slots, also across the wrap of the ID counter; NONREUSE apart they share one
+    ids = [(4094 + n) % (1 << a.ID_BITS) for n in range(a.NONREUSE)]
+    assert len({st.payload_at(a, f_, 0) for f_ in ids}) == a.NONREUSE
+    assert st.payload_at(a, 5, 3) == st.payload_at(a, 5 + a.NONREUSE, 3) != st.payload_at(a, 6, 3)
+    assert st.payload_at(a, 5, 3) - st.payload_at(a, 5, 0) == 3 * size["payload_row"]
     assert st.head_is(a, words[0], 77, 9) and not st.head_is(a, words[0], 78, 9) and not st.head_is(a, words[0], 77, 10)
     assert st.head_is(a, st.end_record(a, 77, 9)[0], 77, 9)             # the record kind is not part of the frame's name
     cand = c.cand(3)
@@ -83,6 +94,7 @@ def test_pl_model_gives_the_visible_result_of_the_reference(kind, scheduler, sla
     c = CONTRACTS[kind]()
     pl = PL(c, scheduler, slack)
     seen = {"commit": 0, "exit": 0, "base": 0}
+    rows = 0
     for frame, epoch, zB, H in frames(c, 40, 3):
         out = st.unpack_out(c.a, pl.frame(st.pack_base(c.a, frame, epoch, zB), st.pack_frame(c.a, frame, epoch, zB, H)))
         ref = run_frame(c, zB, trunk(c, H, frame, epoch), scheduler=scheduler, slack=slack)
@@ -93,11 +105,19 @@ def test_pl_model_gives_the_visible_result_of_the_reference(kind, scheduler, sla
             assert (out["adm_ok"], out["replay_ok"], out["range_ok"], out["deadline_ok"], out["checker_ok"]) == \
                    (o.adm_ok, o.replay_ok, o.range_ok, o.deadline_ok, o.checker_ok)
         seen["commit" if ref.c_commit else "exit" if ref.exit else "base"] += 1
-    assert seen["exit"] > 0 and seen["commit"] + seen["base"] > 0
+        # the read port served the rows that were granted, each once, and no others
+        reads, pl.payload.reads = pl.payload.reads, []
+        assert all(f == frame for f, _ in reads) and len(set(reads)) == len(reads)
+        if ref.c_commit:
+            assert {j for _, j in reads} == {m for members in ref.committed.values() for m in members}
+        if ref.exit:
+            assert reads == []
+        rows += len(reads)
+    assert seen["exit"] > 0 and seen["commit"] + seen["base"] > 0 and rows == pl.checker.counters[st.CC["rows"]] > 0
     cc, pc = pl.checker.counters, pl.producer.counters
     assert cc[st.CC["frames"]] == pc[st.PC["frames"]] == 40 and cc[st.CC["exit"]] == pc[st.PC["exit"]] == seen["exit"]
     assert cc[st.CC["commit"]] == seen["commit"] and cc[st.CC["dropped"]] == 0
-    assert not pl.evidence and not pl.witness                      # nothing is left in the queues
+    assert not pl.evidence and not pl.witness and not pl.frames    # nothing is left in the queues
 
 
 def test_checker_ip_drops_other_frames_and_fails_closed():
@@ -106,16 +126,18 @@ def test_checker_ip_drops_other_frames_and_fails_closed():
     frame, epoch, zB, H = next(f for f in frames(c, 30, 5) if not policy.exit_test(c, f[2]) and run_frame(c, f[2], trunk(c, f[3], f[0], f[1])).c_commit)
     base, packet = st.pack_base(a, frame, epoch, zB), st.pack_frame(a, frame, epoch, zB, H)
     ref = run_frame(c, zB, trunk(c, H, frame, epoch))
-    at = st.sizes(a, c.ncls)["evidence_rows_at"]
-    rowlen = st.sizes(a, c.ncls)["payload_row"]
+    tag2 = a.DC // 4 + 1                                  # word of a payload row with the row epoch and the frame ID
 
-    def served(mutate=None, **kw):
-        prod, chk = ProducerIP(c), CheckerIP(c)
-        evidence, records = prod.frame(packet)
+    def served(mutate=None, rows=None, **kw):
+        prod, chk, mem = ProducerIP(c), CheckerIP(c), PayloadBuffer(c)
+        evidence, records = prod.frame(packet, mem)
         ev, wit = deque([list(evidence)]), deque(records)
         if mutate:
             mutate(ev, wit)
-        return st.unpack_out(a, chk.frame(base, ev, wit, **kw)), chk, ev, wit
+        if rows:
+            rows(mem)
+        served.mem = mem
+        return st.unpack_out(a, chk.frame(base, ev, wit, mem, **kw)), chk, ev, wit
 
     out, chk, _, _ = served()
     np.testing.assert_array_equal(out["z"], ref.z)
@@ -153,24 +175,34 @@ def test_checker_ip_drops_other_frames_and_fails_closed():
         ev[0][4] = (ev[0][4] & 0xFFFF0000) | (-a.XBAR & 0xFFFF)
     out, chk, _, _ = served(edge)
     assert chk.counters[st.CC["dropped"]] == 0 and out["deadline_ok"]
-    # a payload row changed, or a valid row of another frame: replay refuses it
+    # a payload row changed in the buffer, or a valid row of another frame in its place: replay refuses it
     j = next(iter(next(iter(ref.committed.values()))))
-    def corrupt(ev, wit):
-        ev[0][at + j * rowlen] ^= 0x40
-    out, chk, _, _ = served(corrupt)
+    def corrupt(mem):
+        mem.words[st.payload_at(a, frame, j)] ^= 0x40
+    out, chk, _, _ = served(rows=corrupt)
     assert not out["commit"] and not out["replay_ok"] and (out["z"] == zB).all()
-    def foreign(ev, wit):                                 # CRC, owner and epoch still valid; frame ID of the next frame
-        ev[0][at + j * rowlen + a.DC // 4 + 1] ^= 1 << 16
-    out, chk, _, _ = served(foreign)
+    def foreign(mem):                                     # CRC, owner and epoch still valid; frame ID of the next frame
+        mem.words[st.payload_at(a, frame, j) + tag2] ^= 1 << 16
+    out, chk, _, _ = served(rows=foreign)
     assert not out["commit"] and not out["replay_ok"] and out["deadline_ok"] and (out["z"] == zB).all()
     assert chk.counters[st.CC["grants"]] > 0              # the grants were given; replay stopped the frame
     granted = {m for members in ref.committed.values() for m in members}
     free = [x for x in range(a.N) if x not in granted]
-    def unread(ev, wit):                                  # a foreign row nobody was granted is never read
-        ev[0][at + free[0] * rowlen + a.DC // 4 + 1] ^= 1 << 16
-    out, chk, _, _ = served(unread)
+    rng = np.random.default_rng(4)
+    def unread(mem):                                      # rows nobody was granted, and the other slots, may hold anything
+        keep = {st.payload_at(a, frame, x) + w for x in granted for w in range(mem.size["payload_row"])}
+        for n in range(len(mem.words)):
+            if n not in keep:
+                mem.words[n] = int(rng.integers(0, 1 << 32))
+    out, chk, _, _ = served(rows=unread)
     np.testing.assert_array_equal(out["z"], ref.z)
     assert out["commit"] and free
+    assert sorted(served.mem.reads) == [(frame, x) for x in sorted(granted)]     # the read port served the granted rows only
+    assert chk.counters[st.CC["rows"]] == len(granted)
+    # nothing is read for a frame that retires at its deadline, whose producer stalls, or that the fault input stops
+    for kw, mutate in ((dict(deadline_expired=True), None), ({}, lambda ev, wit: wit.pop())):
+        out, chk, _, _ = served(mutate, **kw)
+        assert served.mem.reads == [] and chk.counters[st.CC["rows"]] == 0 and not out["commit"]
     # a frame ID reused inside the window fails closed; after the window it is free again
     pl = PL(c)
     assert st.unpack_out(a, pl.frame(base, packet))["id_ok"]
@@ -183,27 +215,61 @@ def test_checker_ip_drops_other_frames_and_fails_closed():
     assert pl.checker.counters[st.CC["id_reuse"]] == 1
 
 
-@pytest.mark.parametrize("ahead", [1, 4, 9])
-def test_a_producer_that_runs_ahead_of_the_checker_changes_nothing(ahead):
-    """In the PL the producer may finish several frames before the checker takes up the first of them. Every
-    frame still gets its own evidence and payload rows: the frames are served as if one at a time, including
-    frames whose IDs coincide modulo the non-reuse window and that share one epoch."""
+def test_inside_its_frame_window_the_producer_may_run_ahead():
+    """In the PL the producer may finish several frames before the checker takes up the first of them. Its
+    frame window holds it at NONREUSE frames in flight, so every frame finds its own rows in its slot: the
+    frames are served as if one at a time."""
     c = hls_test_contract()
     a = c.a
-    fr = [(f, 3, zB, H) for f, (_, _, zB, H) in enumerate(frames(c, 24, 13))]        # consecutive IDs, one epoch
+    fr = [(f, 3, zB, H) for f, (_, _, zB, H) in enumerate(frames(c, 24, 13), start=4090)]   # consecutive IDs across the wrap
     pl = PL(c)
-    commits = 0
+    for frame, epoch, zB, H in fr:                                        # the whole burst waits at the producer's port
+        pl.offer(st.pack_frame(a, frame % 4096, epoch, zB, H))
+    commits, widest = 0, 0
+    for frame, epoch, zB, H in fr:
+        while pl.produce():                                               # the producer goes as far as it may ...
+            pass
+        widest = max(widest, pl.producer.admitted - pl.retired)
+        assert pl.producer.admitted - pl.retired <= a.NONREUSE
+        out = st.unpack_out(a, pl.serve(st.pack_base(a, frame % 4096, epoch, zB)))     # ... then the checker retires one frame
+        ref = run_frame(c, zB, trunk(c, H, frame % 4096, epoch))
+        np.testing.assert_array_equal(out["z"], ref.z)
+        assert out["commit"] == bool(ref.c_commit) and out["replay_ok"] and out["deadline_ok"]
+        commits += out["commit"]
+    assert widest == a.NONREUSE and commits > 5                           # the window was reached and did bind
+    assert pl.checker.counters[st.CC["dropped"]] == 0 and not pl.evidence and not pl.witness and not pl.frames
+
+
+@pytest.mark.parametrize("ahead", [5, 9])
+def test_a_producer_that_ignores_the_window_only_costs_corrections(ahead):
+    """A producer that runs past its window writes slots whose frames are still to be served. Replay sees the
+    frame ID of the later frame on those rows: the earlier frame retires its base logits, and no frame shows
+    anything but its own reference result or its base logits."""
+    c = hls_test_contract()
+    a = c.a
+    fr = [(f, 3, zB, H) for f, (_, _, zB, H) in enumerate(frames(c, 27, 13))]
+    prod, chk, mem = ProducerIP(c), CheckerIP(c), PayloadBuffer(c)
+    evq, wq = deque(), deque()
+    lost = kept = 0
     for start in range(0, len(fr), ahead):
         chunk = fr[start:start + ahead]
-        for frame, epoch, zB, H in chunk:                                             # the producer first ...
-            pl.produce(st.pack_frame(a, frame, epoch, zB, H))
-        for frame, epoch, zB, H in chunk:                                             # ... then the checker
-            out = st.unpack_out(a, pl.checker.frame(st.pack_base(a, frame, epoch, zB), pl.evidence, pl.witness))
+        for frame, epoch, zB, H in chunk:                                 # the producer first, as if all had retired
+            evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem, retired=prod.admitted)
+            if evidence is not None:
+                evq.append(evidence)
+            wq.extend(records)
+        for frame, epoch, zB, H in chunk:
+            out = st.unpack_out(a, chk.frame(st.pack_base(a, frame, epoch, zB), evq, wq, mem))
             ref = run_frame(c, zB, trunk(c, H, frame, epoch))
-            np.testing.assert_array_equal(out["z"], ref.z)
-            assert out["commit"] == bool(ref.c_commit) and out["replay_ok"] and out["deadline_ok"]
-            commits += out["commit"]
-    assert commits > 5 and pl.checker.counters[st.CC["dropped"]] == 0 and not pl.evidence and not pl.witness
+            later = [f for f, _, z, _ in chunk if f > frame and (f - frame) % a.NONREUSE == 0 and not policy.exit_test(c, z)]
+            if later and ref.c_commit:                                    # its slot was written again before it was served
+                assert not out["commit"] and not out["replay_ok"] and out["adm_ok"] and (out["z"] == zB).all()
+                lost += 1
+            else:
+                np.testing.assert_array_equal(out["z"], ref.z)
+                assert out["commit"] == bool(ref.c_commit)
+                kept += out["commit"]
+    assert lost > 0 and kept > 0 and not evq and not wq
 
 
 def test_a_checker_that_times_out_recovers_on_the_following_frames():
@@ -214,8 +280,8 @@ def test_a_checker_that_times_out_recovers_on_the_following_frames():
     fr = [f for f in frames(c, 30, 17) if not policy.exit_test(c, f[2])][:6]
     pl = PL(c)
     for n, (frame, epoch, zB, H) in enumerate(fr):
-        pl.produce(st.pack_frame(a, frame, epoch, zB, H))
-        out = st.unpack_out(a, pl.checker.frame(st.pack_base(a, frame, epoch, zB), pl.evidence, pl.witness, deadline_expired=n in (1, 2)))
+        out = st.unpack_out(a, pl.frame(st.pack_base(a, frame, epoch, zB), st.pack_frame(a, frame, epoch, zB, H),
+                                        deadline_expired=n in (1, 2)))
         ref = run_frame(c, zB, trunk(c, H, frame, epoch))
         if n in (1, 2):
             assert not out["commit"] and not out["deadline_ok"] and (out["z"] == zB).all()
@@ -235,9 +301,9 @@ def test_a_hostile_producer_cannot_change_what_becomes_visible():
     for frame, epoch, zB, H in frames(c, 80, 7):
         if policy.exit_test(c, zB):
             continue
-        prod, chk = ProducerIP(c), CheckerIP(c)
+        prod, chk, mem = ProducerIP(c), CheckerIP(c), PayloadBuffer(c)
         base = st.pack_base(a, frame, epoch, zB)
-        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H))
+        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem)
         forged, by_dest = [], {}
         for r in records:
             r = list(r)
@@ -247,7 +313,7 @@ def test_a_hostile_producer_cannot_change_what_becomes_visible():
                     r[int(rng.integers(1, len(r)))] ^= 1 << int(rng.integers(0, 24))      # one bit of one field
                 by_dest[dest] = st.unpack_witness(a, r)
             forged.append(r)
-        out = st.unpack_out(a, chk.frame(base, deque([evidence]), deque(forged)))
+        out = st.unpack_out(a, chk.frame(base, deque([evidence]), deque(forged), mem))
         ev = trunk(c, H, frame, epoch)
         ref = run_frame(c, zB, ev, faults=Faults(witness=lambda w, e: by_dest[w.dest]))
         np.testing.assert_array_equal(out["z"], ref.z)
@@ -286,23 +352,25 @@ def test_cpp_top_levels_and_the_pl_model_exchange_the_same_words(kind, tmp_path)
     r = subprocess.run([str(exe), str(tmp_path / "frames.txt")], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     got = [[int(x) for x in ln.split()[2:]] for ln in r.stdout.splitlines()]
-    assert len(got) == 3 * len(fr) + 2
+    assert len(got) == 4 * len(fr) + 2
 
-    prod, chk = ProducerIP(c), CheckerIP(c)
+    prod, chk, mem = ProducerIP(c), CheckerIP(c), PayloadBuffer(c)
     evq, wq = deque(), deque()
     for n, (frame, epoch, zB, H) in enumerate(fr):
         sched, slack, expired, fault = plan[n]
         prod.scheduler, prod.slack = sched, slack
         base = st.pack_base(a, frame, epoch, zB)
-        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H))
-        E, W, O = got[3 * n:3 * n + 3]
+        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem, retired=n)
+        E, W, M, O = got[4 * n:4 * n + 4]
         if evidence is not None:
             evq.append(evidence)
         wq.extend(records)
         # the dump shows what stands in the two queues when the checker takes the frame up: the packets of this
         # frame behind whatever a frame retired at its deadline left there
-        assert E == [w for p_ in evq for w in p_], f"frame {n}: evidence words and payload rows"
+        assert E == [w for p_ in evq for w in p_], f"frame {n}: evidence words"
         assert W == [w for r_ in wq for w in r_], f"frame {n}: witness words"
-        assert O == chk.frame(base, evq, wq, deadline_expired=bool(expired), fault_in=bool(fault)), f"frame {n}: output packet"
+        assert M == mem.slot(frame), f"frame {n}: the frame's slot of the payload buffer"
+        assert O == chk.frame(base, evq, wq, mem, deadline_expired=bool(expired), fault_in=bool(fault)), f"frame {n}: output packet"
     assert got[-2] == prod.counters and got[-1] == chk.counters
     assert chk.counters[st.CC["fail_deadline"]] >= 0 and chk.counters[st.CC["frames"]] == len(fr)
+    assert chk.counters[st.CC["rows"]] == len(mem.reads) > 0

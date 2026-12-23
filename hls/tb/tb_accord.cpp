@@ -469,22 +469,43 @@ void attacks(Tally& t) {
 }
 
 // ------------------------------------------------------- part 3: the two IP top levels
-// The synthesisable tops (accord_producer, accord_checker) run stream to stream. streams_case replays one
-// golden case through them and requires the visible result of run_frame; tops() adds what a vector cannot
-// express: packets of other frames, a producer that stops, a reused frame ID, a flood of records, a payload
-// row of another frame, an evidence packet cut short, and the TLAST of an output burst.
+// The synthesisable tops (accord_producer, accord_checker) run stream to stream, with the payload buffer
+// between them. streams_case replays one golden case through them and requires the visible result of
+// run_frame; tops() adds what a vector cannot express: packets of other frames, a producer that stops, a
+// reused frame ID, a flood of records, payload rows of another frame, a slot overwritten by a later frame,
+// the frame window, an evidence packet cut short, and the TLAST of an output burst.
 struct Rig {
     axis_stream frame, base, evidence, witness, out;
+    u32 payload[PAYLOAD_WORDS];         // the payload buffer: written by the producer IP, read by the checker IP
     u32 pc[PC_COUNT], cc[CC_COUNT];
-    Rig() { for (u32& w : pc) w = 0; for (u32& w : cc) w = 0; }
+    Rig() { for (u32& w : payload) w = 0; for (u32& w : pc) w = 0; for (u32& w : cc) w = 0; }
 };
 
-// The evidence packet of a frame: score words of `ev`, payload rows of `rows` (the same evidence unless a case
-// changes the rows the replay stage will read).
-void evidence_to_stream(const Evidence& ev, const Evidence& rows, axis_stream& s) {
+// What the block design shows the producer IP as `retired`: the output packets the checker IP has written.
+// g_admitted follows the frames the producer IP has taken (its own count is a static of the top function).
+u32 g_retired = 0, g_admitted = 0;
+
+// The producer IP on the frame packet at its port; true when it took the packet. The testbench serves frames
+// one at a time unless a case keeps the window itself, so every frame before this one counts as retired.
+bool produce(Rig& rig, int scheduler, i64 slack, bool own_window = false) {
+    if (!own_window && static_cast<i32>(g_admitted - g_retired) > 0) g_retired = g_admitted;
+    const std::size_t before = rig.frame.size();
+    accord_producer(rig.frame, rig.evidence, rig.witness, rig.payload, &g_retired, scheduler, slack, rig.pc);
+    const bool taken = rig.frame.size() != before;
+    if (taken) ++g_admitted;
+    return taken;
+}
+
+// The checker IP on the base packet at its port: one frame leaves the gate.
+void check(Rig& rig, bool* expired, bool fault, u32 burst) {
+    accord_checker(rig.base, rig.evidence, rig.witness, rig.out, rig.payload, expired, fault, burst, rig.cc);
+    ++g_retired;
+}
+
+// The evidence packet of a frame: the score words of `ev`.
+void evidence_to_stream(const Evidence& ev, axis_stream& s) {
     static u32 words[EVID_WORDS];
     pack_evidence(ev, words);
-    for (int j = 0; j < N; ++j) pack_payload_row(rows, j, words + EVID_ROWS_AT + j * PROW_WORDS);
     for (int n = 0; n < EVID_WORDS; ++n) s.write(axis_make(words[n], n == EVID_WORDS - 1));
 }
 
@@ -539,12 +560,13 @@ void streams_case(const FrameIn& in, const lat_t (*H)[D], const CaseHooks& hk, c
     static Evidence changed;
     if (H != nullptr) {
         write_frame(rig.frame, in.frame, in.epoch, in.zB, H);
-        accord_producer(rig.frame, rig.evidence, rig.witness, in.scheduler, in.slack, rig.pc);
+        t.ok(produce(rig, in.scheduler, in.slack), "stream: the producer takes the frame", 0, 1, ctx);
     } else if (!ref.exit) {
-        // payload rows changed after the check: the rows the replay stage will read
+        // payload rows changed after the check: the rows the replay stage will read out of the payload buffer
         changed = in.ev;
         if (!hk.ev.empty()) evidence_hook(const_cast<CaseHooks*>(&hk), changed);
-        evidence_to_stream(in.ev, changed, rig.evidence);
+        write_payload(rig.payload, changed, in.frame);
+        evidence_to_stream(in.ev, rig.evidence);
         producer_certify(in.frame, in.epoch, in.zB, in.ev, in.scheduler, in.slack, rig.witness, rig.pc);
     }
     // a hostile producer: the case's witness rewrites, applied to the records on their way to the checker
@@ -568,7 +590,7 @@ void streams_case(const FrameIn& in, const lat_t (*H)[D], const CaseHooks& hk, c
     }
     write_base(rig.base, in.frame, in.epoch, in.zB);
     bool expired = ref.cycles > T_MAX;                     // what the deadline timer of the block design reports
-    accord_checker(rig.base, rig.evidence, rig.witness, rig.out, &expired, in.checker_fault, 1, rig.cc);
+    check(rig, &expired, in.checker_fault, 1);
     const Visible v = read_visible(rig.out);
     compare_visible(v, in, ref, t, ctx, expired);
     t.ok((v.flags & OF_ID) != 0, "stream: frame ID accepted", v.flags, OF_ID, ctx);
@@ -596,16 +618,28 @@ void tops(Tally& t) {
             trunk(H, in.frame, in.epoch, in.ev);
             run_frame(in, Hooks{}, ref);
             write_frame(rig.frame, in.frame, in.epoch, in.zB, H);
-            accord_producer(rig.frame, rig.evidence, rig.witness, in.scheduler, in.slack, rig.pc);
+            t.ok(produce(rig, in.scheduler, in.slack), "tops: the producer takes the frame", 0, 1, "tops");
             return;
         }
     };
     auto committing = [&]() { do fresh(500, 400000); while (!ref.c_commit); };   // ... one the reference commits
     auto serve = [&](bool* expired, bool fault, u32 burst = 1) {
         write_base(rig.base, in.frame, in.epoch, in.zB);
-        accord_checker(rig.base, rig.evidence, rig.witness, rig.out, expired, fault, burst, rig.cc);
+        check(rig, expired, fault, burst);
         return read_visible(rig.out);
     };
+    auto granted_rows = [&](bool granted[N]) {              // the rows the reference grants in this frame
+        int n = 0;
+        for (int j = 0; j < N; ++j) granted[j] = false;
+        for (int i = 0; i < N; ++i)
+            if (ref.verdicts[i].has_grant)
+                for (int m = 0; m < ref.verdicts[i].grant.nmem; ++m) {
+                    const int j = ref.verdicts[i].grant.members[m];
+                    if (!granted[j]) { granted[j] = true; ++n; }
+                }
+        return n;
+    };
+    auto tag2 = [&](int j) -> u32& { return rig.payload[payload_at(in.frame, j) + DC / 4 + 1]; };   // row epoch and frame ID
     auto is_base = [&](const Visible& v) {
         bool base = (v.flags & OF_COMMIT) == 0;
         for (int c = 0; c < NCLS; ++c) base = base && v.z[c] == in.zB[c];
@@ -637,9 +671,9 @@ void tops(Tally& t) {
         axis_stream ev2, wit2;
         Evidence stale = in.ev;
         stale.frame = (in.frame + 7) & ID_MASK;
-        evidence_to_stream(stale, stale, ev2);
+        evidence_to_stream(stale, ev2);
         stale.frame = in.frame; stale.epoch = in.epoch + 1;                    // the same ID, one epoch on
-        evidence_to_stream(stale, stale, ev2);
+        evidence_to_stream(stale, ev2);
         write_end_record(wit2, (in.frame + 7) & ID_MASK, in.epoch);
         write_end_record(wit2, in.frame, in.epoch + 1);
         while (!rig.evidence.empty()) ev2.write(rig.evidence.read());
@@ -739,30 +773,113 @@ void tops(Tally& t) {
              "tops: out-of-format evidence is dropped", v.flags, 0, "tops");
         drain();
     }
-    // payload rows of another frame: valid CRC, right owner, same epoch, but the frame ID of the next frame.
-    // The checker grants as before (the score words are this frame's); replay refuses the rows.
+    // the read port serves granted rows only, each once per frame: the row counter moves by the rows the reference
+    // grants, also when several destinations were granted the same row
+    {
+        int shared = 0;
+        for (int n = 0; n < 12; ++n) {
+            committing();
+            bool granted[N];
+            const int rows = granted_rows(granted);
+            int members = 0;
+            for (int i = 0; i < N; ++i) if (ref.verdicts[i].has_grant) members += ref.verdicts[i].grant.nmem;
+            shared += members - rows;
+            const u32 before = rig.cc[CC_ROWS];
+            compare_visible(serve(&no, false), in, ref, t, "tops: rows read");
+            t.ok(rows > 0 && rig.cc[CC_ROWS] == before + static_cast<u32>(rows), "tops: one read per granted row", rig.cc[CC_ROWS] - before, rows, "tops");
+        }
+        t.ok(shared > 0, "tops: some row was granted to more than one destination", shared, 1, "tops");
+    }
+    // payload rows of another frame in the slot: valid CRC, right owner, same epoch, but the frame ID of the next
+    // frame. The checker grants as before (the score words are this frame's); replay refuses the rows.
     {
         committing();
-        evidence_words(words);
-        for (int j = 0; j < N; ++j) words[EVID_ROWS_AT + j * PROW_WORDS + DC / 4 + 1] ^= 1u << 16;   // frame ID field of the row tag
-        put_evidence(words);
+        for (int j = 0; j < N; ++j) tag2(j) ^= 1u << 16;        // frame ID field of the row tag
         const u32 grants = rig.cc[CC_GRANTS];
         const Visible v = serve(&no, false);
         t.ok(is_base(v) && (v.flags & OF_REPLAY) == 0 && (v.flags & OF_DEADLINE) != 0 && rig.cc[CC_GRANTS] > grants,
              "tops: payload rows of another frame fail replay", v.flags, 0, "tops");
     }
-    // ... and only granted rows are read: a foreign row nobody was granted changes nothing
+    // ... and only granted rows are read: rows nobody was granted may hold anything at all
     {
         committing();
-        bool granted[N] = {false};
-        for (int i = 0; i < N; ++i)
-            if (ref.verdicts[i].has_grant) for (int m = 0; m < ref.verdicts[i].grant.nmem; ++m) granted[ref.verdicts[i].grant.members[m]] = true;
-        evidence_words(words);
+        bool granted[N];
+        granted_rows(granted);
         int foreign = 0;
-        for (int j = 0; j < N; ++j) if (!granted[j]) { words[EVID_ROWS_AT + j * PROW_WORDS + DC / 4 + 1] ^= 1u << 16; ++foreign; }
-        put_evidence(words);
-        compare_visible(serve(&no, false), in, ref, t, "tops: ungranted foreign rows are never read");
+        for (int j = 0; j < N; ++j)
+            if (!granted[j]) {
+                for (int w = 0; w < PROW_WORDS; ++w) rig.payload[payload_at(in.frame, j) + w] = static_cast<u32>(g.next());
+                ++foreign;
+            }
+        compare_visible(serve(&no, false), in, ref, t, "tops: ungranted rows are never read");
         t.ok(foreign > 0, "tops: some row was not granted", foreign, 1, "tops");
+    }
+    // the other slots of the payload buffer may hold anything: a frame reads its own slot
+    {
+        committing();
+        for (int n = 0; n < PAYLOAD_WORDS; ++n)
+            if (n / SLOT_WORDS != payload_at(in.frame, 0) / SLOT_WORDS) rig.payload[n] = static_cast<u32>(g.next());
+        compare_visible(serve(&no, false), in, ref, t, "tops: other slots are not this frame's");
+    }
+    // a non-exiting frame with a given ID at the producer's port, not yet taken; with `commit` one the reference commits
+    auto offer = [&](i64 id, FrameIn& f, FrameOut& r, lat_t Hx[N][D], bool commit) {
+        do {
+            f = FrameIn{};
+            f.frame = id; f.epoch = 21; f.scheduler = static_cast<int>(g.range(0, 1)); f.slack = -1;
+            logits_with_lead(g, static_cast<int>(g.range(0, NCLS - 1)), g.range(500, 400000), f.zB);
+            if (exit_test(f.zB)) continue;
+            for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) Hx[i][d] = static_cast<i32>(g.range(-60, 60));
+            trunk(Hx, f.frame, f.epoch, f.ev);
+            run_frame(f, Hooks{}, r);
+        } while (exit_test(f.zB) || (commit && !r.c_commit));
+        write_frame(rig.frame, f.frame, f.epoch, f.zB, Hx);
+    };
+    // the frame window: with NONREUSE frames in flight the producer leaves the next frame at its port, and takes
+    // it when one of them has left the gate. Inside the window the producer may be ahead: every frame is served
+    // from its own slot.
+    {
+        static FrameIn ins[NONREUSE + 1];
+        static FrameOut refs[NONREUSE + 1];
+        static lat_t Hs[NONREUSE + 1][N][D];
+        next_id += 20;
+        g_retired = g_admitted;                                // nothing in flight
+        for (int n = 0; n <= NONREUSE; ++n) offer(next_id + n, ins[n], refs[n], Hs[n], false);   // consecutive IDs
+        int taken = 0;
+        while (taken <= NONREUSE && produce(rig, ins[taken].scheduler, -1, true)) ++taken;
+        t.ok(taken == NONREUSE && rig.frame.size() == static_cast<std::size_t>(FRAME_WORDS),
+             "tops: the producer stops at the frame window", taken, NONREUSE, "tops");
+        t.ok(payload_at(ins[0].frame, 0) == payload_at(ins[NONREUSE].frame, 0), "tops: the held frame would use the first frame's slot", 0, 0, "tops");
+        for (int n = 0; n <= NONREUSE; ++n) {
+            in = ins[n];
+            const Visible v = serve(&no, false);
+            compare_visible(v, in, refs[n], t, "tops: frame inside the window");
+            if (n == 0) t.ok(produce(rig, ins[NONREUSE].scheduler, -1, true), "tops: a retired frame opens the window", 0, 1, "tops");
+        }
+        t.ok(rig.evidence.empty() && rig.witness.empty() && rig.frame.empty(), "tops: window frames consumed", 0, 0, "tops");
+        next_id += NONREUSE + 1;
+    }
+    // a producer that ignores the window writes the slot of a frame that is still being served: that frame loses
+    // its correction at replay and nothing else happens; the later frame is served from the slot it wrote
+    {
+        static FrameIn two[2];
+        static FrameOut two_ref[2];
+        static lat_t Ht[2][N][D];
+        next_id += 20;
+        offer(next_id, two[0], two_ref[0], Ht[0], true);
+        offer(next_id + NONREUSE, two[1], two_ref[1], Ht[1], true);              // the frame that shares the slot
+        t.ok(produce(rig, two[0].scheduler, -1) && produce(rig, two[1].scheduler, -1),      // the testbench opens the window
+             "tops: both frames taken", 0, 1, "tops");
+        t.ok(head_id(rig.payload[payload_at(two[0].frame, 0) + DC / 4 + 1] >> 16) == static_cast<int>(two[1].frame & ID_MASK),
+             "tops: the slot holds the later frame's rows", 0, 0, "tops");
+        in = two[0];
+        const u32 grants = rig.cc[CC_GRANTS];
+        const Visible v = serve(&no, false);
+        t.ok(is_base(v) && (v.flags & OF_REPLAY) == 0 && (v.flags & OF_DEADLINE) != 0 && (v.flags & OF_ADM) != 0 && rig.cc[CC_GRANTS] > grants,
+             "tops: an overwritten slot fails replay", v.flags, 0, "tops");
+        in = two[1];
+        compare_visible(serve(&no, false), in, two_ref[1], t, "tops: the frame that wrote the slot");
+        t.ok(rig.evidence.empty() && rig.witness.empty(), "tops: both frames consumed", 0, 0, "tops");
+        next_id += NONREUSE + 10;
     }
     // a frame ID reused inside the non-reuse window fails closed; outside the window it is served
     {
@@ -811,8 +928,13 @@ void tops(Tally& t) {
         in.frame = next_id++; in.epoch = 3;
         logits_with_lead(g, 0, THETA_EXIT + 5, in.zB);
         write_frame(rig.frame, in.frame, in.epoch, in.zB, H);
-        accord_producer(rig.frame, rig.evidence, rig.witness, 0, -1, rig.pc);
-        t.ok(rig.evidence.empty() && rig.witness.empty() && rig.frame.empty(), "tops: no packets for an exiting frame", 0, 0, "tops");
+        static u32 before[PAYLOAD_WORDS];
+        for (int n = 0; n < PAYLOAD_WORDS; ++n) before[n] = rig.payload[n];
+        produce(rig, 0, -1);
+        bool untouched = true;
+        for (int n = 0; n < PAYLOAD_WORDS; ++n) untouched = untouched && before[n] == rig.payload[n];
+        t.ok(rig.evidence.empty() && rig.witness.empty() && rig.frame.empty() && untouched,
+             "tops: no packets and no payload for an exiting frame", 0, 0, "tops");
         const u32 exits = rig.cc[CC_EXIT];
         const Visible v = serve(&no, false);
         t.ok(is_base(v) && (v.flags & OF_EXIT) != 0 && rig.cc[CC_EXIT] == exits + 1 && rig.pc[PC_EXIT] >= 1,

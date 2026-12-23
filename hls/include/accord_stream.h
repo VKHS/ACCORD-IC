@@ -1,17 +1,21 @@
-// Stream formats of the two IPs (paper Fig. 1 and Table 4).
+// Stream formats of the two IPs and the layout of the payload buffer (paper Fig. 1 and Table 4).
 //
 //   base      z_B of a frame from the Base FIFO to the checker IP: header, then NCLS logit words
 //   frame     what the producer IP works on: a copy of the base packet, then the lattice H of the frame from
 //             the tokenizer, N x D entries, four per word. The copy comes on the producer's own stream, so
 //             no element of the base path waits for the producer
-//   evidence  the canonical evidence of a frame (assumption A5) from the trunk to the checker IP: header;
-//             the q10 words of q and k, two per word; then the q8 payload rows with their replay tags
-//             (frame ID, epoch, owner, CRC). The checker IP keeps the rows as its payload buffer and
-//             reads a row only for a granted entry
+//   evidence  the score words of the canonical evidence of a frame (assumption A5) from the trunk to the
+//             checker IP: header; the q10 words of q and k, two per word
 //   witness   one record per requested destination from CA-ARCS to the checker, then an end record;
 //             every record is a packet of its own and carries the frame ID and the epoch, so the checker
 //             can drop records of a frame it has already retired
 //   output    the visible logits of a frame, written once by Commit: header, flag word, NCLS words
+//
+//   payload buffer   a memory of the speculative layer with NONREUSE frame slots. The trunk writes the N
+//             q8 payload rows of a frame, each with its replay tags (frame ID, epoch, owner, CRC), into
+//             the slot of the frame; the checker IP reads a row through the read port only for a granted
+//             entry. No stream carries payload, so payload that was not granted never leaves the
+//             speculative layer
 //
 // Evidence packets and witness records end with TLAST; the checker takes them by frame ID and epoch. Base
 // and frame packets have a fixed length and are counted, so a DMA burst may carry many of them. Frame IDs
@@ -59,14 +63,16 @@ static_assert(H_BITS == 8 && PAY_BITS == 8 && BR <= 16, "lattice entries and pay
 // queue envelope of Fig. 1: the records of one frame fit the witness queue
 static_assert(N + 1 <= Q_WITNESS, "one witness record per destination and the end record fit the witness queue");
 static_assert(ID_BITS + 16 <= 28 && N <= 256 && NCAND <= 255 && DB <= 5, "header and witness field widths");
+static_assert((1 << ID_BITS) % NONREUSE == 0, "the slot of a frame follows its ID across the wrap of the ID counter");
 
 constexpr int ID_MASK = (1 << ID_BITS) - 1;
 constexpr int BASE_WORDS = 1 + NCLS;
 constexpr int LATTICE_WORDS = N * D / 4;
 constexpr int FRAME_WORDS = BASE_WORDS + LATTICE_WORDS;  // the producer's packet: base copy, then the lattice
+constexpr int EVID_WORDS = 1 + N * DS;                 // header; DS/2 words of q and DS/2 words of k per token
 constexpr int PROW_WORDS = DC / 4 + 2;                 // payload bytes; CRC and owner; row epoch and frame ID
-constexpr int EVID_ROWS_AT = 1 + N * DS;               // header; DS/2 words of q and DS/2 words of k per token
-constexpr int EVID_WORDS = EVID_ROWS_AT + N * PROW_WORDS;   // ... then the N payload rows
+constexpr int SLOT_WORDS = N * PROW_WORDS;             // the payload rows of one frame
+constexpr int PAYLOAD_WORDS = NONREUSE * SLOT_WORDS;   // the payload buffer: one slot per frame of the window
 constexpr int WIT_WORDS = 4 + (NCAND + 3) / 4;
 constexpr int OUT_WORDS = 2 + NCLS;
 constexpr int MAX_RECORDS = 4 * N;                     // witness records the checker takes for one frame
@@ -125,7 +131,12 @@ inline void write_frame(axis_stream& s, i64 id, i64 epoch, const i64 zB[NCLS], c
     write_lattice(s, H);
 }
 
-// ---------------------------------------------------------------------------------------- payload rows
+// ---------------------------------------------------------------------------------------- payload buffer
+// Frames with consecutive IDs lie in different slots as long as fewer than NONREUSE of them are in flight
+// (the frame window of the producer IP). First word of row j of the frame with this ID:
+inline int payload_at(i64 id, int j) {
+    return static_cast<int>((static_cast<u32>(id) & ID_MASK) % NONREUSE) * SLOT_WORDS + j * PROW_WORDS;
+}
 // One row: the DC payload bytes; CRC-16 and owner; row epoch and frame ID (the replay tags).
 inline void pack_payload_row(const Evidence& ev, int j, u32 out[PROW_WORDS]) {
     for (int n = 0; n < DC / 4; ++n) {
@@ -145,6 +156,21 @@ inline void unpack_payload_row(const u32 in[PROW_WORDS], Evidence& ev, int j) {
     ev.row_frame[j] = static_cast<i32>((in[DC / 4 + 1] >> 16) & 0xFFFu);
 }
 
+// The rows of a frame into its slot of the payload buffer (the write port).
+inline void write_payload(u32 payload[PAYLOAD_WORDS], const Evidence& ev, i64 id) {
+    for (int j = 0; j < N; ++j) {
+        u32 row[PROW_WORDS];
+        pack_payload_row(ev, j, row);
+        for (int w = 0; w < PROW_WORDS; ++w) payload[payload_at(id, j) + w] = row[w];
+    }
+}
+// Row j of the frame with this ID out of the payload buffer (the guarded read port).
+inline void read_payload_row(const u32 payload[PAYLOAD_WORDS], i64 id, int j, Evidence& ev) {
+    u32 row[PROW_WORDS];
+    for (int w = 0; w < PROW_WORDS; ++w) row[w] = payload[payload_at(id, j) + w];
+    unpack_payload_row(row, ev, j);
+}
+
 // ---------------------------------------------------------------------------------------- evidence packet
 inline void pack_evidence(const Evidence& ev, u32 out[EVID_WORDS]) {
     out[0] = head_word(ev.frame, ev.epoch, 0);
@@ -153,11 +179,9 @@ inline void pack_evidence(const Evidence& ev, u32 out[EVID_WORDS]) {
         for (int c = 0; c < DS; c += 2) out[n++] = field16(ev.q[i][c]) | (field16(ev.q[i][c + 1]) << 16);
         for (int c = 0; c < DS; c += 2) out[n++] = field16(ev.k[i][c]) | (field16(ev.k[i][c + 1]) << 16);
     }
-    for (int j = 0; j < N; ++j) pack_payload_row(ev, j, out + EVID_ROWS_AT + j * PROW_WORDS);
 }
 // The score words of an evidence packet. Returns false when a field holds a value outside the q10 format:
-// such a packet is not canonical evidence, and the words stored from it are not to be used. The payload
-// rows stay in the packet: unpack_payload_row reads one when a grant names it.
+// such a packet is not canonical evidence, and the words stored from it are not to be used.
 inline bool unpack_evidence(const u32 in[EVID_WORDS], Evidence& ev) {
     ev.frame = head_id(in[0]);
     ev.epoch = head_epoch(in[0]);

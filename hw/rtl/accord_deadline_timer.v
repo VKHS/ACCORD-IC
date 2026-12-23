@@ -15,6 +15,10 @@
 // trusted layer: nothing from the producer reaches it. If more than DEPTH frames were ever in the system
 // (the block design sizes the Base FIFO so that this cannot happen), `overflow` latches and `expired` stays
 // high until reset: the gate then retires base logits only.
+//
+// `retired` counts the output packets the checker IP has completed since reset: the frames that have left
+// the gate. The producer IP reads it for its frame window (it takes frame a only when frame a - NONREUSE
+// has retired, so that it never writes a slot of the payload buffer that is still in use).
 `timescale 1ns / 1ps
 module accord_deadline_timer #(
     parameter integer T_MAX      = 80000,   // deadline in cycles (0.40 ms at 200 MHz)
@@ -33,6 +37,7 @@ module accord_deadline_timer #(
     output wire        expired,    // the oldest frame in the system is older than T_MAX cycles
     output wire [31:0] elapsed,    // cycles the oldest frame has been in the system (0 when there is none)
     output wire [31:0] frames,     // frames in the system
+    output reg  [31:0] retired,    // output packets completed since reset: frames that have left the gate
     output reg         overflow    // more than DEPTH frames were in the system
 );
     localparam integer AB = (DEPTH > 1) ? $clog2(DEPTH) : 1;
@@ -47,7 +52,8 @@ module accord_deadline_timer #(
     wire in_beat   = in_tvalid & in_tready;
     wire out_beat  = out_tvalid & out_tready;
     wire push      = in_beat & (in_word == 16'd0);                 // the header word of a base packet
-    wire pop       = out_beat & (out_word == OUT_WORDS - 1) & (count != 0);   // the last word of an output packet
+    wire out_last  = out_beat & (out_word == OUT_WORDS - 1);       // the last word of an output packet
+    wire pop       = out_beat & (out_word == OUT_WORDS - 1) & (count != 0);   // ... which frees the oldest counter
     wire push_ok   = push & (count != DEPTH || pop);
 
     always @(posedge clk) begin
@@ -57,6 +63,7 @@ module accord_deadline_timer #(
             count <= {(AB+1){1'b0}};
             in_word <= 16'd0;
             out_word <= 16'd0;
+            retired <= 32'd0;
             overflow <= 1'b0;
             for (k = 0; k < DEPTH; k = k + 1) begin
                 age[k]  <= 32'd0;
@@ -67,6 +74,7 @@ module accord_deadline_timer #(
                 if (live[k] && age[k] != 32'hFFFF_FFFF) age[k] <= age[k] + 32'd1;
             if (in_beat)  in_word  <= (in_word  == BASE_WORDS - 1) ? 16'd0 : in_word + 16'd1;
             if (out_beat) out_word <= (out_word == OUT_WORDS - 1)  ? 16'd0 : out_word + 16'd1;
+            if (out_last) retired <= retired + 32'd1;
             if (pop) begin
                 live[head] <= 1'b0;
                 head <= head + 1'b1;

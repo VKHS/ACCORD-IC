@@ -6,21 +6,21 @@ module tb_deadline_timer;
     reg in_tvalid = 0, in_tready = 1;
     reg out_tvalid = 0, out_tready = 1;
     wire expired, overflow;
-    wire [31:0] elapsed, frames;
+    wire [31:0] elapsed, frames, retired;
     integer errors = 0, checks = 0;
 
     accord_deadline_timer #(.T_MAX(T_MAX), .BASE_WORDS(BASE_WORDS), .OUT_WORDS(OUT_WORDS), .DEPTH(DEPTH)) dut (
         .clk(clk), .rst_n(rst_n), .in_tvalid(in_tvalid), .in_tready(in_tready), .out_tvalid(out_tvalid),
-        .out_tready(out_tready), .expired(expired), .elapsed(elapsed), .frames(frames), .overflow(overflow));
+        .out_tready(out_tready), .expired(expired), .elapsed(elapsed), .frames(frames), .retired(retired), .overflow(overflow));
 
     always #1 clk = ~clk;
 
     task check(input cond, input [8*56-1:0] what);
         begin
             checks = checks + 1;
-            if (!cond) begin
+            if (cond !== 1'b1) begin       // an unknown value is a failure too
                 errors = errors + 1;
-                $display("FAIL %0s (t=%0t frames=%0d elapsed=%0d expired=%0d overflow=%0d)", what, $time, frames, elapsed, expired, overflow);
+                $display("FAIL %0s (t=%0t frames=%0d elapsed=%0d expired=%0d overflow=%0d retired=%0d)", what, $time, frames, elapsed, expired, overflow, retired);
             end
         end
     endtask
@@ -46,10 +46,10 @@ module tb_deadline_timer;
         begin for (i = 0; i < n; i = i + 1) @(negedge clk); end
     endtask
 
-    integer e0;
+    integer e0, r0;
     initial begin
         wait_cycles(3); rst_n = 1; wait_cycles(1);
-        check(frames == 0 && !expired && elapsed == 0, "idle after reset");
+        check(frames == 0 && !expired && elapsed == 0 && retired == 0, "idle after reset");
 
         // one frame, retired in time
         base_packet;
@@ -62,9 +62,10 @@ module tb_deadline_timer;
             for (n = 0; n < OUT_WORDS - 1; n = n + 1) begin @(negedge clk); out_tvalid = 1; end
             @(negedge clk); out_tvalid = 0;
         end
-        check(frames == 1, "the frame stays until the last word of its output packet");
+        check(frames == 1 && retired == 0, "the frame stays until the last word of its output packet");
         @(negedge clk); out_tvalid = 1; @(negedge clk); out_tvalid = 0;
         check(frames == 0 && !expired && elapsed == 0, "retired: nothing left");
+        check(retired == 1, "the retired count moves with the last word");
 
         // one frame that is not retired: expired exactly after T_MAX cycles
         base_packet;
@@ -85,13 +86,14 @@ module tb_deadline_timer;
         check(frames == 2 && !expired && elapsed >= 20 && elapsed < T_MAX, "then the head is the second frame");
         out_packet; out_packet;
         check(frames == 0 && !expired, "all retired");
+        check(retired == 5, "five frames have left the gate");
 
         // a stalled handshake is not a word: tvalid without tready counts nothing
         in_tready = 0; in_tvalid = 1; wait_cycles(6); in_tvalid = 0; in_tready = 1;
         check(frames == 0, "no frame enters while tready is low");
         base_packet;
         out_tready = 0; out_tvalid = 1; wait_cycles(9); out_tvalid = 0; out_tready = 1;
-        check(frames == 1, "no frame retires while the output is stalled");
+        check(frames == 1 && retired == 5, "no frame retires while the output is stalled");
         out_packet;
         check(frames == 0, "retired after the stall");
 
@@ -107,7 +109,7 @@ module tb_deadline_timer;
             for (n = 0; n < 3 * OUT_WORDS; n = n + 1) begin @(negedge clk); out_tvalid = 1; end
             @(negedge clk); out_tvalid = 0;
         end
-        check(frames == 0 && !overflow, "three output packets in one burst retire them");
+        check(frames == 0 && !overflow && retired == 9, "three output packets in one burst retire them");
 
         // entering and retiring in the same cycle keeps the count
         base_packet;
@@ -124,19 +126,24 @@ module tb_deadline_timer;
         out_packet;
         check(frames == 0, "empty again");
 
-        // an output packet with no frame in the system changes nothing
+        // an output packet with no frame in the system frees no counter; it is still an output packet
+        r0 = retired;
         out_packet;
         check(frames == 0 && !expired && !overflow, "a stray output packet is ignored");
+        check(retired == r0 + 1, "the retired count follows every output packet");
 
         // more frames than counters: overflow latches and the gate is told to retire base logits only
         base_packet; base_packet; base_packet; base_packet;
         check(frames == DEPTH && !overflow, "the queue is full");
         base_packet;
         check(overflow && expired, "a frame with no counter: overflow, fail closed");
+        r0 = retired;
         out_packet; out_packet; out_packet; out_packet;
         check(overflow && expired && frames == 0, "overflow stays until reset");
+        out_packet;                      // the frame that got no counter retires as well
+        check(retired == r0 + 5, "the frame without a counter is counted when it retires");
         rst_n = 0; wait_cycles(2); rst_n = 1; wait_cycles(1);
-        check(!overflow && !expired && frames == 0, "reset clears it");
+        check(!overflow && !expired && frames == 0 && retired == 0, "reset clears it");
 
         if (errors == 0) $display("PASS %0d checks", checks);
         else $display("FAILED %0d of %0d checks", errors, checks);
