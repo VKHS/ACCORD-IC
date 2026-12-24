@@ -15,6 +15,7 @@ from their own pages and from the sources linked below.
 | [verilog-axi](https://github.com/alexforencich/verilog-axi) | AXI components in Verilog | full cocotb testbenches, run in continuous integration |
 | [wb2axip](https://github.com/ZipCPU/wb2axip) | bus bridges and AXI components | most cores are formally verified; the properties are in the repository |
 | [OpenTitan](https://github.com/lowRISC/opentitan) | an open silicon root of trust, with a written design verification methodology | simulation and formal property verification side by side; a testplan and a status per block; development stages with checklists |
+| [openXC7](https://github.com/openXC7) | free tools for the 7-series chips of AMD: nextpnr and Project X-Ray | a way from Verilog to a bitstream for a Zynq-7000 without Vivado, which others already use for [builds that repeat byte for byte](https://hub.mender.io/t/building-and-packaging-fpga-bitstreams-for-the-zynq-7000-without-vivado/8323) |
 | [ACM artifact badging](https://www.acm.org/publications/policies/artifact-review-and-badging-current) | the review scheme of ACM venues | separate badges for artifacts that are available, evaluated, and whose results were reproduced |
 
 Two groups can be told apart. The accelerator repositories (finn-examples, hls4ml, GNNBuilder, FlowGNN) are
