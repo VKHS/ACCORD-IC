@@ -3,8 +3,8 @@
 // buffer. The bench drives them with whatever it likes; the trusted side is the RTL of the design.
 `timescale 1ns / 1ps
 module gate_tb #(
-    parameter integer AW_BASE = 6, AW_EVIDENCE = 11, AW_WITNESS = 8, AW_OUT = 6, AW_PAYLOAD = 9,
-    parameter integer T_MAX = 80000, T_GUARD = 2032, BASE_WORDS = 11, OUT_WORDS = 12, TIMER_DEPTH = 8, HIST_SHIFT = 12
+    parameter integer AW_BASE = 6, AW_FRAME = 11, AW_EVIDENCE = 11, AW_WITNESS = 8, AW_OUT = 6, AW_PAYLOAD = 9,
+    parameter integer T_MAX = 80000, T_GUARD = 2032, ENTER_WORDS = 11, FRAME_WORDS = 523, FRAME_DROP = 0, OUT_WORDS = 12, TIMER_DEPTH = 8, HIST_SHIFT = 12
 ) (
     input  wire        clk, rst_n, fault_in,
     input  wire [31:0] s_base_tdata,     input  wire s_base_tlast, s_base_tvalid,         output wire s_base_tready,
@@ -17,7 +17,7 @@ module gate_tb #(
     output wire [1:0]  s_axi_bresp,   output wire s_axi_bvalid,  input  wire s_axi_bready,
     input  wire [9:0]  s_axi_araddr,  input  wire s_axi_arvalid, output wire s_axi_arready,
     output wire [31:0] s_axi_rdata,   output wire [1:0] s_axi_rresp, output wire s_axi_rvalid, input wire s_axi_rready,
-    output wire        ev_evidence_in, ev_witness_in, ev_evidence, ev_witness, ev_write, ev_read, ev_out, ev_expired,
+    output wire        ev_base, ev_frame, ev_evidence_in, ev_witness_in, ev_evidence, ev_witness, ev_write, ev_read, ev_out, ev_expired,
     output wire [31:0] ev_addr, ev_retired,
     input  wire        poke_en, input wire [15:0] poke_addr, input wire [31:0] poke_bits
 );
@@ -29,7 +29,8 @@ module gate_tb #(
     wire [2:0]  ctl_awvalid, ctl_awready, ctl_wvalid, ctl_wready, ctl_bvalid, ctl_arvalid, ctl_arready, ctl_rvalid;
     wire [95:0] ctl_rdata;
     wire [5:0]  ctl_bresp, ctl_rresp;
-    wire [31:0] unused;
+    wire [31:0] unused, unused_word;
+    wire [2:0]  unused_frame;
     accord_axil_decoder control (
         .clk(clk), .rst_n(rst_n), .s_awaddr(s_axi_awaddr), .s_awvalid(s_axi_awvalid), .s_awready(s_axi_awready), .s_wdata(s_axi_wdata),
         .s_wstrb(4'hF), .s_wvalid(s_axi_wvalid), .s_wready(s_axi_wready), .s_bresp(s_axi_bresp), .s_bvalid(s_axi_bvalid), .s_bready(s_axi_bready),
@@ -49,12 +50,15 @@ module gate_tb #(
     assign ctl_rvalid[1] = none_r;
     assign ctl_rdata[63:32] = 32'd0;
     accord_pl_shell #(
-        .AW_BASE(AW_BASE), .AW_EVIDENCE(AW_EVIDENCE), .AW_WITNESS(AW_WITNESS), .AW_OUT(AW_OUT), .AW_PAYLOAD(AW_PAYLOAD),
-        .T_MAX(T_MAX), .T_GUARD(T_GUARD), .BASE_WORDS(BASE_WORDS), .OUT_WORDS(OUT_WORDS), .TIMER_DEPTH(TIMER_DEPTH),
-        .HIST_SHIFT(HIST_SHIFT)
+        .AW_BASE(AW_BASE), .AW_FRAME(AW_FRAME), .AW_EVIDENCE(AW_EVIDENCE), .AW_WITNESS(AW_WITNESS), .AW_OUT(AW_OUT), .AW_PAYLOAD(AW_PAYLOAD),
+        .T_MAX(T_MAX), .T_GUARD(T_GUARD), .ENTER_WORDS(ENTER_WORDS), .FRAME_WORDS(FRAME_WORDS), .FRAME_DROP(FRAME_DROP), .OUT_WORDS(OUT_WORDS),
+        .TIMER_DEPTH(TIMER_DEPTH), .HIST_SHIFT(HIST_SHIFT)
     ) shell (
         .clk(clk), .rst_n(rst_n),
+        .enter_tvalid(s_base_tvalid), .enter_tready(s_base_tready),
         .s_base_tdata(s_base_tdata), .s_base_tlast(s_base_tlast), .s_base_tvalid(s_base_tvalid), .s_base_tready(s_base_tready),
+        .s_frame_tdata(32'd0), .s_frame_tlast(1'b0), .s_frame_tvalid(1'b0), .s_frame_tready(unused_frame[0]),
+        .m_frame_tdata(unused_word), .m_frame_tlast(unused_frame[1]), .m_frame_tvalid(unused_frame[2]), .m_frame_tready(1'b0),
         .m_out_tdata(m_out_tdata), .m_out_tlast(m_out_tlast), .m_out_tvalid(m_out_tvalid), .m_out_tready(m_out_tready),
         .s_evidence_tdata(s_evidence_tdata), .s_evidence_tlast(s_evidence_tlast), .s_evidence_tvalid(s_evidence_tvalid), .s_evidence_tready(s_evidence_tready),
         .s_witness_tdata(s_witness_tdata), .s_witness_tlast(s_witness_tlast), .s_witness_tvalid(s_witness_tvalid), .s_witness_tready(s_witness_tready),
@@ -82,6 +86,8 @@ module gate_tb #(
         .s_axi_control_bready(ctl_bready), .s_axi_control_araddr(ctl_araddr), .s_axi_control_arvalid(ctl_arvalid[2]),
         .s_axi_control_arready(ctl_arready[2]), .s_axi_control_rdata(ctl_rdata[95:64]), .s_axi_control_rresp(ctl_rresp[5:4]),
         .s_axi_control_rvalid(ctl_rvalid[2]), .s_axi_control_rready(ctl_rready));
+    assign ev_base        = s_base_tvalid & s_base_tready;
+    assign ev_frame       = 1'b0;
     assign ev_evidence_in = s_evidence_tvalid & s_evidence_tready;
     assign ev_witness_in  = s_witness_tvalid & s_witness_tready;
     assign ev_evidence    = se_tvalid & se_tready;

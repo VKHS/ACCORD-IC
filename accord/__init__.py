@@ -19,14 +19,16 @@ Module map (equation / section numbers refer to the ASP-DAC '27 paper):
     shell       parameters of the RTL shell, guard band of the deadline, address map and reading of its probe
     driver      PS side: DMA and control (Sec. 7)
     regmap      AXI4-Lite register maps, from the headers Vitis HLS generates or of the open HLS flow
-    virtual     a board made of the software model: the driver runs on it without hardware
-    rtl         a board made of the Verilog of the whole programmable logic, simulated with Verilator
-    zynq        the overlay for a Zynq-7000 as the PS sees it: DMA, registers, the PYNQ-Z2 and its simulation
-    demo        the contracts of the C simulation and of the runs of the RTL
+    virtual     a board made of the integer model: the driver runs on it without hardware
+    sbe         the Stable Base Engine in integers: tables and forward pass (sbe_random: random tables, for tests)
+    engine      the base engine as Verilog, folded and written for the tables of a network
+    rtl         a board made of the Verilog of the accelerator, simulated with Verilator
+    ultra96     the overlay of the Ultra96-V2 as the PS sees it: DMA, registers, memory; the board, and its simulation
+    demo        the demonstration network (models/digits), the contracts of the C simulation and of the runs of the RTL
     tour        the guided tour behind ``python -m accord``
     model       the network: Stable Base Engine and relation path (Sec. 7)
     train       training recipe, penalties, bit allocation (Sec. 7)
-    export      contract and calibration from a trained model; QONNX and FINN entry points
+    export      contract, calibration and engine tables from a trained model; QONNX and FINN entry points
     stats       paired tests and intervals (Sec. 7, Proposition 2, Table 6)
     measure     rail-energy and latency analysis (Sec. 7, "Measurement")
 """

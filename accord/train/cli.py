@@ -29,8 +29,9 @@ def main(argv=None) -> int:
 
     def common(p):
         p.add_argument("--data", required=True, help="directory holding (or receiving) the CIFAR files")
-        p.add_argument("--dataset", default="cifar100", choices=["cifar10", "cifar100", "synthetic"],
-                       help="synthetic: seeded pattern images for rehearsing the flow without CIFAR (no meaningful accuracy)")
+        p.add_argument("--dataset", default="cifar100", choices=["cifar10", "cifar100", "digits", "synthetic"],
+                       help="digits: the handwritten digits of scikit-learn, minutes on a processor; synthetic: seeded pattern "
+                            "images for rehearsing the flow without any data (no meaningful accuracy)")
         p.add_argument("--heldout", type=int, default=12000, help="size of the held-out split")
         p.add_argument("--split-file", default=None, help="recorded split (written on first use)")
         p.add_argument("--split-seed", type=int, default=0)
@@ -65,11 +66,12 @@ def main(argv=None) -> int:
     import torch
     from ..model.spec import PAPER_TRAINING, SBESpec, sbe_spec_from_json, sbe_spec_to_json
     from . import loop
+    from .data import NUM_CLASSES
 
     device = a.device or ("cuda" if torch.cuda.is_available() else "cpu")
     train_l, held_l, _ = _loaders(a)
     if a.cmd == "train":
-        spec = sbe_spec_from_json(Path(a.sbe_spec).read_text()) if a.sbe_spec else SBESpec()
+        spec = sbe_spec_from_json(Path(a.sbe_spec).read_text()) if a.sbe_spec else SBESpec(num_classes=NUM_CLASSES[a.dataset])
         # the paper's warm-up is 18 of 360 epochs; a shortened run keeps that proportion
         warmup = max(1, round(a.epochs * PAPER_TRAINING.warmup_epochs / PAPER_TRAINING.epochs))
         cfg = loop.RunConfig(out_dir=a.out, seed=a.seed, epochs=a.epochs, device=device, sbe_spec=spec,

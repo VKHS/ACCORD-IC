@@ -206,9 +206,9 @@ def test_the_driver_has_no_call_that_reaches_a_witness_or_a_grant():
     probe of the shell gives it counts only: frames, cycles, words in a queue or through a port."""
     from accord import shell
     public = {n for n in dir(AccordDriver) if not n.startswith("_")}
-    assert public == {"start", "counters", "frame_id", "infer", "pace", "probe", "clear_probe"}
+    assert public == {"start", "counters", "frame_id", "classify", "infer", "pace", "probe", "clear_probe"}
     assert set(shell.PROBE) == {"id", "version", "retired", "in_system", "max_in_system", "expired_events", "last_age", "max_age",
-                                "payload_written", "payload_read", "occ_base", "occ_evidence", "occ_witness", "occ_out"}
+                                "payload_written", "payload_read", "occ_base", "occ_evidence", "occ_witness", "occ_out", "occ_frame", "passed_over"}
 
 
 def test_paced_bursts_change_the_transfers_and_not_the_results():

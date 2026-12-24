@@ -25,6 +25,7 @@ from pathlib import Path
 def export(ckpt_path, out_dir) -> dict:
     import torch
     import torch.nn as nn
+    import torch.nn.utils.parametrize as parametrize
     from brevitas.export import export_qonnx
 
     from ..model.network import AccordNet
@@ -42,6 +43,9 @@ def export(ckpt_path, out_dir) -> dict:
         brevitas_config.IGNORE_MISSING_KEYS = previous
     net.eval()
     spec = ck["sbe_spec"]
+    for m in net.sbe.features.body:                      # a weight that is not kept is a zero in the graph
+        if parametrize.is_parametrized(m, "weight"):
+            parametrize.remove_parametrizations(m, "weight", leave_parametrized=True)
 
     class Features(nn.Module):
         def __init__(self, f):

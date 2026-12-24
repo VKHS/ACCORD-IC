@@ -129,10 +129,10 @@ functional model with constants in the contract (not a measurement of any hardwa
 | Unlimited disclosure equals full q10 service | `test_pipeline.py::test_unlimited_slack_is_equivalent_to_the_full_q10_reference` |
 | Omission bound holds for every relation, predicate is monotone and keeps the winner | `test_rescue.py` |
 
-The paper's post-HLS properties (GCT allocation only from the checker's token, current replay, no visible path
-from shadow state before the single Commit, no back-pressure of the base engine) and its queue and service
-proofs are statements about generated RTL and about the system's arrival model; they are not reproduced here
-(`docs/VERIFICATION.md`).
+Of the paper's post-HLS properties, "the SBE is never back-pressured" is proved here for the tap in front of the producer and read from the
+netlist. The others (GCT allocation only from the checker's token, current replay, no visible path from shadow state before the single
+Commit) and the queue and service proofs are statements about generated RTL and about the system's arrival model; they are not reproduced as
+proofs ([VERIFICATION.md](VERIFICATION.md)).
 
 ## 7. From a trained network to a contract
 
@@ -141,17 +141,28 @@ integer tables and its NumPy backend it equals the integer pipeline above bit fo
 (`tests/test_model_functional.py`); with its torch backend (`accord/model/relation.py`) the same arithmetic runs
 with straight-through gradients: `torch.round` is RNE, the Top-`R` selection is hard in the forward pass and
 softmax-weighted in the backward pass, and every table is quantized by `round(clamp(·))`. The base engine is a
-Brevitas CNN (`accord/model/sbe.py`) whose last feature map is the lattice.
+Brevitas CNN (`accord/model/sbe.py`) whose last feature map is the lattice, 16 tokens of 128 channels.
+
+The objective is `CE(z_B) + CE(z)` and the penalties. `z` is what the hardware shows: `z_B` for a frame that exits, `z_B + Δz_G` for the
+others, with as many relations as the request rule will ask for **[choice]**. The certifiability penalty asks the scores for what the
+certifier needs, a Top-`R` gap above the two widths of Lemma 3 at each depth, and counts only what differs from image to image.
 
 `accord/train/` holds the recipe of Sec. 7 (AdamW, 360 epochs, 18-epoch warm-up, cosine decay, batch 128,
 `1e-3 → 1e-5`, weight decay `1e-4`, penalty weights `(0.4, 0.2, 0.3, 0.1, 0.1, 0.2)`), the six penalties,
 sensitivity-aware bit allocation and a recorded train / held-out split. `accord/export/` takes the integer
 tables and a calibration split to a frozen contract: it fits the exit threshold, the degree LUT and the output
-range (`calibrate.py`), writes the manifest, and exports the base engine to QONNX for FINN.
+range (`calibrate.py`) and writes the manifest. The base engine goes two ways: into integer tables for the engine of this repository
+(`sbe_tables.py`, `accord/engine.py`), and to QONNX for FINN (`to_qonnx.py`).
+
+`models/digits` is a network that has gone the whole way on a CPU: handwritten digits, 120 epochs, contract, base engine, both IPs as
+Verilog ([its report](../models/digits/report.json)). It is what the accelerator and the overlay run in simulation. It demonstrates the
+chain and stands for none of the paper's results.
+
+![the digits](figures/digits.svg)
 
 ![training and export](figures/training_export.svg)
 
-## 8. Kernels, the two IPs and the board
+## 8. Kernels, the two IPs and the overlay
 
 `hls/` holds the method as plain C++17 kernels and, on top of them, the two HLS IPs of the paper: the producer
 (`accord_producer`: trunk, admission, proposal, CA-ARCS) and the checker (`accord_checker`: independent checker,
@@ -176,7 +187,8 @@ own sources alone.
 A mutation suite edits the sources and requires the testbench to fail for each mutant, and the same testbench
 runs with every narrowed signal range-checked and with `ap_int` word lengths ([VERIFICATION.md](VERIFICATION.md)).
 
-Around the two IPs, `hw/` has the deadline timer in RTL, the block design (`hw/pl/accord_overlay.tcl`), whose
-parameters are generated from the contract manifest, and the board scripts. `accord/driver.py` is the PS side:
-DMA and control, nothing else. `accord/pl.py` models the PL word for word, so the driver and the bring-up
-comparison run without a board. See [HARDWARE.md](HARDWARE.md) and [CONFORMANCE.md](CONFORMANCE.md).
+Around the two IPs, `hw/rtl` has the rest of the programmable logic in Verilog: the base engine, the tap that gives the producer its copy
+of the lattice, the queues, the payload buffer, the deadline timer and the probe, and for the Ultra96-V2 a DMA and a register bridge. Its
+parameters follow from the contract (`accord/shell.py`). `accord/driver.py` is the PS side: DMA and control, nothing else. The same driver
+runs on the integer model (`accord/pl.py` behind `accord/virtual.py`), on the RTL (`accord/rtl.py`, `accord/ultra96.py`) and on the board.
+See [HARDWARE.md](HARDWARE.md), [SIMULATION.md](SIMULATION.md) and [CONFORMANCE.md](CONFORMANCE.md).

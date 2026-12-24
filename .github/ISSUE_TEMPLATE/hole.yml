@@ -21,7 +21,7 @@ body:
     id: where
     attributes:
       label: Where
-      options: [Python reference, C++ kernels, generated RTL, RTL of the shell, on a board]
+      options: [Python reference, C++ kernels, RTL of the accelerator, RTL of the overlay, on a board]
     validations:
       required: true
   - type: input

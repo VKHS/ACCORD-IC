@@ -39,7 +39,7 @@ def main() -> int:
     def forge(w: Witness, _evidence) -> Witness:
         fields = dict(r_claim=w.r_claim, members=w.members, qmask=w.qmask, cmask=w.cmask, tie_claim=w.tie_claim, rescue=w.rescue)
         fields.update(my_attack(w, c.a.NCAND))
-        return make_witness(w.frame, w.epoch, w.dest, w.r_req, rmax=c.a.RMAX, **fields)
+        return make_witness(w.frame, w.epoch, w.dest, w.r_req, **fields)
 
     zB, H = synthetic_frames(c, args.frames, seed=11, exits=False)
     verdicts, wrong, committed = collections.Counter(), 0, 0

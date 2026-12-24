@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
             ++retired;
         };
         if (left != 0) gate();
-        write_frame(frame, id, epoch, zB, H);
+        write_frame(frame, id, epoch, static_cast<u32>(f), zB, H);
         accord_producer(frame, evidence, witness, payload, &retired, &order, &limit, pc);
         if (!frame.empty()) { std::fprintf(stderr, "frame %ld: the producer did not take its packet\n", f); return 2; }
         // print what the producer sent, then hand it on unchanged

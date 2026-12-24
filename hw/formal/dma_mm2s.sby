@@ -1,4 +1,4 @@
-# accord_dma_mm2s: exactly the beats that hold the words of a transfer are read, in bursts AXI3 allows; the queue always has
+# accord_dma_mm2s: exactly the beats that hold the words of a transfer are read, in bursts AXI allows; the queue always has
 # a place for a beat that comes; requests and words keep still until they are taken. The queue is the design's own
 # (accord_axis_fifo, proved by itself), at the size the DMA gives it.
 [tasks]

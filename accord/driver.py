@@ -1,34 +1,24 @@
 """PS side: DMA and control. In the paper (Sec. 7) inference runs in the PL at 200 MHz and "the PS only does DMA
 and control".
 
-The driver starts the two IPs once, streams frames in through DMA channels, reads the output packets back
-and reads the counters the IPs keep and the probe of the shell. It never touches a witness, a grant or a payload row: those exist only
-in the PL.
+The driver starts the two IPs once, streams images in through a DMA channel, reads the output packets back and reads the
+counters the IPs keep and the probe of the shell. It never touches a lattice, a witness, a grant or a payload row: those
+exist only in the PL.
 
-Per burst of F frames it makes three DMA transfers:
+    classify(images)    F image packets in (frame ID, epoch, pixels), F output packets back; the checker IP sets TLAST on
+                        the F-th one (its ``burst`` register), so the receive transfer ends exactly with the burst
 
-    base channel       F base packets (frame ID, epoch, z_B) into the Base FIFO of the checker IP
-    producer channel   F frame packets (a copy of the base packet, then the lattice) into the producer IP
-    output channel     F output packets back; the checker IP sets TLAST on the F-th one (its ``burst``
-                       register), so the receive transfer ends exactly with the burst
+``infer(zB, H)`` is for the relation path without the base engine (hw/rtl/accord_path.v, bring-up and tests): the PS plays the
+base engine and sends the base logits and the lattice of every frame, on two channels that share nothing, so that a
+producer that stops does not hold up a base packet.
 
-The base channel shares nothing with the producer channel: if the producer stops, the base packets still
-reach the checker IP, which retires their base logits at the deadline.
+A frame's deadline counts from the cycle its header enters the PL. The base engine takes an image when it has room for it, so
+a burst of images may have any length. When the PS plays the base engine, a burst enters as fast as the DMA sends, and the
+later frames of a long one would wait past their deadline; ``pace`` sizes the bursts so that none does.
 
-A frame's deadline counts from the cycle its base packet enters the Base FIFO, and a burst enters it as fast as
-the DMA sends. With a PL that needs a frame interval of a third of the deadline, the later frames of a long burst
-would wait past their deadline and retire their base logits. ``pace`` sizes the bursts so that none does.
-
-Two overlays use it:
-
-    relation-path overlay   the PS streams the base logits and the lattice of every frame; the Stable Base
-                            Engine is not in the bitstream. This is the overlay hw/pl/accord_overlay.tcl builds.
-    full overlay            the PS streams images; the FINN-built base engine in the PL produces the lattice
-                            and the base logits.
-
-``AccordDriver`` works with anything that offers the PYNQ calls it uses: DMA channels with ``transfer`` and
-``wait``, buffers from ``allocate``, and MMIO objects with ``read`` and ``write``. tests/test_driver.py gives it
-a software PL (accord.pl) behind those calls.
+``AccordDriver`` works with anything that offers the PYNQ calls it uses: DMA channels with ``transfer`` and ``wait``, buffers
+from ``allocate``, and MMIO objects with ``read`` and ``write``. tests/test_driver.py gives it a software PL (accord.pl)
+behind those calls.
 """
 from __future__ import annotations
 
@@ -43,16 +33,17 @@ SCHEDULERS = {"gap": 0, "level": 1}
 
 
 class AccordDriver:
-    def __init__(self, c: Contract, *, send_base, send_frame, recv_out, allocate, producer: RegMap | None = None,
+    def __init__(self, c: Contract, *, recv_out, allocate, send_image=None, send_base=None, send_frame=None, producer: RegMap | None = None,
                  checker: RegMap | None = None, shell=None, epoch: int = 0, burst_max: int | None = None):
         self.c, self.a = c, c.a
         self.size = st.sizes(c.a, c.ncls)
-        self.send_base, self.send_frame, self.recv_out = send_base, send_frame, recv_out
+        self.send_image, self.send_base, self.send_frame, self.recv_out = send_image, send_base, send_frame, recv_out
         self.allocate = allocate
         self.producer, self.checker = producer, checker
         self.shell = shell                              # MMIO of the shell's probe, if the PS can reach it
         self.burst_max = burst_max                      # frames per burst at most; None: a call to infer is one burst
         self.sent = 0                                   # frames sent since the counters were read at the start
+        self.passed_over = 0                            # frames the tap had passed over by then
         self.counted: dict = {id(ip): 0 for ip in (producer, checker) if ip is not None}     # what they read then
         self.settle_reads = 20000                       # reads after which a counter is taken as it is
         self.next_id = 0
@@ -61,7 +52,7 @@ class AccordDriver:
     # ------------------------------------------------------------------ control
     def start(self, scheduler: str = "gap", slack: int = -1) -> None:
         """Write the scheduler and the slack and let both IPs restart themselves after every frame."""
-        self.sent = 0
+        self.sent, self.passed_over = 0, self._passed_over()
         for ip in (self.producer, self.checker):
             if ip is not None:
                 self.counted[id(ip)] = ip.read_array("counters", 1)[0]
@@ -77,12 +68,17 @@ class AccordDriver:
         """The counters of an IP once they include every frame this driver has sent since ``start``.
 
         An IP writes them when it is done with a frame, which is a little after the output packet has reached the
-        PS, and the producer can be frames behind; it writes the count of frames, element 0, last. An IP that has
-        stopped never gets there: after ``settle_reads`` reads the counters are returned as they are."""
+        PS, and the producer can be frames behind; it writes the count of frames, element 0, last. It never sees the
+        frames the tap has passed over. An IP that has stopped never gets there: after ``settle_reads`` reads the counters
+        are returned as they are."""
+        sent = self.sent - ((self._passed_over() - self.passed_over) & 0xFFFFFFFF if ip is self.producer else 0)
         for _ in range(self.settle_reads):
-            if (ip.read_array("counters", 1)[0] - self.counted[id(ip)]) & 0xFFFFFFFF >= self.sent:
+            if (ip.read_array("counters", 1)[0] - self.counted[id(ip)]) & 0xFFFFFFFF >= sent:
                 break
         return ip.read_array("counters", count)
+
+    def _passed_over(self) -> int:
+        return 0 if self.shell is None else int(self.shell.read(sh.PROBE["passed_over"]))
 
     def counters(self) -> dict:
         """The counters of both IPs by name: the demand ledger and stopping depths of the producer, the
@@ -146,24 +142,46 @@ class AccordDriver:
         step = self.burst_max or max(len(zB), 1)
         return [r for lo in range(0, len(zB), step) for r in self._burst(zB[lo:lo + step], H[lo:lo + step])]
 
+    def classify(self, images) -> list[dict]:
+        """Serve images: (F, side, side, 3) uint8, red, green, blue. The base engine and the relation path run in the PL.
+        Returns one dict per frame with the visible logits ``z`` and the flags of the output packet."""
+        from .sbe import image_packet
+        images = np.asarray(images, dtype=np.uint8)
+        images = images.reshape((-1,) + images.shape[-3:])
+        if self.send_image is None:
+            raise RuntimeError("this overlay has no base engine: give infer() the base logits and the lattices")
+        step, out = self.burst_max or max(len(images), 1), []
+        for lo in range(0, len(images), step):
+            part = images[lo:lo + step]
+            tags = [self.frame_id() for _ in part]
+            out += self._exchange(tags, [(self.send_image, [image_packet(f, e, im) for (f, e), im in zip(tags, part)])])
+        return out
+
     def _burst(self, zB, H) -> list[dict]:
-        F = len(zB)
-        tags = [self.frame_id() for _ in range(F)]
-        nb, nf, no = self.size["base"], self.size["frame"], self.size["out"]
-        base = self.allocate(shape=(F * nb,), dtype=np.uint32)
-        frames = self.allocate(shape=(F * nf,), dtype=np.uint32)
+        if self.send_base is None or self.send_frame is None:
+            raise RuntimeError("the base engine is in this overlay: give classify() images")
+        tags = [self.frame_id() for _ in range(len(zB))]
+        return self._exchange(tags, [(self.send_base, [st.pack_base(self.a, f, e, z) for (f, e), z in zip(tags, zB)]),
+                                     (self.send_frame, [st.pack_frame(self.a, f, e, z, h) for (f, e), z, h in zip(tags, zB, H)])])
+
+    def _exchange(self, tags, sends) -> list[dict]:
+        """One burst: the packets of every channel in one transfer each, and the output packets back."""
+        F, no = len(tags), self.size["out"]
         out = self.allocate(shape=(F * no,), dtype=np.uint32)
-        for f, (fid, epoch) in enumerate(tags):
-            base[f * nb:(f + 1) * nb] = st.pack_base(self.a, fid, epoch, zB[f])
-            frames[f * nf:(f + 1) * nf] = st.pack_frame(self.a, fid, epoch, zB[f], H[f])
+        bufs = []
+        for channel, packets in sends:
+            words = np.concatenate([np.asarray(p, dtype=np.int64) for p in packets]).astype(np.uint32)
+            buf = self.allocate(shape=words.shape, dtype=np.uint32)
+            buf[:] = words
+            bufs.append((channel, buf))
         if self.checker is not None:
             self.checker.write("burst", F)             # TLAST on the F-th output packet ends the receive transfer
         self.sent += F
         self.recv_out.transfer(out)
-        self.send_base.transfer(base)
-        self.send_frame.transfer(frames)
-        self.send_base.wait()
-        self.send_frame.wait()
+        for channel, buf in bufs:
+            channel.transfer(buf)
+        for channel, _ in bufs:
+            channel.wait()
         self.recv_out.wait()
         res = []
         for f, (fid, epoch) in enumerate(tags):
@@ -173,15 +191,3 @@ class AccordDriver:
                                    f"expected {fid} in epoch {epoch}")
             res.append(r)
         return res
-
-
-def from_overlay(c: Contract, overlay, regmaps: dict) -> AccordDriver:
-    """Bind the driver to a loaded PYNQ overlay built by hw/pl/accord_overlay.tcl. ``regmaps`` holds the parsed
-    register maps of the two IPs (accord.regmap.parse_hw_header)."""
-    from pynq import allocate
-
-    return AccordDriver(c, send_base=overlay.dma_base.sendchannel, send_frame=overlay.dma_producer.sendchannel,
-                        recv_out=overlay.dma_base.recvchannel, allocate=allocate,
-                        producer=RegMap(overlay.accord_producer.mmio, regmaps["producer"]),
-                        checker=RegMap(overlay.accord_checker.mmio, regmaps["checker"]),
-                        shell=overlay.shell.mmio if "shell" in overlay.ip_dict else None)

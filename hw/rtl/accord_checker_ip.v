@@ -1,5 +1,6 @@
-// The checker IP from the open HLS flow: hw/gen/accord_checker_hls.v, with the pins of the IP that Vitis HLS exports
-// from the same source. The block design and the PS driver take either (hw/pl/accord_overlay.tcl).
+// The checker IP: the core from the open HLS flow (accord_checker_hls.v, hls/bambu/build.py) with a control block around it, so that
+// the registers are those Vitis HLS gives the same function. A wrapper with these ports around the core of another HLS tool is
+// all it takes to use that one instead.
 //
 //   control words     0x10 BURST: output packets per TLAST
 //   counters          as in hls/include/accord_top.h, CheckerCounter

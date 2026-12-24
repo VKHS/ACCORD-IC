@@ -1,0 +1,93 @@
+{
+ "what": "a network for handwritten digits, trained and evaluated by this repository; not the network or the data of the paper",
+ "training": {
+  "images": 1200,
+  "epochs": 120,
+  "batch": 64,
+  "seed": 0,
+  "heldout": 300,
+  "heldout_accuracy_float_model": 0.9167
+ },
+ "engine": {
+  "dense_equivalent_parameters": 827912,
+  "stored_bits": 1140816,
+  "bits_per_parameter": 1.3779,
+  "model_and_tables": {
+   "images": 597,
+   "lattice_entries": 1222656,
+   "lattice_differs": 0,
+   "logits": 5970,
+   "logits_differ": 16,
+   "largest_logit_difference": 1
+  }
+ },
+ "contract": {
+  "digest": "290119123a148dcc",
+  "theta_exit": 884,
+  "out_range": 2519,
+  "calibration": {
+   "split": "calibration",
+   "frames": 300,
+   "theta_exit": 884,
+   "out_range": 2519,
+   "exit_rate": 0.74,
+   "exit_precision": 0.9954954954954955,
+   "base_accuracy": 0.9166666666666666,
+   "accuracy_with_graph": 0.92,
+   "mean_requested_degree_of_live_frames": 0.27884615384615385,
+   "lut_degree_counts": {
+    "0": 229,
+    "1": 41,
+    "2": 30
+   },
+   "contract_digest": "290119123a148dcc"
+  }
+ },
+ "heldout": {
+  "frames": 300,
+  "outcomes": {
+   "exit": 222,
+   "commit": 78,
+   "base logits": 0
+  },
+  "accuracy_base": 0.9167,
+  "accuracy": 0.92,
+  "decisions_changed": 1,
+  "corrected": 1,
+  "spoiled": 0,
+  "admitted_frames": 78,
+  "requested_destinations": 280,
+  "requested_share_of_admitted": 0.2244,
+  "closed_at_depth": [
+   227,
+   18,
+   20,
+   8,
+   7
+  ]
+ },
+ "test": {
+  "frames": 297,
+  "outcomes": {
+   "exit": 223,
+   "commit": 74,
+   "base logits": 0
+  },
+  "accuracy_base": 0.8956,
+  "accuracy": 0.8956,
+  "decisions_changed": 0,
+  "corrected": 0,
+  "spoiled": 0,
+  "admitted_frames": 74,
+  "requested_destinations": 396,
+  "requested_share_of_admitted": 0.3345,
+  "closed_at_depth": [
+   310,
+   23,
+   19,
+   13,
+   31
+  ]
+ },
+ "test_exit_share": 0.7508
+}

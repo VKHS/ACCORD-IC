@@ -4,27 +4,29 @@
 #   make csim       C simulation of the kernels and the two IP top levels on both design points, full vector suites
 #   make csim-widths   the same with every narrowed signal range-checked and, if ap_int.h is found, with ap_int
 #                   word lengths (ACCORD_AP_INCLUDE=<dir>, or XILINX_HLS set)
-#   make demo       the PS driver and the bring-up comparison on the virtual board (no hardware, no extra tools)
-#   make demo-rtl   24 frames through the PS driver on the RTL of the whole relation path, with the cycles of each
+#   make demo       the 297 test digits through the PS driver on the virtual board (no hardware, no extra tools)
+#   make demo-rtl   digits through the complete accelerator as RTL, image to visible logits, with the cycles of each frame
 #                   (needs verilator, g++ and make; the first run builds the simulation, about a minute)
-#   make path       every scenario of the whole path as RTL, compared with ledger/rtl_path.json (four minutes)
-#   make zynq       the overlay of the PYNQ-Z2 as RTL, from the processor's ports to the path, compared with
-#                   ledger/zynq_overlay.json (a minute)
-#   make bitstream  that overlay as a bitstream: synthesis, the PS driver on the netlist, place and route, the comparison with
-#                   hw/pynq_z2/overlay, and the proof that the file is the netlist (half an hour; needs Yosys on the path and
-#                   OPENXC7=<folder> from hw/pynq_z2/toolchain.sh)
-#   make hls-open   both IPs through the open HLS tool again, compared with hw/gen (needs Bambu; BAMBU=<executable>)
-#   make rtl        RTL: lint of the shell and the control blocks, and the testbench of the deadline timer (needs Icarus Verilog)
-#   make cosim      co-simulation of the relation path on the RTL shell, compared with ledger/rtl_cosim.json
-#                   (needs Icarus Verilog and `pip install -e ".[hw]"`); COSIM="--only smoke --waves" passes options
-#   make formal     proofs of the shell's blocks and the cone check of its layers, compared with ledger/rtl_formal.json
-#   make synth-estimate  Yosys cell estimate of the shell, compared with ledger/rtl_synth.json
-#   make synth-path the same for the whole path with both IPs (ten minutes)
-#   make hw-open    path, zynq, rtl, cosim, formal and synth-estimate: everything about the hardware that runs with open tools
-#   make smoke      a short look at everything that moves: both demos, then the smoke and driver runs of the
-#                   co-simulation (needs the tools of `make path` and `make cosim`)
+#   make path       every scenario of the accelerator as RTL, compared with ledger/rtl_path.json (some minutes); RTLPATH="--only
+#                   stream" passes options
+#   make path-more  the same for the relation path of two more contracts, "stress" and "load", whose Verilog is generated first
+#                   (needs Bambu; BAMBU=<executable>)
+#   make ultra96    the overlay of the Ultra96-V2 as RTL, from the ports of the PS: registers, DMA, memory; compared with
+#                   ledger/ultra96_overlay.json
+#   make engine     the base engine alone as RTL, against the integer model, with 10 and with 100 classes, compared with
+#                   ledger/base_engine.json
+#   make hls-open   the IPs through the open HLS tool again, compared with hw/gen and models/digits/rtl (needs Bambu;
+#                   BAMBU=<executable>)
+#   make rtl        RTL: lint of every hand-written module, and the testbench of the deadline timer (needs Icarus Verilog)
+#   make formal     proofs of the hand-written blocks and the cone check of the layers, compared with ledger/rtl_formal.json
+#   make synth-estimate  Yosys cell estimate of the blocks around the engine and the IPs, compared with ledger/rtl_synth.json
+#   make synth-all  the same for everything in the PL (ten minutes)
+#   make overlay    the bitstream of the Ultra96-V2 for the digits, in build/overlay (needs Vivado)
+#   make hw-open    path, ultra96, engine, rtl, formal and synth-estimate: everything about the hardware that runs with open
+#                   tools
+#   make smoke      a short look at everything that moves: both demos, then digits through the overlay
 #   make page       serve the page where a lie in Python meets the checker, http://localhost:8000/docs/
-#   make notebook   execute notebooks/relation_path.ipynb on the virtual board (needs `pip install -e ".[notebook]"`)
+#   make notebook   execute notebooks/accelerator.ipynb on the virtual board (needs `pip install -e ".[notebook]"`)
 #   make mutation   the complete mutation suite (every mutant of the kernels, the top levels and the RTL; slower than `make test`)
 #   make numbers    recompute the paper's derived numbers from ledger/paper_reported.json
 #   make tables     rewrite docs/TABLES.md (the paper's tables with the derived columns recomputed)
@@ -46,7 +48,7 @@ PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 ACCORD_AP_INCLUDE ?= $(GNNACC_AP_INCLUDE)
 
-.PHONY: test csim csim-widths path zynq bitstream hls-open rtl cosim formal synth-estimate synth-path hw-open demo demo-rtl smoke page notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: test csim csim-widths path path-more ultra96 engine hls-open rtl formal synth-estimate synth-all overlay hw-open demo demo-rtl smoke page notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -63,25 +65,23 @@ endif
 path:
 	$(PYTHON) hw/path/run.py --check $(RTLPATH)
 
-zynq:
-	$(PYTHON) hw/pynq_z2/run.py --check
+path-more:
+	for c in stress load; do \
+	    $(PYTHON) hls/bambu/build.py --contract $$c && \
+	    $(PYTHON) hw/path/run.py --contract $$c --gen build/bambu/$$c/verilog --check || exit 1; done
 
-SEED ?= 9
-bitstream:
-	$(PYTHON) hw/pynq_z2/build.py --only-synthesis
-	$(PYTHON) hw/pynq_z2/run.py --netlist build/pynq_z2/accord_pynq_z2.json
-	$(PYTHON) hw/pynq_z2/build.py --keep-synthesis --first-seed $(SEED)
-	cmp build/pynq_z2/overlay/accord.bit hw/pynq_z2/overlay/accord.bit
-	$(PYTHON) hw/pynq_z2/readback.py --folder build/pynq_z2/seed_$(SEED)
+ultra96:
+	$(PYTHON) hw/ultra96/run.py --check
+
+engine:
+	$(PYTHON) hw/sbe/run.py --check
 
 hls-open:
 	$(PYTHON) hls/bambu/build.py --check
+	$(PYTHON) hls/bambu/build.py --check --contract digits
 
 rtl:
 	$(MAKE) -C hw/rtl lint test
-
-cosim:
-	$(PYTHON) hw/sim/run.py --check $(COSIM)
 
 formal:
 	$(PYTHON) hw/formal/run.py --check
@@ -89,19 +89,22 @@ formal:
 synth-estimate:
 	$(PYTHON) hw/synth/run.py --check
 
-synth-path:
-	$(PYTHON) hw/synth/run.py --check --path
+synth-all:
+	$(PYTHON) hw/synth/run.py --check --all
 
-hw-open: path zynq rtl cosim formal synth-estimate
+overlay:
+	hw/ultra96/build_overlay.sh --digits build/overlay
+
+hw-open: path ultra96 engine rtl formal synth-estimate
 
 demo:
-	$(PYTHON) hw/ps/bringup.py --virtual --test-contract --synthetic 200
+	$(PYTHON) hw/ultra96/bringup.py --virtual
 
 demo-rtl:
-	$(PYTHON) hw/path/run.py --only smoke
+	$(PYTHON) hw/path/run.py --only images
 
 smoke: demo demo-rtl
-	$(PYTHON) hw/sim/run.py --check --only smoke driver
+	$(PYTHON) hw/ultra96/run.py --only smoke
 
 page:
 	@echo "open http://localhost:8000/docs/ (Ctrl-C stops it)"
@@ -111,8 +114,8 @@ notebook:
 	$(PYTHON) -m pytest tests/test_notebooks.py
 
 mutation:
-	ACCORD_FULL_MUTATION=1 ACCORD_FULL_COSIM=1 $(PYTHON) -m pytest tests/test_hls_csim.py tests/test_overlay_flow.py \
-	    tests/test_formal.py tests/test_cosim.py tests/test_model_campaign.py
+	ACCORD_FULL_MUTATION=1 $(PYTHON) -m pytest tests/test_hls_csim.py tests/test_overlay_flow.py tests/test_formal.py \
+	    tests/test_model_campaign.py tests/test_sbe.py
 
 numbers:
 	$(PYTHON) scripts/regenerate_numbers.py --json outputs/derived_numbers.json

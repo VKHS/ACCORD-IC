@@ -1,4 +1,4 @@
-"""notebooks/relation_path.ipynb: the PS notebook runs on the virtual board and prints what is committed.
+"""notebooks/accelerator.ipynb: the PS notebook runs on the virtual board and prints what is committed.
 
 Needs nbclient and ipykernel (``pip install -e ".[notebook]"``); skipped without them.
 """
@@ -12,7 +12,7 @@ pytest.importorskip("ipykernel")
 pytest.importorskip("matplotlib")
 
 ROOT = Path(__file__).resolve().parents[1]
-NOTEBOOK = ROOT / "notebooks" / "relation_path.ipynb"
+NOTEBOOK = ROOT / "notebooks" / "accelerator.ipynb"
 
 
 def printed(nb) -> list[str]:
@@ -32,5 +32,6 @@ def test_the_ps_notebook_runs_on_the_virtual_board_and_prints_what_is_committed(
 def test_the_ps_notebook_uses_the_virtual_board_and_says_what_it_does_not_show():
     nb = nbformat.read(NOTEBOOK, as_version=4)
     text = "\n".join(cell.source for cell in nb.cells)
-    assert 'BOARD = "virtual"' in text and "from_overlay" in text
-    assert "Nothing in this notebook is a measurement" in text and "say nothing about" in text
+    assert 'BOARD = "virtual"' in text and all(f'BOARD == "{b}"' in text for b in ("rtl", "overlay")) and "Ultra96(" in text
+    flat = " ".join(text.split())
+    assert "Nothing in this notebook is a measurement" in flat and "it is not a network of the paper" in flat

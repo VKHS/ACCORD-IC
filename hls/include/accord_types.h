@@ -8,43 +8,46 @@ namespace accord {
 
 constexpr int MAXMEM = 4;  // a hostile witness may name more members than R_max
 
-// Stored values in the role formats of the paper (Sec. 3).
-typedef ACCORD_INT(BR) word_t;             // q10 score words q, k
-// q8 payloads and lattice entries are kept as they travel: four signed bytes per word (accord_tables.h: lane)
-typedef ACCORD_INT(SHADOW_BITS) shadow_t;  // q24 shadow state
-
 // true iff v is a value of the signed format of the given width
 inline bool in_format(i64 v, int bits) {
     const i64 lim = static_cast<i64>(1) << (bits - 1);
     return v >= -lim && v < lim;
 }
 
-// Canonical evidence of one frame (assumption A5): q10 words and q8 payloads with their replay
-// tags (paper Fig. 1, replay: "current payload; epoch, IDs, CRC").
-struct Evidence {
-    word_t q[N][DS];
-    word_t k[N][DS];
-    u32 P[N][DC / LANES];
-    i64 frame;
-    i64 epoch;
-    i32 row_epoch[N];
-    i32 row_id[N];
-    i32 row_crc[N];
-    i32 row_frame[N];      // frame ID stored with each payload row
-};
-// The score words of a frame once more, four coordinates in the 16-bit fields of a 64-bit word: two words of the
-// evidence stream, and what the certifier reads in a cycle. One memory with two ports: w[QUERY] and w[KEY].
+// The q10 score words of a frame, four coordinates in the 16-bit fields of a word: two words of the evidence stream, and what
+// the certifier and the checker read in a cycle. One memory with two ports: w[QUERY] and w[KEY].
 constexpr int SCORE_WORDS = DS / LANES;
 static_assert(DS % LANES == 0, "score words come in whole groups of four");
 enum ScorePart : int { QUERY = 0, KEY = 1 };
 struct Scores {
     u64 w[2][N][SCORE_WORDS];
 };
-inline u32 field16(const word_t& v) { return static_cast<u32>(static_cast<i32>(v)) & 0xFFFFu; }
 inline i64 coordinate(u64 w, int l) { return static_cast<std::int16_t>((w >> (16 * l)) & 0xFFFFu); }
+inline i64 score(const Scores& s, int part, int i, int c) { return coordinate(s.w[part][i][c / LANES], c % LANES); }
+inline void set_score(Scores& s, int part, int i, int c, i64 v) {
+    u64& w = s.w[part][i][c / LANES];
+    const int at = 16 * (c % LANES);
+    w = (w & ~(static_cast<u64>(0xFFFF) << at)) | ((static_cast<u64>(v) & 0xFFFFu) << at);
+}
 
-inline i64 payload(const Evidence& ev, int j, int c) { return lane(ev.P[j][c / LANES], c % LANES); }
-inline void set_payload(Evidence& ev, int j, int c, i64 v) { set_lane(ev.P[j][c / LANES], c % LANES, v); }
+// Canonical evidence of one frame (assumption A5): the q10 score words and the q8 payloads with their replay
+// tags (paper Fig. 1, replay: "current payload; epoch, IDs, CRC"). Payloads are kept as they travel, a signed byte each.
+struct Evidence {
+    Scores s;
+    i64 frame;
+    i64 epoch;
+    u64 P[N][ROW_WORDS];
+    i32 row_epoch[N];
+    i32 row_id[N];
+    i32 row_crc[N];
+    i32 row_frame[N];      // frame ID stored with each payload row
+};
+inline i64 payload(const Evidence& ev, int j, int c) { return static_cast<std::int8_t>((ev.P[j][c / 8] >> (8 * (c % 8))) & 0xFFu); }
+inline void set_payload(Evidence& ev, int j, int c, i64 v) {
+    u64& w = ev.P[j][c / 8];
+    const int at = 8 * (c % 8);
+    w = (w & ~(static_cast<u64>(0xFF) << at)) | ((static_cast<u64>(v) & 0xFFu) << at);
+}
 
 // A claim, not a permission (Table 2, left column).
 struct Witness {

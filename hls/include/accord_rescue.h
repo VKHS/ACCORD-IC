@@ -7,16 +7,24 @@ namespace accord {
 
 // |WG[a] - WG[b]|_1 for every class b: how far a unit of omitted message can move the margin of a over b.
 inline void head_distance(int a, i64 l1[NCLS]) {
-classes:
-    for (int b = 0; b < NCLS; ++b) {
-        i64 s = 0;
-    channels:
-        for (int m = 0; m < DM; ++m) {
-            ACCORD_PIPELINE
-            const i64 d = static_cast<i64>(WG[a][m]) - WG[b][m];
-            s += d < 0 ? -d : d;
+    i32 s = 0;
+    int b = 0, c = 0;
+channels:
+    for (int n = 0; n < NCLS * (DM / LANES); ++n) {        // four channels of a class per cycle
+        ACCORD_PIPELINE
+        const u32 wa = WG4.w[a][c], wb = WG4.w[b][c];
+        i32 four = 0;
+        ACCORD_LANES
+        for (int l = 0; l < LANES; ++l) {
+            ACCORD_UNROLL
+            const i32 d = static_cast<i32>(lane(wa, l)) - static_cast<i32>(lane(wb, l));
+            four += d < 0 ? -d : d;
         }
-        l1[b] = s;
+        s = (c == 0 ? 0 : s) + four;
+        l1[b] = s;                                         // the last value stays
+        const bool last = c == DM / LANES - 1;
+        c = last ? 0 : c + 1;
+        b += last ? 1 : 0;
     }
 }
 
@@ -45,19 +53,19 @@ struct OmissionTest {
     i64 slack[NCLS];                 // (z_a - z_c) minus the bound of what the whole graph can add
     i64 l1[NCLS];
     int a;
-    void init(const i64 z[NCLS]) {
+    ACCORD_INLINE void init(const i64 z[NCLS]) {
         constexpr i64 ALL = omega_bar_sum();
-        int b; i64 m;
-        winner_rival(z, a, b, m);
+        const Ranking r = ranked(z);
+        a = r.a;
         head_distance(a, l1);
     margins:
         for (int c = 0; c < NCLS; ++c) {
             ACCORD_PIPELINE
-            slack[c] = (z[a] - z[c]) - omega_bound(l1[c], ALL);
+            slack[c] = (r.za - z[c]) - omega_bound(l1[c], ALL);
         }
     }
     // Eq. (13): the winner stays the winner when the rescued destinations omit a total bound sum_rescued
-    bool keeps(i64 sum_rescued) const {
+    ACCORD_INLINE bool keeps(i64 sum_rescued) const {
         bool ok = true;
     rivals:
         for (int c = 0; c < NCLS; ++c) {

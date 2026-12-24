@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Synthesis estimate of the relation path with Yosys (synth_xilinx for UltraScale+).
+"""Synthesis estimate of the programmable logic with Yosys (synth_xilinx for UltraScale+).
 
-    python3 hw/synth/run.py              synthesise the shell, print the cells per block (seconds)
-    python3 hw/synth/run.py --path       the two generated IPs as well (hw/gen): about ten minutes
+    python3 hw/synth/run.py              the hand-written blocks around the engine and the IPs, block by block (seconds)
+    python3 hw/synth/run.py --all        ... the base engine and the two generated IPs as well: all of accord_ultra96.v
+    python3 hw/synth/run.py --all --design load --rtl build/bambu/load/verilog      ... at the sizes of the paper's CIFAR-100 design
     python3 hw/synth/run.py --check      ... and compare with ledger/rtl_synth.json
     python3 hw/synth/run.py --write      ... and rewrite ledger/rtl_synth.json
+    python3 hw/synth/run.py --all --rtl DIR --engine tables.npz      for another network (hls/bambu/build.py wrote DIR)
 
-What this is: the cells Yosys maps the design to at the anchor parameters, block by block. It answers three
-questions without a vendor tool: does the RTL synthesise, do its memories become block RAM, and which block costs
-what. With ``--path`` it is hw/rtl/accord_path.v without its address decoder (46 LUTs; the interconnect does that work in
-the block design), and says how much of the ZU3EG that is.
+What this is: the cells Yosys maps the design to, block by block. It answers three questions without a vendor tool: does the
+RTL synthesise, do its memories become block RAM, and which block costs what. With ``--all`` it covers everything that
+hw/rtl/accord_ultra96.v puts into the PL of the ZU3EG, for the network in ``models/digits`` (10 classes), or, with ``--design load``,
+at the sizes of the paper's design point (100 classes) with random tables. The second is the one to hold against its Table 4.
 
 What this is not: a Vivado result. There is no placement, no routing and no timing, and Vivado maps the same RTL
 differently. The two IPs are what the open HLS tool generates; Vitis HLS makes other RTL from the same sources. The
-utilisation of the overlay is what hw/pl/accord_overlay.tcl reports after implementation.
+utilisation of an overlay is what hw/ultra96/overlay.tcl reports after implementation, and the utilisation of the paper's
+design is in its Table 4.
 
 Tools: ``yosys`` if it is on the path, else the YoWASP build (``pip install yowasp-yosys``).
 """
@@ -30,104 +33,167 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RTL = ["accord_axis_fifo.v", "accord_tdp_ram.v", "accord_probe.v", "accord_deadline_timer.v", "accord_pl_shell.v"]
+SRC = ROOT / "hw" / "rtl"
 LEDGER = ROOT / "ledger" / "rtl_synth.json"
-GEN = ROOT / "hw" / "gen"
-IPS = {"producer": "speculative", "checker": "trusted"}
+DIGITS = ROOT / "models" / "digits"
 DEVICE = {"part": "xczu3eg (Ultra96-V2)", "lut": 70560, "ff": 141120, "bram36": 216, "dsp": 360}
-LAYER = {"base_fifo": "base path", "out_fifo": "base path", "evidence_fifo": "speculative", "witness_fifo": "speculative",
-         "payload_buffer": "speculative", "deadline_timer": "trusted", "probe": "observer"}
+SHELL = ["accord_axis_fifo.v", "accord_tdp_ram.v", "accord_probe.v", "accord_deadline_timer.v", "accord_frame_tap.v", "accord_pl_shell.v"]
+# the instances of the shell and what they belong to
+LAYER = {"base_fifo": "base path", "out_fifo": "base path", "frame_tap": "speculative", "evidence_fifo": "speculative",
+         "witness_fifo": "speculative", "payload_buffer": "speculative", "deadline_timer": "trusted", "probe": "observer"}
+# the blocks between the accelerator and the PS
+AROUND = {"decoder": ("accord_axil_decoder", ["accord_axil_decoder.v"], "control"),
+          "bridge": ("accord_reg_bridge", ["accord_reg_bridge.v"], "control"),
+          "dma": ("accord_dma", ["accord_axis_fifo.v", "accord_dma_mm2s.v", "accord_dma_s2mm.v", "accord_dma.v"], "data")}
+IPS = {"producer": "speculative", "checker": "trusted"}
+DESIGNS = ("digits", "load")               # the network of models/digits; the sizes of the paper's design, 100 classes
+ENGINE = ["accord_axis_fifo.v", "accord_sbe_input.v", "accord_sbe_stage.v", "accord_sbe_sum.v", "accord_sbe_requant.v", "accord_sbe_head.v"]
 KINDS = {"lut": r"LUT[1-6]$", "ff": r"FD[RSCP]E$", "carry": r"CARRY[48]$", "bram36": r"RAMB36", "bram18": r"RAMB18",
-         "lutram": r"RAM\d+[MX]\d*|RAM\d+X\d+[SD]"}
-KINDS_IP = dict(KINDS, dsp=r"DSP48")
+         "lutram": r"RAM\d+[MX]\d*|RAM\d+X\d+[SD]", "dsp": r"DSP48"}
 
 
 def yosys() -> str | None:
     return next((t for t in ("yosys", "yowasp-yosys") if shutil.which(t)), None)
 
 
-def count(cells: dict, kinds: dict = KINDS) -> dict:
-    out = {k: sum(n for t, n in cells.items() if re.match(pat, t)) for k, pat in kinds.items()}
-    out["other"] = {t: n for t, n in sorted(cells.items()) if not t.startswith("$") and "accord_" not in t
-                    and not any(re.match(p, t) for p in kinds.values()) and t not in ("BUFG", "INV")}
+def count(cells: dict) -> dict:
+    return {k: sum(n for t, n in cells.items() if re.match(pat, t)) for k, pat in KINDS.items()}
+
+
+def add(parts) -> dict:
+    parts = list(parts)
+    return {k: sum(p[k] for p in parts) for k in KINDS}
+
+
+def leaves(mods: dict, module: str) -> dict:
+    """Cells of a module with everything below it, by type."""
+    out: dict = {}
+    for cell in mods[module]["cells"].values():
+        kind = cell["type"]
+        for t, n in (leaves(mods, kind) if kind in mods and mods[kind]["cells"] and not int(mods[kind].get("attributes", {}).get("blackbox", "0"), 2) else {kind: 1}).items():
+            out[t] = out.get(t, 0) + n
     return out
 
 
-def synthesise_ip(which: str, build: Path, family: str) -> dict:
-    """One generated IP with its wrapper and its register block, flattened. The run is in a directory of its own, where
-    the initial contents of the memories lie."""
+def run_yosys(build: Path, files: list[Path], top: str, family: str, flatten: bool, soft: bool = False, data: Path | None = None,
+              params: dict | None = None) -> dict:
+    """Synthesise ``top`` with these parameters in a folder of its own, beside the memory files its modules read; returns the
+    modules of the netlist."""
     if build.exists():
         shutil.rmtree(build)
     build.mkdir(parents=True)
-    for f in [*GEN.glob("*.mem"), GEN / f"accord_{which}_hls.v", GEN / "accord_hls_lib.v",
-              ROOT / "hw" / "rtl" / f"accord_{which}_ip.v", ROOT / "hw" / "rtl" / "accord_ip_regs.v"]:
+    for f in [*files, *(data.glob("*.mem") if data else ())]:
         shutil.copy(f, build)
-    (build / "synth.ys").write_text("\n".join([
-        f"read_verilog -defer -sv accord_{which}_ip.v accord_ip_regs.v accord_{which}_hls.v accord_hls_lib.v",
-        f"hierarchy -top accord_{which}_ip",
-        f"synth_xilinx -family {family} -top accord_{which}_ip -flatten -noiopad",
-        "tee -q -o stat.json stat -json",
-    ]) + "\n")
+    synth = f"synth_xilinx -family {family} -top {top} -noiopad" + (" -flatten" if flatten else "")
+    lines = ["read_verilog -defer -sv " + " ".join(f.name for f in files),
+             f"hierarchy -top {top}" + "".join(f" -chparam {k} {v}" for k, v in (params or {}).items())]
+    if soft:                                    # products the source wants in LUTs: taken away before the mapping to DSP blocks
+        lines += [f"{synth} -run begin:map_dsp", "select -set soft w:*in_luts* %ci1 t:$mul %i", "chtype -set $__soft_mul @soft", f"{synth} -run map_dsp:"]
+    else:
+        lines += [synth]
+    (build / "synth.ys").write_text("\n".join([*lines, "write_json netlist.json"]) + "\n")
     p = subprocess.run([yosys(), "-q", "-s", "synth.ys"], cwd=build, capture_output=True, text=True)
     (build / "synth.log").write_text(p.stdout + p.stderr)
-    if p.returncode != 0:
-        raise RuntimeError(f"yosys failed on the {which} IP; see {build / 'synth.log'}")
-    return dict(layer=IPS[which], **count(json.loads((build / "stat.json").read_text())["design"]["num_cells_by_type"], KINDS_IP))
+    if p.returncode:
+        raise RuntimeError(f"yosys failed on {top}; see {build / 'synth.log'}\n{(p.stdout + p.stderr)[-1500:]}")
+    return json.loads((build / "netlist.json").read_text())["modules"]
 
 
-def synthesise_path(build: Path, family: str) -> dict:
-    """Both IPs, and with the shell the whole path in shares of the device."""
-    with ThreadPoolExecutor(len(IPS)) as pool:
-        ips = dict(zip(IPS, pool.map(lambda w: synthesise_ip(w, build / f"ip_{w}", family), IPS)))
-    return {"generated_for": json.loads((GEN / "manifest.json").read_text())["contract"], "blocks": ips, "device": DEVICE}
+def shell(build: Path, family: str, design: str) -> dict:
+    """The shell as hw/rtl/accord_system.v instantiates it for a design: the depths of the queues follow the number of classes."""
+    sys.path.insert(0, str(ROOT))
+    from accord import shell as sh
+    from accord.demo import Digits, hls_load_contract
+    p = sh.parameters(Digits().contract if design == "digits" else hls_load_contract(), True)
+    p = {"ENTER_WORDS": p.pop("IMAGE_WORDS"), "FRAME_DROP": 1, **p}
+    mods = run_yosys(build / f"shell_{design}", [SRC / f for f in SHELL], "accord_pl_shell", family, False, params=p)
+    top = mods["accord_pl_shell"]["cells"]
+    blocks = {i: dict(layer=layer, **count(leaves(mods, top[i]["type"]))) for i, layer in LAYER.items()}
+    total = count(leaves(mods, "accord_pl_shell"))
+    return {"blocks": blocks, "glue": {k: total[k] - sum(b[k] for b in blocks.values()) for k in KINDS}, "total": total}
+
+
+def around(build: Path, family: str) -> dict:
+    out = {}
+    for name, (top, files, layer) in AROUND.items():
+        mods = run_yosys(build / name, [SRC / f for f in files], top, family, True)
+        out[name] = dict(layer=layer, **count(leaves(mods, top)))
+    return out
+
+
+def generated_ip(which: str, build: Path, family: str, rtl: Path) -> dict:
+    files = [rtl / f"accord_{which}_hls.v", rtl / "accord_hls_lib.v", SRC / f"accord_{which}_ip.v", SRC / "accord_ip_regs.v"]
+    mods = run_yosys(build / f"ip_{which}", files, f"accord_{which}_ip", family, True, data=rtl)
+    return dict(layer=IPS[which], **count(leaves(mods, f"accord_{which}_ip")))
+
+
+def base_engine(build: Path, family: str, tables: Path | None) -> dict:
+    sys.path.insert(0, str(ROOT))
+    from accord.engine import write
+    from accord.sbe import SBETables
+    from accord.sbe_random import random_tables
+    rtl = build / "engine_verilog"
+    write(SBETables.from_npz(tables) if tables else random_tables(0, 100), rtl, tables.name if tables else "random tables, 100 classes")
+    mods = run_yosys(build / "engine", [*(SRC / f for f in ENGINE), rtl / "accord_sbe.v"], "accord_sbe", family, False, soft=True, data=rtl)
+    top = mods["accord_sbe"]["cells"]
+    parts = {i: count(leaves(mods, c["type"])) for i, c in top.items() if c["type"] in mods}
+    order = ["names", "front", *sorted(k for k in parts if k.startswith("stage")), "back"]
+    return {"stages": {k: parts[k] for k in order}, "total": count(leaves(mods, "accord_sbe"))}
 
 
 def synthesise(build: Path, family: str) -> dict:
-    build.mkdir(parents=True, exist_ok=True)
-    rel = build.relative_to(ROOT)
-    script = build / "synth.ys"
-    script.write_text("\n".join([
-        "read_verilog -sv " + " ".join(f"hw/rtl/{f}" for f in RTL),
-        f"synth_xilinx -family {family} -top accord_pl_shell -noiopad",
-        f"tee -q -o {rel}/stat.json stat -json",
-        f"write_json {rel}/netlist.json",
-    ]) + "\n")
-    p = subprocess.run([yosys(), "-q", "-s", str(script.relative_to(ROOT))], cwd=ROOT, capture_output=True, text=True)
-    (build / "synth.log").write_text(p.stdout + p.stderr)
-    if p.returncode != 0:
-        raise RuntimeError(f"yosys failed; see {build / 'synth.log'}")
-    stat = json.loads((build / "stat.json").read_text())
-    net = json.loads((build / "netlist.json").read_text())["modules"]
-    top = net["accord_pl_shell"]["cells"]
-    mods = {k.lstrip("\\"): v for k, v in stat["modules"].items()}
-    blocks = {}
-    for inst in LAYER:
-        cells = mods[top[inst]["type"]]["num_cells_by_type"]
-        blocks[inst] = dict(layer=LAYER[inst], **count(cells))
-    glue = count({t: n for t, n in mods["accord_pl_shell"]["num_cells_by_type"].items() if "accord_" not in t})
-    total = count(stat["design"]["num_cells_by_type"])
+    with ThreadPoolExecutor(2) as pool:
+        shells, ar = {d: pool.submit(shell, build, family, d) for d in DESIGNS}, pool.submit(around, build, family)
+        shells, ar = {d: f.result() for d, f in shells.items()}, ar.result()
     ver = subprocess.run([yosys(), "-V"], capture_output=True, text=True).stdout.split("(")[0].strip()
     return {"tool": ver, "flow": f"synth_xilinx -family {family}; no placement, routing or timing; not a Vivado result",
-            "blocks": blocks, "top_level_glue": glue, "total": total}
+            "shell": shells, "around": ar}
 
 
-def whole(res: dict) -> dict:
-    """The shell and the two IPs together."""
-    parts = [res["total"], *res["path"]["blocks"].values()]
-    return {k: sum(p.get(k, 0) for p in parts) for k in KINDS_IP}
+def synthesise_all(build: Path, family: str, rtl: Path, tables: Path | None) -> dict:
+    """The base engine and both IPs: with the blocks above, everything in accord_ultra96.v."""
+    with ThreadPoolExecutor(2) as pool:
+        ips = {w: pool.submit(generated_ip, w, build, family, rtl) for w in IPS}
+        engine = pool.submit(base_engine, build, family, tables)
+        ips = {w: f.result() for w, f in ips.items()}
+        engine = engine.result()
+    return {"generated_for": json.loads((rtl / "manifest.json").read_text())["contract"], "ips": ips, "engine": engine, "device": DEVICE}
 
 
-def table(res: dict) -> str:
-    rows = ["block            layer          LUT     FF  carry  BRAM36  BRAM18  LUT-RAM  DSP"]
-    lines = list(res["blocks"].items()) + [("shell", dict(layer="", **res["total"]))]
-    if "path" in res:
-        lines += list(res["path"]["blocks"].items()) + [("complete path", dict(layer="", **whole(res)))]
+def whole(res: dict, design: str = "digits") -> dict:
+    """All of accord_ultra96.v."""
+    pl = res["pl"][design]
+    return add([res["shell"][design]["total"], *res["around"].values(), *pl["ips"].values(), pl["engine"]["total"]])
+
+
+def by_layer(res: dict, design: str = "digits") -> dict:
+    """All of accord_ultra96.v by what it belongs to: the base path, the speculative layer, the trusted gate, and what stands
+    between the accelerator and the PS (probe, control registers, DMA), which the paper's Table 4 does not list."""
+    pl, blocks = res["pl"][design], res["shell"][design]["blocks"]
+    of = lambda *layers: [b for b in (*blocks.values(), *res["around"].values(), *pl["ips"].values()) if b["layer"] in layers]    # noqa: E731
+    return {"base": add([pl["engine"]["total"], *of("base path")]), "speculative": add(of("speculative")), "gate": add(of("trusted")),
+            "around": add([*of("observer", "control", "data"), res["shell"][design]["glue"]])}
+
+
+def share(cells: dict, device: dict = DEVICE) -> dict:
+    return {"lut": cells["lut"] / device["lut"], "ff": cells["ff"] / device["ff"],
+            "bram": (cells["bram36"] + cells["bram18"] / 2) / device["bram36"], "dsp": cells["dsp"] / device["dsp"]}
+
+
+def table(res: dict, design: str = "digits") -> str:
+    rows = ["block             layer          LUT     FF  carry  BRAM36  BRAM18  LUT-RAM  DSP"]
+    sh = res["shell"][design]
+    lines = [*sh["blocks"].items(), ("shell", dict(layer="", **sh["total"])), *res["around"].items()]
+    if design in res.get("pl", {}):
+        e = res["pl"][design]["engine"]
+        lines += [(k, dict(layer="base engine", **v)) for k, v in e["stages"].items()] + [("base engine", dict(layer="", **e["total"]))]
+        lines += [*res["pl"][design]["ips"].items(), ("accord_ultra96", dict(layer="", **whole(res, design)))]
     for name, b in lines:
-        rows.append(f"{name:16} {b['layer']:12} {b['lut']:6} {b['ff']:6} {b['carry']:6} {b['bram36']:7} {b['bram18']:7} {b['lutram']:8} {b.get('dsp', 0):4}")
-    if "path" in res:
-        w, d = whole(res), res["path"]["device"]
-        rows.append(f"share of the {d['part']}: {100 * w['lut'] / d['lut']:.0f} % of the LUTs, {100 * w['ff'] / d['ff']:.0f} % of the flip-flops, "
-                    f"{100 * (w['bram36'] + w['bram18'] / 2) / d['bram36']:.0f} % of the block RAM, {100 * w['dsp'] / d['dsp']:.0f} % of the DSP blocks")
+        rows.append(f"{name:17} {b['layer']:12} {b['lut']:6} {b['ff']:6} {b['carry']:6} {b['bram36']:7} {b['bram18']:7} {b['lutram']:8} {b['dsp']:4}")
+    if design in res.get("pl", {}):
+        s = share(whole(res, design))
+        rows.append(f"share of the {DEVICE['part']}: {100 * s['lut']:.0f} % of the LUTs, {100 * s['ff']:.0f} % of the flip-flops, "
+                    f"{100 * s['bram']:.0f} % of the block RAM, {100 * s['dsp']:.0f} % of the DSP blocks")
     return "\n".join(rows)
 
 
@@ -135,30 +201,38 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--family", default="xcup", help="Yosys device family (xcup: UltraScale+, the Ultra96-V2's ZU3EG)")
     ap.add_argument("--build", type=Path, default=ROOT / "build" / "synth")
-    ap.add_argument("--path", action="store_true", help="also the two generated IPs (about ten minutes)")
+    ap.add_argument("--all", action="store_true", help="also the base engine and the two generated IPs (about ten minutes)")
+    ap.add_argument("--design", default="digits", choices=DESIGNS, help="digits: the network of models/digits; load: the sizes of the paper's "
+                    "design, 100 classes, random tables")
+    ap.add_argument("--rtl", type=Path, default=DIGITS / "rtl", help="folder with the Verilog of the two IPs (default: models/digits/rtl)")
+    ap.add_argument("--engine", type=Path, default=None, help="tables of the base engine (default: models/digits/engine.npz)")
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--write", action="store_true")
     args = ap.parse_args(argv)
     if yosys() is None:
         print("missing: yosys (pip install yowasp-yosys)", file=sys.stderr)
         return 2
-    res = synthesise(args.build.resolve(), args.family)
+    build = args.build.resolve()
+    res = synthesise(build, args.family)
     old = json.loads(LEDGER.read_text()) if LEDGER.is_file() else {}
-    if args.path:
-        res["path"] = synthesise_path(args.build.resolve(), args.family)
-    elif "path" in old and (args.write or args.check):          # recorded with --path; not computed again here
-        res["path"] = old["path"]
-    print(table(res))
+    if args.design == "load" and args.rtl.resolve() == (DIGITS / "rtl").resolve():
+        ap.error("--design load needs the Verilog of its contract: hls/bambu/build.py --contract load, then --rtl build/bambu/load/verilog")
+    if args.write or args.check:                                # what is recorded and not computed again here
+        res["pl"] = dict(old.get("pl", {}))
+    if args.all:
+        tables = args.engine.resolve() if args.engine else DIGITS / "engine.npz" if args.design == "digits" else None
+        res.setdefault("pl", {})[args.design] = synthesise_all(build, args.family, args.rtl.resolve(), tables)
+    print(table(res, args.design))
     print(f"({res['tool']}; {res['flow']})")
     ok = True
     if args.write:
         LEDGER.write_text(json.dumps(res, indent=1) + "\n")
         print(f"wrote {LEDGER.relative_to(ROOT)}")
     if args.check:
-        want = json.loads(LEDGER.read_text())
-        if want["tool"] != res["tool"]:
-            print(f"the ledger was written with {want['tool']}, this is {res['tool']}: cell counts are not compared")
-            ok = all(res["blocks"][b][k] == want["blocks"][b][k] for b in res["blocks"] for k in ("bram36", "bram18"))
+        want = old
+        if want.get("tool") != res["tool"]:
+            print(f"the ledger was written with {want.get('tool')}, this is {res['tool']}: only the block RAMs are compared")
+            ok = all(b[k] == want["shell"][d]["blocks"][i][k] for d in DESIGNS for i, b in res["shell"][d]["blocks"].items() for k in ("bram36", "bram18"))
         else:
             ok = res == want
         print("equals ledger/rtl_synth.json" if ok else "differs from ledger/rtl_synth.json")

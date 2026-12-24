@@ -17,9 +17,12 @@ namespace accord {
 
 class Checker {
 public:
-    void begin_frame(i64 frame, i64 epoch, const i64 zB[NCLS], bool fault);
-    // The verdict on one record: its reason, and the grant if the reason is R_ACCEPTED (g is not touched otherwise).
-    int judge(const Evidence& ev, const Witness& w, Grant& g);
+    void begin_frame(i64 frame, i64 epoch, const i64 zB[NCLS], const Ranking& rank, bool fault);
+    void begin_frame(i64 frame, i64 epoch, const i64 zB[NCLS], bool fault) { begin_frame(frame, epoch, zB, ranked(zB), fault); }
+    // The verdict on one record: its reason, and the grant if the reason is R_ACCEPTED (g is not touched otherwise). s are the
+    // canonical score words with the frame ID and the epoch they came under; sealed: the digest of the record is the one of
+    // its words.
+    int judge(const Scores& s, i64 frame, i64 epoch, const Witness& w, bool sealed, Grant& g);
     // the same with the verdict as one record, for the testbenches
     Verdict check(const Evidence& ev, const Witness& w);
     bool fault() const { return fault_; }
@@ -27,7 +30,7 @@ public:
     const int* requested() const { return R_; }
 
 private:
-    int judge_once(const Evidence& ev, const Witness& w, Grant& g);
+    int judge_once(const Scores& s, const Witness& w, bool sealed, Grant& g);
 
     i64 frame_ = 0, epoch_ = 0;
     int R_[N] = {0};

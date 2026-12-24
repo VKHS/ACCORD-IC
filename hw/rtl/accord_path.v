@@ -3,24 +3,28 @@
 // the shell is written by hand, the two IPs come out of the C++ sources through the open HLS flow (hls/bambu,
 // hw/gen).
 //
-//   s_base     base packets of the PS (DMA): the only stream the base path needs
-//   s_frame    frame packets of the PS for the producer (a second DMA channel)
+//   s_base     base packets of the base engine: the only stream the base path needs
+//   s_frame    frame packets of the base engine for the producer: the lattice as it is made, and a copy of the logits
+//   enter      the handshake of the stream a frame enters the programmable logic with (observed): its time begins there
 //   m_out      output packets, one per frame, in order
 //   s_axi      control, 1 KB: 0x000 the probe, 0x100 the producer IP, 0x200 the checker IP
 //   fault_in   escalation input of an external fault monitor; tie to 0 if there is none
 //
-// This is the module hw/path simulates cycle by cycle, with the PS driver of accord/driver.py at its ports. The block
-// design of hw/pl connects the same parts one by one, so that Vivado shows them by trust layer.
+// accord_system.v puts the base engine in front of it. hw/path simulates it alone, with the PS in the place of the base
+// engine, because a PS can send frames no trained network would produce.
 `timescale 1ns / 1ps
 module accord_path #(
     parameter integer AW_BASE     = 6,       // the parameters of the shell (accord_pl_shell.v)
+    parameter integer AW_FRAME    = 11,
     parameter integer AW_EVIDENCE = 11,
     parameter integer AW_WITNESS  = 8,
     parameter integer AW_OUT      = 6,
     parameter integer AW_PAYLOAD  = 9,
     parameter integer T_MAX       = 80000,
     parameter integer T_GUARD     = 2032,
-    parameter integer BASE_WORDS  = 11,
+    parameter integer ENTER_WORDS = 11,
+    parameter integer FRAME_WORDS = 523,
+    parameter integer FRAME_DROP  = 0,
     parameter integer OUT_WORDS   = 12,
     parameter integer TIMER_DEPTH = 8,
     parameter integer HIST_SHIFT  = 12
@@ -31,6 +35,8 @@ module accord_path #(
     (* X_INTERFACE_INFO = "xilinx.com:signal:reset:1.0 rst_n RST" *)
     (* X_INTERFACE_PARAMETER = "POLARITY ACTIVE_LOW" *)
     input  wire        rst_n,
+    input  wire        enter_tvalid,
+    input  wire        enter_tready,
     input  wire [31:0] s_base_tdata,
     input  wire        s_base_tlast,
     input  wire        s_base_tvalid,
@@ -85,17 +91,22 @@ module accord_path #(
     wire        pe_tlast, pe_tvalid, pe_tready, pw_tlast, pw_tvalid, pw_tready;
     wire        sb_tlast, sb_tvalid, sb_tready, se_tlast, se_tvalid, se_tready, sw_tlast, sw_tvalid, sw_tready;
     wire        co_tlast, co_tvalid, co_tready;
+    wire [31:0] sf_tdata;
+    wire        sf_tlast, sf_tvalid, sf_tready;
     wire [31:0] pa_addr, pa_din, pa_dout, pb_addr, pb_dout, retired;
     wire [3:0]  pa_we;
     wire        pa_en, pb_en, expired;
 
     accord_pl_shell #(
         .AW_BASE(AW_BASE), .AW_EVIDENCE(AW_EVIDENCE), .AW_WITNESS(AW_WITNESS), .AW_OUT(AW_OUT), .AW_PAYLOAD(AW_PAYLOAD),
-        .T_MAX(T_MAX), .T_GUARD(T_GUARD), .BASE_WORDS(BASE_WORDS), .OUT_WORDS(OUT_WORDS), .TIMER_DEPTH(TIMER_DEPTH),
-        .HIST_SHIFT(HIST_SHIFT)
+        .T_MAX(T_MAX), .T_GUARD(T_GUARD), .ENTER_WORDS(ENTER_WORDS), .FRAME_WORDS(FRAME_WORDS), .FRAME_DROP(FRAME_DROP), .AW_FRAME(AW_FRAME),
+        .OUT_WORDS(OUT_WORDS), .TIMER_DEPTH(TIMER_DEPTH), .HIST_SHIFT(HIST_SHIFT)
     ) shell (
         .clk(clk), .rst_n(rst_n),
+        .enter_tvalid(enter_tvalid), .enter_tready(enter_tready),
         .s_base_tdata(s_base_tdata), .s_base_tlast(s_base_tlast), .s_base_tvalid(s_base_tvalid), .s_base_tready(s_base_tready),
+        .s_frame_tdata(s_frame_tdata), .s_frame_tlast(s_frame_tlast), .s_frame_tvalid(s_frame_tvalid), .s_frame_tready(s_frame_tready),
+        .m_frame_tdata(sf_tdata), .m_frame_tlast(sf_tlast), .m_frame_tvalid(sf_tvalid), .m_frame_tready(sf_tready),
         .m_out_tdata(m_out_tdata), .m_out_tlast(m_out_tlast), .m_out_tvalid(m_out_tvalid), .m_out_tready(m_out_tready),
         .s_evidence_tdata(pe_tdata), .s_evidence_tlast(pe_tlast), .s_evidence_tvalid(pe_tvalid), .s_evidence_tready(pe_tready),
         .s_witness_tdata(pw_tdata), .s_witness_tlast(pw_tlast), .s_witness_tvalid(pw_tvalid), .s_witness_tready(pw_tready),
@@ -113,7 +124,7 @@ module accord_path #(
 
     accord_producer_ip #(.AW_PAYLOAD(AW_PAYLOAD)) producer (
         .ap_clk(clk), .ap_rst_n(rst_n),
-        .s_frame_tdata(s_frame_tdata), .s_frame_tlast(s_frame_tlast), .s_frame_tvalid(s_frame_tvalid), .s_frame_tready(s_frame_tready),
+        .s_frame_tdata(sf_tdata), .s_frame_tlast(sf_tlast), .s_frame_tvalid(sf_tvalid), .s_frame_tready(sf_tready),
         .m_evidence_tdata(pe_tdata), .m_evidence_tlast(pe_tlast), .m_evidence_tvalid(pe_tvalid), .m_evidence_tready(pe_tready),
         .m_witness_tdata(pw_tdata), .m_witness_tlast(pw_tlast), .m_witness_tvalid(pw_tvalid), .m_witness_tready(pw_tready),
         .payload_Addr_A(pa_addr), .payload_EN_A(pa_en), .payload_WEN_A(pa_we), .payload_Din_A(pa_din), .payload_Dout_A(pa_dout),

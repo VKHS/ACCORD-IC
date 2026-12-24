@@ -64,3 +64,36 @@ def fit_degree_lut(ncls: int, class_shape, winner, rival, classes, gain1, gain2,
     lut[m1 > min_gain1] = 1
     lut[(m2 > min_gain2) & (m2 >= m1)] = 2
     return lut
+
+
+def fit_degree_lut_to_budget(ncls: int, class_shape, winner, rival, classes, gain1, gain2, counts, *, shares, prior: float = 1.0):
+    """The request rule for a given amount of relation work: ``shares`` = (r1, r2) are the parts of the destinations of
+    admitted frames that may be asked for at degree 1 and at degree 2 (the paper reports 0.17 and 0.05).
+
+    The cells of the table are taken in the order of their smoothed mean gain, as long as it is positive, until the
+    destinations that fall into them, of which ``counts`` (0 or 1 per sample) marks the ones of admitted frames, make up r1 + r2;
+    of these the cells that gain most from a second neighbour get degree 2, up to r2."""
+    shape = (ncls, ncls, *(int(x) for x in class_shape))
+    idx = (np.asarray(winner), np.asarray(rival), *(np.asarray(k) for k in classes))
+    n, s1, s2, live = (np.zeros(shape) for _ in range(4))
+    np.add.at(n, idx, 1.0)
+    np.add.at(s1, idx, np.asarray(gain1, dtype=float))
+    np.add.at(s2, idx, np.asarray(gain2, dtype=float))
+    np.add.at(live, idx, np.asarray(counts, dtype=float))
+    m1, m2, total = s1 / (n + prior), s2 / (n + prior), max(live.sum(), 1.0)
+    lut = np.zeros(shape, dtype=np.int64)
+    best = np.maximum(m1, m2)
+    taken = 0.0
+    for cell in np.argsort(-best, axis=None, kind="stable"):
+        if best.flat[cell] <= 0 or taken >= (shares[0] + shares[1]) * total:
+            break
+        lut.flat[cell] = 1
+        taken += live.flat[cell]
+    more = np.where(lut == 1, m2 - m1, -np.inf)
+    taken = 0.0
+    for cell in np.argsort(-more, axis=None, kind="stable"):
+        if more.flat[cell] <= 0 or taken >= shares[1] * total:
+            break
+        lut.flat[cell] = 2
+        taken += live.flat[cell]
+    return lut

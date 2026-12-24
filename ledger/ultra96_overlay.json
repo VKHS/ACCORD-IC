@@ -1,0 +1,138 @@
+{
+ "what": "simulated runs of hw/rtl/accord_ultra96.v, the programmable logic of the Ultra96-V2 overlay, under the PS driver (hw/ultra96/run.py)",
+ "cycles": "clock cycles of generated and hand-written RTL with a modelled memory; no measurement on a device",
+ "scenarios": {
+  "smoke": {
+   "frames": 12,
+   "equals_reference": true,
+   "outcomes": {
+    "commit": 8,
+    "base logits": 0,
+    "exit": 4
+   },
+   "relation_frames": {
+    "in_system": {
+     "min": 31883,
+     "median": 35495.0,
+     "max": 38225
+    },
+    "for_the_ps": {
+     "min": 32206,
+     "median": 35834.0,
+     "max": 38615
+    }
+   },
+   "exit_frames": {
+    "in_system": {
+     "min": 30267,
+     "median": 30267.5,
+     "max": 30269
+    },
+    "for_the_ps": {
+     "min": 30557,
+     "median": 30612.0,
+     "max": 30649
+    }
+   },
+   "traffic": {
+    "image": {
+     "bursts": 300,
+     "beats": 4620,
+     "words": 9228
+    },
+    "out": {
+     "bursts": 12,
+     "beats": 72,
+     "words": 144
+    }
+   },
+   "beats_per_burst": {
+    "image": 15.4,
+    "out": 6.0
+   },
+   "expired": 0
+  },
+  "burst": {
+   "frames": 32,
+   "equals_reference": true,
+   "outcomes": {
+    "commit": 8,
+    "base logits": 0,
+    "exit": 24
+   },
+   "cycles": 685850,
+   "cycles_per_frame": 21432.8,
+   "frames_per_second_at_200_mhz": 9331.5,
+   "max_in_system": 2,
+   "passed_over": 0,
+   "largest_age": 40390,
+   "expired": 0
+  },
+  "memory": {
+   "frames": 5,
+   "equals_reference": true,
+   "quick": {
+    "delay": 8,
+    "jitter": 0,
+    "idle_share": 0.0,
+    "for_the_ps": {
+     "min": 35619,
+     "median": 36546.0,
+     "max": 37061
+    }
+   },
+   "ordinary": {
+    "delay": 30,
+    "jitter": 20,
+    "idle_share": 0.2,
+    "for_the_ps": {
+     "min": 35748,
+     "median": 36634.0,
+     "max": 37144
+    }
+   },
+   "slow": {
+    "delay": 90,
+    "jitter": 200,
+    "idle_share": 0.6,
+    "for_the_ps": {
+     "min": 36192,
+     "median": 37128.0,
+     "max": 37446
+    }
+   }
+  },
+  "stalled": {
+   "frames": 4,
+   "outcomes": [
+    "base logits",
+    "exit",
+    "base logits",
+    "exit"
+   ],
+   "expired": 2,
+   "largest_age": 78017,
+   "t_max": 80000,
+   "lattices_passed_over": 1,
+   "payload_written": 0
+  },
+  "copy": {
+   "copies": 400,
+   "words": 31053,
+   "wrong_bytes": 0,
+   "traffic": {
+    "image": {
+     "bursts": 1484,
+     "beats": 17783,
+     "words": 35149
+    },
+    "out": {
+     "bursts": 1495,
+     "beats": 17780,
+     "words": 35149
+    }
+   },
+   "cycles_for_4096_words": 5474
+  }
+ }
+}

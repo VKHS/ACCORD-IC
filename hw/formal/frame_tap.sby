@@ -1,0 +1,28 @@
+# accord_frame_tap: the stream of the base engine is never held back, a frame is taken as a whole or passed over as a whole, no
+# word of a taken frame is lost, and its number goes out once, behind its header. The two queues are the design's own
+# (accord_axis_fifo, proved by itself). Proved for the instance of the shell behind the base engine at the anchor parameters; the
+# covers use a small tap, because they are traces in which a frame is passed over.
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc z3
+
+[script]
+read -sv accord_axis_fifo.v
+read -formal accord_frame_tap.v
+prove: chparam -set AW 11 -set WORDS 523 -set DROP 1 accord_frame_tap
+cover: chparam -set AW 2 -set WORDS 4 -set DROP 1 accord_frame_tap
+prep -top accord_frame_tap
+memory_map
+
+[files]
+../rtl/accord_axis_fifo.v
+../rtl/accord_frame_tap.v

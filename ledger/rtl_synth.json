@@ -1,138 +1,514 @@
 {
- "tool": "Yosys 0.72",
+ "tool": "Yosys 0.72+25",
  "flow": "synth_xilinx -family xcup; no placement, routing or timing; not a Vivado result",
- "blocks": {
-  "base_fifo": {
-   "layer": "base path",
-   "lut": 12,
-   "ff": 48,
-   "carry": 8,
-   "bram36": 0,
-   "bram18": 0,
-   "lutram": 5,
-   "other": {}
-  },
-  "out_fifo": {
-   "layer": "base path",
-   "lut": 12,
-   "ff": 48,
-   "carry": 8,
-   "bram36": 0,
-   "bram18": 0,
-   "lutram": 5,
-   "other": {}
-  },
-  "evidence_fifo": {
-   "layer": "speculative",
-   "lut": 18,
-   "ff": 25,
-   "carry": 13,
-   "bram36": 2,
-   "bram18": 0,
-   "lutram": 0,
-   "other": {}
-  },
-  "witness_fifo": {
-   "layer": "speculative",
-   "lut": 14,
-   "ff": 19,
-   "carry": 12,
-   "bram36": 0,
-   "bram18": 1,
-   "lutram": 0,
-   "other": {}
-  },
-  "payload_buffer": {
-   "layer": "speculative",
-   "lut": 4,
-   "ff": 0,
-   "carry": 0,
-   "bram36": 1,
-   "bram18": 0,
-   "lutram": 0,
-   "other": {}
-  },
-  "deadline_timer": {
-   "layer": "trusted",
-   "lut": 321,
-   "ff": 230,
-   "carry": 60,
-   "bram36": 0,
-   "bram18": 0,
-   "lutram": 0,
-   "other": {}
-  },
-  "probe": {
-   "layer": "observer",
-   "lut": 412,
-   "ff": 295,
-   "carry": 48,
-   "bram36": 0,
-   "bram18": 0,
-   "lutram": 4,
-   "other": {
-    "MUXF7": 4,
-    "MUXF8": 1
-   }
-  }
- },
- "top_level_glue": {
-  "lut": 1,
-  "ff": 0,
-  "carry": 0,
-  "bram36": 0,
-  "bram18": 0,
-  "lutram": 0,
-  "other": {}
- },
- "total": {
-  "lut": 794,
-  "ff": 665,
-  "carry": 149,
-  "bram36": 3,
-  "bram18": 1,
-  "lutram": 14,
-  "other": {
-   "MUXF7": 4,
-   "MUXF8": 1
-  }
- },
- "path": {
-  "generated_for": "587144986c88b527",
-  "blocks": {
-   "producer": {
-    "layer": "speculative",
-    "lut": 12656,
-    "ff": 9435,
-    "carry": 992,
-    "bram36": 13,
-    "bram18": 0,
-    "lutram": 50,
-    "dsp": 38,
-    "other": {
-     "MUXF7": 121
+ "shell": {
+  "digits": {
+   "blocks": {
+    "base_fifo": {
+     "layer": "base path",
+     "lut": 12,
+     "ff": 48,
+     "carry": 8,
+     "bram36": 0,
+     "bram18": 0,
+     "lutram": 5,
+     "dsp": 0
+    },
+    "out_fifo": {
+     "layer": "base path",
+     "lut": 12,
+     "ff": 48,
+     "carry": 8,
+     "bram36": 0,
+     "bram18": 0,
+     "lutram": 5,
+     "dsp": 0
+    },
+    "frame_tap": {
+     "layer": "speculative",
+     "lut": 92,
+     "ff": 153,
+     "carry": 41,
+     "bram36": 2,
+     "bram18": 0,
+     "lutram": 3,
+     "dsp": 0
+    },
+    "evidence_fifo": {
+     "layer": "speculative",
+     "lut": 18,
+     "ff": 25,
+     "carry": 13,
+     "bram36": 2,
+     "bram18": 0,
+     "lutram": 0,
+     "dsp": 0
+    },
+    "witness_fifo": {
+     "layer": "speculative",
+     "lut": 14,
+     "ff": 19,
+     "carry": 12,
+     "bram36": 0,
+     "bram18": 1,
+     "lutram": 0,
+     "dsp": 0
+    },
+    "payload_buffer": {
+     "layer": "speculative",
+     "lut": 4,
+     "ff": 0,
+     "carry": 0,
+     "bram36": 1,
+     "bram18": 0,
+     "lutram": 0,
+     "dsp": 0
+    },
+    "deadline_timer": {
+     "layer": "trusted",
+     "lut": 587,
+     "ff": 386,
+     "carry": 101,
+     "bram36": 0,
+     "bram18": 0,
+     "lutram": 0,
+     "dsp": 0
+    },
+    "probe": {
+     "layer": "observer",
+     "lut": 443,
+     "ff": 308,
+     "carry": 50,
+     "bram36": 0,
+     "bram18": 0,
+     "lutram": 4,
+     "dsp": 0
     }
    },
-   "checker": {
-    "layer": "trusted",
-    "lut": 14864,
-    "ff": 10140,
-    "carry": 1282,
-    "bram36": 22,
+   "glue": {
+    "lut": 1,
+    "ff": 0,
+    "carry": 0,
+    "bram36": 0,
     "bram18": 0,
-    "lutram": 67,
-    "dsp": 33,
-    "other": {
-     "MUXF7": 55
-    }
+    "lutram": 0,
+    "dsp": 0
+   },
+   "total": {
+    "lut": 1183,
+    "ff": 987,
+    "carry": 233,
+    "bram36": 5,
+    "bram18": 1,
+    "lutram": 17,
+    "dsp": 0
    }
   },
-  "device": {
-   "part": "xczu3eg (Ultra96-V2)",
-   "lut": 70560,
-   "ff": 141120,
-   "bram36": 216,
-   "dsp": 360
+  "load": {
+   "blocks": {
+    "base_fifo": {
+     "layer": "base path",
+     "lut": 17,
+     "ff": 21,
+     "carry": 12,
+     "bram36": 0,
+     "bram18": 1,
+     "lutram": 0,
+     "dsp": 0
+    },
+    "out_fifo": {
+     "layer": "base path",
+     "lut": 17,
+     "ff": 21,
+     "carry": 12,
+     "bram36": 0,
+     "bram18": 1,
+     "lutram": 0,
+     "dsp": 0
+    },
+    "frame_tap": {
+     "layer": "speculative",
+     "lut": 94,
+     "ff": 153,
+     "carry": 41,
+     "bram36": 2,
+     "bram18": 0,
+     "lutram": 3,
+     "dsp": 0
+    },
+    "evidence_fifo": {
+     "layer": "speculative",
+     "lut": 18,
+     "ff": 25,
+     "carry": 13,
+     "bram36": 2,
+     "bram18": 0,
+     "lutram": 0,
+     "dsp": 0
+    },
+    "witness_fifo": {
+     "layer": "speculative",
+     "lut": 14,
+     "ff": 19,
+     "carry": 12,
+     "bram36": 0,
+     "bram18": 1,
+     "lutram": 0,
+     "dsp": 0
+    },
+    "payload_buffer": {
+     "layer": "speculative",
+     "lut": 4,
+     "ff": 0,
+     "carry": 0,
+     "bram36": 1,
+     "bram18": 0,
+     "lutram": 0,
+     "dsp": 0
+    },
+    "deadline_timer": {
+     "layer": "trusted",
+     "lut": 577,
+     "ff": 386,
+     "carry": 101,
+     "bram36": 0,
+     "bram18": 0,
+     "lutram": 0,
+     "dsp": 0
+    },
+    "probe": {
+     "layer": "observer",
+     "lut": 443,
+     "ff": 308,
+     "carry": 50,
+     "bram36": 0,
+     "bram18": 0,
+     "lutram": 4,
+     "dsp": 0
+    }
+   },
+   "glue": {
+    "lut": 1,
+    "ff": 0,
+    "carry": 0,
+    "bram36": 0,
+    "bram18": 0,
+    "lutram": 0,
+    "dsp": 0
+   },
+   "total": {
+    "lut": 1185,
+    "ff": 933,
+    "carry": 241,
+    "bram36": 5,
+    "bram18": 3,
+    "lutram": 7,
+    "dsp": 0
+   }
+  }
+ },
+ "around": {
+  "decoder": {
+   "layer": "control",
+   "lut": 46,
+   "ff": 2,
+   "carry": 0,
+   "bram36": 0,
+   "bram18": 0,
+   "lutram": 0,
+   "dsp": 0
+  },
+  "bridge": {
+   "layer": "control",
+   "lut": 155,
+   "ff": 119,
+   "carry": 18,
+   "bram36": 0,
+   "bram18": 0,
+   "lutram": 0,
+   "dsp": 0
+  },
+  "dma": {
+   "layer": "data",
+   "lut": 474,
+   "ff": 509,
+   "carry": 72,
+   "bram36": 0,
+   "bram18": 0,
+   "lutram": 10,
+   "dsp": 0
+  }
+ },
+ "pl": {
+  "load": {
+   "generated_for": "608909d58ca45695",
+   "ips": {
+    "producer": {
+     "layer": "speculative",
+     "lut": 8850,
+     "ff": 9406,
+     "carry": 1088,
+     "bram36": 12,
+     "bram18": 0,
+     "lutram": 149,
+     "dsp": 38
+    },
+    "checker": {
+     "layer": "trusted",
+     "lut": 13065,
+     "ff": 12821,
+     "carry": 1320,
+     "bram36": 16,
+     "bram18": 0,
+     "lutram": 361,
+     "dsp": 44
+    }
+   },
+   "engine": {
+    "stages": {
+     "names": {
+      "lut": 7,
+      "ff": 40,
+      "carry": 4,
+      "bram36": 0,
+      "bram18": 0,
+      "lutram": 3,
+      "dsp": 0
+     },
+     "front": {
+      "lut": 61,
+      "ff": 36,
+      "carry": 3,
+      "bram36": 0,
+      "bram18": 0,
+      "lutram": 0,
+      "dsp": 0
+     },
+     "stage0": {
+      "lut": 1340,
+      "ff": 2064,
+      "carry": 163,
+      "bram36": 0,
+      "bram18": 0,
+      "lutram": 9,
+      "dsp": 38
+     },
+     "stage1": {
+      "lut": 1776,
+      "ff": 1927,
+      "carry": 182,
+      "bram36": 1,
+      "bram18": 0,
+      "lutram": 1,
+      "dsp": 33
+     },
+     "stage2": {
+      "lut": 7016,
+      "ff": 4942,
+      "carry": 693,
+      "bram36": 11,
+      "bram18": 3,
+      "lutram": 2,
+      "dsp": 2
+     },
+     "stage3": {
+      "lut": 2105,
+      "ff": 3773,
+      "carry": 199,
+      "bram36": 8,
+      "bram18": 11,
+      "lutram": 1,
+      "dsp": 97
+     },
+     "stage4": {
+      "lut": 4825,
+      "ff": 4715,
+      "carry": 634,
+      "bram36": 0,
+      "bram18": 28,
+      "lutram": 1,
+      "dsp": 1
+     },
+     "stage5": {
+      "lut": 3751,
+      "ff": 4801,
+      "carry": 599,
+      "bram36": 7,
+      "bram18": 23,
+      "lutram": 1,
+      "dsp": 1
+     },
+     "stage6": {
+      "lut": 4078,
+      "ff": 3645,
+      "carry": 504,
+      "bram36": 14,
+      "bram18": 0,
+      "lutram": 1,
+      "dsp": 1
+     },
+     "back": {
+      "lut": 1359,
+      "ff": 1703,
+      "carry": 206,
+      "bram36": 0,
+      "bram18": 6,
+      "lutram": 108,
+      "dsp": 27
+     }
+    },
+    "total": {
+     "lut": 26318,
+     "ff": 27646,
+     "carry": 3187,
+     "bram36": 41,
+     "bram18": 71,
+     "lutram": 127,
+     "dsp": 200
+    }
+   },
+   "device": {
+    "part": "xczu3eg (Ultra96-V2)",
+    "lut": 70560,
+    "ff": 141120,
+    "bram36": 216,
+    "dsp": 360
+   }
+  },
+  "digits": {
+   "generated_for": "290119123a148dcc",
+   "ips": {
+    "producer": {
+     "layer": "speculative",
+     "lut": 8639,
+     "ff": 9576,
+     "carry": 1126,
+     "bram36": 1,
+     "bram18": 0,
+     "lutram": 121,
+     "dsp": 38
+    },
+    "checker": {
+     "layer": "trusted",
+     "lut": 12616,
+     "ff": 12017,
+     "carry": 1331,
+     "bram36": 9,
+     "bram18": 0,
+     "lutram": 159,
+     "dsp": 44
+    }
+   },
+   "engine": {
+    "stages": {
+     "names": {
+      "lut": 7,
+      "ff": 40,
+      "carry": 4,
+      "bram36": 0,
+      "bram18": 0,
+      "lutram": 3,
+      "dsp": 0
+     },
+     "front": {
+      "lut": 61,
+      "ff": 36,
+      "carry": 3,
+      "bram36": 0,
+      "bram18": 0,
+      "lutram": 0,
+      "dsp": 0
+     },
+     "stage0": {
+      "lut": 1340,
+      "ff": 2053,
+      "carry": 163,
+      "bram36": 0,
+      "bram18": 0,
+      "lutram": 9,
+      "dsp": 38
+     },
+     "stage1": {
+      "lut": 1771,
+      "ff": 1925,
+      "carry": 182,
+      "bram36": 1,
+      "bram18": 0,
+      "lutram": 1,
+      "dsp": 33
+     },
+     "stage2": {
+      "lut": 6989,
+      "ff": 4938,
+      "carry": 693,
+      "bram36": 11,
+      "bram18": 3,
+      "lutram": 2,
+      "dsp": 2
+     },
+     "stage3": {
+      "lut": 2155,
+      "ff": 3771,
+      "carry": 199,
+      "bram36": 8,
+      "bram18": 11,
+      "lutram": 1,
+      "dsp": 97
+     },
+     "stage4": {
+      "lut": 4812,
+      "ff": 4713,
+      "carry": 634,
+      "bram36": 0,
+      "bram18": 28,
+      "lutram": 1,
+      "dsp": 1
+     },
+     "stage5": {
+      "lut": 3750,
+      "ff": 4799,
+      "carry": 599,
+      "bram36": 7,
+      "bram18": 23,
+      "lutram": 1,
+      "dsp": 1
+     },
+     "stage6": {
+      "lut": 3984,
+      "ff": 3644,
+      "carry": 504,
+      "bram36": 14,
+      "bram18": 0,
+      "lutram": 1,
+      "dsp": 1
+     },
+     "back": {
+      "lut": 614,
+      "ff": 1124,
+      "carry": 79,
+      "bram36": 0,
+      "bram18": 0,
+      "lutram": 11,
+      "dsp": 7
+     }
+    },
+    "total": {
+     "lut": 25483,
+     "ff": 27043,
+     "carry": 3060,
+     "bram36": 41,
+     "bram18": 65,
+     "lutram": 30,
+     "dsp": 180
+    }
+   },
+   "device": {
+    "part": "xczu3eg (Ultra96-V2)",
+    "lut": 70560,
+    "ff": 141120,
+    "bram36": 216,
+    "dsp": 360
+   }
   }
  }
 }

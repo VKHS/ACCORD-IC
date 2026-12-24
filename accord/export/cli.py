@@ -28,13 +28,16 @@ def main(argv=None) -> int:
     ap.add_argument("--target-precision", type=float, default=0.99,
                     help="required correctness of the frames that exit through the base engine")
     ap.add_argument("--out-quantile", type=float, default=1.0)
+    ap.add_argument("--shares", type=float, nargs=2, default=None, metavar=("R1", "R2"),
+                    help="spend a budget: parts of the destinations of admitted frames asked for at degree 1 and 2 (paper: 0.17 0.05)")
+    ap.add_argument("--exit-share", type=float, default=None, help="part of the frames that exit (paper: 0.74), instead of a precision")
     args = ap.parse_args(argv)
 
     qp = load_qparams(args.qparams)
     with np.load(args.calib) as f:
         H, zB, y = f["H"], f["zB"], f["y"]
     c, report = build_contract(qp, H, zB, y, target_precision=args.target_precision,
-                               out_quantile=args.out_quantile)
+                               out_quantile=args.out_quantile, shares=tuple(args.shares) if args.shares else None, exit_share=args.exit_share)
     args.out.write_text(c.to_json())
     rpt = args.report or args.out.with_suffix(".report.json")
     rpt.write_text(json.dumps(report, indent=1, sort_keys=True) + "\n")

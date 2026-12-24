@@ -277,10 +277,9 @@ def ca_arcs(p: DestProblem, R: int, *, db: int, sigma: int = 0, slack: int = -1,
     return ArcsResult((), 0, tq, tc, False, False, W, WQ, steps)
 
 
-def to_witness(frame: int, epoch: int, dest: int, r_req: int, res: ArcsResult, db: int,
-               rmax: int = 2) -> Witness:
+def to_witness(frame: int, epoch: int, dest: int, r_req: int, res: ArcsResult, db: int) -> Witness:
     """Package a CA-ARCS outcome as the witness handed to the checker."""
     return make_witness(frame, epoch, dest, r_req, r_claim=res.r_claim, members=res.members,
                         qmask=prefix_mask(res.tq, db),
                         cmask=[int(prefix_mask(int(t), db)) for t in res.tc],
-                        tie_claim=res.tie_claim, rescue=res.rescue, rmax=rmax)
+                        tie_claim=res.tie_claim, rescue=res.rescue)

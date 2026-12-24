@@ -15,8 +15,8 @@ source sends its payload and its messages without rounding or saturation in that
 many relations depend on are not always trained through quantization noise. Without it the path is the
 contract's integer arithmetic, which is what inference, export and every equality test use.
 
-All destinations are served at the maximum degree. The function is written against a small ``ops``
-interface with two backends: ``NumpyOps`` (exact float64, no gradients; with integer tables it
+Every destination is served at the maximum degree, or at the degree ``degrees`` gives it (0, 1, 2), as at run time.
+The function is written against a small ``ops`` interface with two backends: ``NumpyOps`` (exact float64, no gradients; with integer tables it
 reproduces the contract bit for bit, which tests/test_model_functional.py checks against the Python
 reference) and ``TorchOps`` (accord/model/relation.py: the same arithmetic with straight-through
 gradients for training). Float64 holds every intermediate exactly (the largest is below 2**53), so the
@@ -85,11 +85,13 @@ def protect_probability(degree, spec: RelationSpec):
     return spec.protect_min + (spec.protect_max - spec.protect_min) * degree / float(spec.anchor.N - 1)
 
 
-def relation_forward(ops, W: dict, H, spec: RelationSpec, tie_rank, protect_noise=None) -> dict:
+def relation_forward(ops, W: dict, H, spec: RelationSpec, tie_rank, protect_noise=None, degrees=None) -> dict:
     """Integer-faithful relation path for lattices H (B, N, D). ``W`` holds the latent tables Wq, Wk, Wp,
     bias, gate, kappa, beta_logits, Bmat, Wg (arrays or tensors; integer-valued ones are returned
     unchanged by the quantizers). Returns the intermediates and ``dz`` (B, ncls), the graph correction
     in the units of the base logits.
+
+    degrees: None for the maximum degree everywhere, or (B, N) integers: the number of neighbours each destination is served with.
 
     protect_noise: None for the integer path, or uniform numbers in [0, 1) of shape (B, N): source j of
     frame b is protected when its number is below ``protect_probability`` of its selection count."""
@@ -113,7 +115,10 @@ def relation_forward(ops, W: dict, H, spec: RelationSpec, tie_rank, protect_nois
 
     rank = ops.const((N - 1) - dense_rank(tie_rank))               # larger = earlier in the tie order
     key = scores * N + rank[None, None, :]                          # strictly orders every row
-    sel = ops.topr_selection(key, scores, s.topr, s.select_temperature)
+    if degrees is None:
+        sel = ops.topr_selection(key, scores, s.topr, s.select_temperature)
+    else:
+        sel = sum(ops.cast(degrees == r)[..., None] * ops.topr_selection(key, scores, r, s.select_temperature) for r in range(1, s.topr + 1))
 
     gate = ops.round(ops.clamp(T["gate"], 0, (1 << (a.GATE_BITS - 1)) - 1))
     kappa = ops.round(ops.clamp(T["kappa"], 0, s.kappa_max))

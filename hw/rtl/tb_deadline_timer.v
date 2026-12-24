@@ -1,7 +1,7 @@
 // Self-checking testbench of accord_deadline_timer (Icarus Verilog: make -C hw/rtl test).
 `timescale 1ns / 1ps
 module tb_deadline_timer;
-    localparam integer T_MAX = 40, BASE_WORDS = 3, OUT_WORDS = 4, DEPTH = 4;
+    localparam integer T_MAX = 40, IN_WORDS = 3, OUT_WORDS = 4, DEPTH = 4;
     reg clk = 0, rst_n = 0;
     reg in_tvalid = 0, in_tready = 1;
     reg out_tvalid = 0, out_tready = 1;
@@ -10,7 +10,7 @@ module tb_deadline_timer;
     integer errors = 0, checks = 0;
     integer strobes = 0, last_age = 0;      // retirement strobes seen, and `elapsed` at the last one
 
-    accord_deadline_timer #(.T_MAX(T_MAX), .BASE_WORDS(BASE_WORDS), .OUT_WORDS(OUT_WORDS), .DEPTH(DEPTH)) dut (
+    accord_deadline_timer #(.T_MAX(T_MAX), .IN_WORDS(IN_WORDS), .OUT_WORDS(OUT_WORDS), .DEPTH(DEPTH)) dut (
         .clk(clk), .rst_n(rst_n), .in_tvalid(in_tvalid), .in_tready(in_tready), .out_tvalid(out_tvalid),
         .out_tready(out_tready), .expired(expired), .elapsed(elapsed), .frames(frames), .retired(retired),
         .retire_strobe(retire_strobe), .overflow(overflow));
@@ -31,10 +31,10 @@ module tb_deadline_timer;
         end
     endtask
 
-    task base_packet;                    // BASE_WORDS beats in a row: one frame enters
+    task in_packet;                      // IN_WORDS beats in a row: one frame enters
         integer n;
         begin
-            for (n = 0; n < BASE_WORDS; n = n + 1) begin @(negedge clk); in_tvalid = 1; end
+            for (n = 0; n < IN_WORDS; n = n + 1) begin @(negedge clk); in_tvalid = 1; end
             @(negedge clk); in_tvalid = 0;
         end
     endtask
@@ -58,9 +58,9 @@ module tb_deadline_timer;
         check(frames == 0 && !expired && elapsed == 0 && retired == 0, "idle after reset");
 
         // one frame, retired in time
-        base_packet;
+        in_packet;
         check(frames == 1 && !expired, "one frame in the system");
-        check(elapsed == BASE_WORDS - 1, "the age starts at the header word of the packet");
+        check(elapsed == IN_WORDS - 1, "the age starts at the header word of the packet");
         wait_cycles(10);
         check(elapsed >= 10 && elapsed <= 16 && !expired, "age counts cycles");
         begin : partial                  // all but the last word of the output packet: the frame is still there
@@ -75,7 +75,7 @@ module tb_deadline_timer;
         check(strobes == 1 && last_age > 14 && last_age < T_MAX, "one strobe, with the frame's time in the system");
 
         // one frame that is not retired: expired exactly after T_MAX cycles
-        base_packet;
+        in_packet;
         e0 = elapsed;
         wait_cycles(T_MAX - e0);
         check(elapsed == T_MAX && !expired, "at T_MAX the frame is still in time");
@@ -85,7 +85,7 @@ module tb_deadline_timer;
         check(frames == 0 && !expired, "an expired frame retires and frees its counter");
 
         // three frames in the system have three ages; they retire oldest first
-        base_packet; wait_cycles(12); base_packet; wait_cycles(12); base_packet;
+        in_packet; wait_cycles(12); in_packet; wait_cycles(12); in_packet;
         check(frames == 3 && elapsed >= 30 && !expired, "head of the queue is the oldest frame");
         wait_cycles(8);
         check(expired, "the oldest frame expires first");
@@ -98,7 +98,7 @@ module tb_deadline_timer;
         // a stalled handshake is not a word: tvalid without tready counts nothing
         in_tready = 0; in_tvalid = 1; wait_cycles(6); in_tvalid = 0; in_tready = 1;
         check(frames == 0, "no frame enters while tready is low");
-        base_packet;
+        in_packet;
         out_tready = 0; out_tvalid = 1; wait_cycles(9); out_tvalid = 0; out_tready = 1;
         check(frames == 1 && retired == 5, "no frame retires while the output is stalled");
         out_packet;
@@ -107,7 +107,7 @@ module tb_deadline_timer;
         // a burst: packets follow each other without a gap and are told apart by their word count
         begin : burst
             integer n;
-            for (n = 0; n < 3 * BASE_WORDS; n = n + 1) begin @(negedge clk); in_tvalid = 1; end
+            for (n = 0; n < 3 * IN_WORDS; n = n + 1) begin @(negedge clk); in_tvalid = 1; end
             @(negedge clk); in_tvalid = 0;
         end
         check(frames == 3, "three packets in one burst are three frames");
@@ -119,14 +119,14 @@ module tb_deadline_timer;
         check(frames == 0 && !overflow && retired == 9, "three output packets in one burst retire them");
 
         // entering and retiring in the same cycle keeps the count
-        base_packet;
+        in_packet;
         begin : both
             integer n;
             // align the last output word with the header word of the next base packet
             for (n = 0; n < OUT_WORDS - 1; n = n + 1) begin @(negedge clk); out_tvalid = 1; end
             @(negedge clk); in_tvalid = 1;            // last output word and a header word together
             @(negedge clk); out_tvalid = 0;
-            for (n = 0; n < BASE_WORDS - 2; n = n + 1) @(negedge clk);
+            for (n = 0; n < IN_WORDS - 2; n = n + 1) @(negedge clk);
             @(negedge clk); in_tvalid = 0;
         end
         check(frames == 1 && !overflow && elapsed < 10, "one out, one in: the new frame is the head and young");
@@ -143,9 +143,9 @@ module tb_deadline_timer;
         check(retired == r0 + 1, "the retired count follows every output packet");
 
         // more frames than counters: overflow latches and the gate is told to retire base logits only
-        base_packet; base_packet; base_packet; base_packet;
+        in_packet; in_packet; in_packet; in_packet;
         check(frames == DEPTH && !overflow, "the queue is full");
-        base_packet;
+        in_packet;
         check(overflow && expired, "a frame with no counter: overflow, fail closed");
         r0 = retired;
         out_packet; out_packet; out_packet; out_packet;

@@ -2,11 +2,12 @@
 """Verilog of the two IPs from the HLS sources, with an open-source HLS tool: Bambu (PandA, Politecnico di Milano).
 
     python3 hls/bambu/build.py                      both IPs for the test contract, into build/bambu/test
-    python3 hls/bambu/build.py --contract stress    the second design point, into build/bambu/stress
-    python3 hls/bambu/build.py --contract load      the paper's architecture under the paper's load, into build/bambu/load
+    python3 hls/bambu/build.py --contract digits    for the network of models/digits
+    python3 hls/bambu/build.py --contract stress    the second design point
+    python3 hls/bambu/build.py --contract load      the paper's architecture under the paper's load
     python3 hls/bambu/build.py --contract my.json   a contract of your own (Contract.to_json()), into build/bambu/my
-    python3 hls/bambu/build.py --write              the test contract, into hw/gen: the Verilog the repository carries
-    python3 hls/bambu/build.py --check              the same, compared with hw/gen file by file
+    ... --write      into the folder the repository keeps for that contract: hw/gen (test), models/digits/rtl (digits)
+    ... --check      the same, compared with that folder file by file
 
 The sources are the ones Vitis HLS builds (hls/scripts/run_hls.tcl); checker.cpp and producer.cpp next to this file
 only give the two top-level functions a plain name and this tool's interface directives. What comes out, per
@@ -44,14 +45,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 HLS = ROOT / "hls"
-GEN = ROOT / "hw" / "gen"
+KEPT = {"test": ROOT / "hw" / "gen", "digits": ROOT / "models" / "digits" / "rtl"}      # the Verilog the repository carries
+MANIFESTS = {"digits": ROOT / "models" / "digits" / "contract.json"}
 sys.path.insert(0, str(ROOT))
 
 RELEASE = "2026.11"
 DEVICE = "xcku060-3ffva1156"
 PERIOD_NS = 5
 OPTIONS = ["--std=c++17", "--compiler=I386_CLANG16", "-O2", "--generate-interface=INFER", f"--clock-period={PERIOD_NS}",
-           f"--device-name={DEVICE}"]
+           f"--device-name={DEVICE}", "--do-not-chain-memories"]
 IPS = {"checker": ("chk_", 3), "producer": ("prd_", 1)}             # prefix; streams that are read without blocking
 LIBRARY = "accord_hls_lib.v"
 BUILT_IN = ("test", "stress", "load")                                # the contracts of accord.demo
@@ -219,7 +221,7 @@ def assemble(works: dict, out: Path, meta: dict) -> None:
 def contract_header(contract: str, out: Path) -> str:
     """accord_contract.h of a contract; returns the fingerprint of the contract."""
     gen = [sys.executable, str(ROOT / "contract" / "gen_contract.py"), "--out", str(out)]
-    gen += [f"--{contract}-contract"] if contract in BUILT_IN else ["--manifest", contract]
+    gen += [f"--{contract}-contract"] if contract in BUILT_IN else ["--manifest", str(MANIFESTS.get(contract, contract))]
     r = subprocess.run(gen, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(r.stderr.strip())
@@ -237,32 +239,34 @@ def build(contract: str, out: Path, work: Path, exe: str, timeout: int = 1800) -
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--contract", default="test", help="test, stress, load or a contract manifest (.json)")
+    ap.add_argument("--contract", default="test", help="test, digits, stress, load or a contract manifest (.json)")
     ap.add_argument("--out", type=Path, default=None, help="where the Verilog goes")
     ap.add_argument("--bambu", default=None, help="the tool's executable")
-    ap.add_argument("--write", action="store_true", help="regenerate hw/gen")
-    ap.add_argument("--check", action="store_true", help="compare the result with hw/gen")
+    ap.add_argument("--write", action="store_true", help="regenerate the folder the repository keeps for this contract")
+    ap.add_argument("--check", action="store_true", help="compare the result with that folder")
     args = ap.parse_args(argv)
     exe = find_tool(args.bambu)
     if exe is None:
         print("bambu not found: give --bambu or set BAMBU (docs/OPEN_HLS.md says where to get the tool)", file=sys.stderr)
         return 2
     name = args.contract if args.contract in BUILT_IN else Path(args.contract).stem
-    if (args.write or args.check) and name != "test":
-        ap.error("hw/gen holds the test contract")
+    if (args.write or args.check) and args.contract not in KEPT:
+        ap.error("the repository keeps the Verilog of " + " and ".join(KEPT))
+    kept = KEPT.get(args.contract)
     work = ROOT / "build" / "bambu" / name
-    out = GEN if args.write else (args.out or work / "verilog")
+    out = kept if args.write else (args.out or work / "verilog")
     m = build(args.contract, out.resolve(), work / "work", exe)
     for which, r in m["report"].items():
         print(f"{which:9} {r['states']} states, {r['loops_ii1']} loops that start an iteration every cycle, {r['loops_ii2']} every second one")
     print(f"{m['tool']}, contract {m['contract']}: {len(m['files'])} files in {out}")
     if args.check:
-        want = json.loads((GEN / "manifest.json").read_text(encoding="utf-8"))
+        want = json.loads((kept / "manifest.json").read_text(encoding="utf-8"))
+        where = kept.relative_to(ROOT)
         diff = sorted(f for f in {*want["files"], *m["files"]} if want["files"].get(f) != m["files"].get(f))
         if diff or want["contract"] != m["contract"]:
-            print(f"hw/gen differs in {len(diff)} files: {', '.join(diff[:5])}", file=sys.stderr)
+            print(f"{where} differs in {len(diff)} files: {', '.join(diff[:5])}", file=sys.stderr)
             return 1
-        print("equal to hw/gen, file by file")
+        print(f"equal to {where}, file by file")
     return 0
 
 

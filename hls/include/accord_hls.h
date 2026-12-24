@@ -10,6 +10,8 @@
 // ACCORD_LANES for (...) { ACCORD_UNROLL ... }
 //                             all iterations of the (small, fixed) loop are done in the same cycle; one tool wants
 //                             the directive before the loop, the other inside it
+// ACCORD_INLINE               the function becomes part of its callers. A function that stays one and is called for two
+//                             different memories would reach them over a bus, which these IPs do not have
 #pragma once
 
 #define ACCORD_DO_PRAGMA(x) _Pragma(#x)
@@ -18,14 +20,17 @@
 #define ACCORD_PIPELINE2
 #define ACCORD_LANES ACCORD_DO_PRAGMA(clang loop unroll(full))
 #define ACCORD_UNROLL
+#define ACCORD_INLINE __attribute__((always_inline))
 #elif defined(__SYNTHESIS__)
 #define ACCORD_PIPELINE ACCORD_DO_PRAGMA(HLS PIPELINE II = 1)
 #define ACCORD_PIPELINE2 ACCORD_DO_PRAGMA(HLS PIPELINE II = 2)
 #define ACCORD_LANES
 #define ACCORD_UNROLL ACCORD_DO_PRAGMA(HLS UNROLL)
+#define ACCORD_INLINE
 #else
 #define ACCORD_PIPELINE
 #define ACCORD_PIPELINE2
 #define ACCORD_LANES
 #define ACCORD_UNROLL
+#define ACCORD_INLINE
 #endif

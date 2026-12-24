@@ -108,7 +108,7 @@ def play(code: str, frames: int = 30, seed: int = 11) -> dict:
         seen["changed"] += any(new[k] != fields[k] for k in new)
         fields.update(new)
         out = make_witness(int(fields.pop("frame")), int(fields.pop("epoch")), int(fields.pop("dest")), int(fields.pop("r_req")),
-                           rmax=C.a.RMAX, **{**fields, "members": tuple(int(m) for m in fields["members"]), "cmask": tuple(int(m) for m in fields["cmask"])})
+                           **{**fields, "members": tuple(int(m) for m in fields["members"]), "cmask": tuple(int(m) for m in fields["cmask"])})
         said[w.dest] = (w, out)
         return out
     zB, H = synthetic_frames(C, frames, seed=seed, exits=False)

@@ -1,140 +1,190 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="590" viewBox="0 0 960 590" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="668" viewBox="0 0 960 668" role="img" aria-labelledby="t d">
 <title id="t">Which inputs of the shell can reach which outputs, read from its netlist</title>
-<desc id="d">A matrix of output groups against input groups of the shell. A filled cell says that data pins of the input group are in the cone of influence of the output group, a hatched cell that only handshake or enable pins are, an empty cell that no pin is: no path exists in the flattened netlist, through registers and memories. The base path, the output path and the deadline timer depend on nothing of the evidence queue, the witness queue, the payload ports or the probe bus; the write side of the payload buffer does not depend on the read port; the probe sees handshakes and enables only.</desc>
+<desc id="d">A matrix of output groups against input groups of the shell. A filled cell says that data pins of the input group are in the cone of influence of the output group, a hatched cell that only handshake or enable pins are, an empty cell that no pin is: no path exists in the flattened netlist, through registers and memories. What the base engine sees of the tap depends on nothing. The base path, the output path and the deadline timer depend on nothing of the speculative layer; the write side of the payload buffer does not depend on the read port; the probe sees handshakes and enables only.</desc>
 <defs></defs>
-<rect width="960" height="590" fill="#FFFFFF"/>
-<text x="607.0" y="30.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">input groups of the shell (streams, memory ports, the probe&#x27;s bus)</text>
+<rect width="960" height="668" fill="#FFFFFF"/>
+<text x="588.2" y="30.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">input groups of the shell (streams, memory ports, the probe&#x27;s bus)</text>
 <text x="10.0" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">output group</text>
 <text x="10.0" y="80.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">and what it carries</text>
-<text x="313.0" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">base</text>
-<text x="313.0" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">s_/m_base</text>
-<text x="411.0" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">output</text>
-<text x="411.0" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">s_/m_out</text>
-<text x="509.0" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">evidence</text>
-<text x="509.0" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">s_/m_evidence</text>
-<text x="607.0" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">witness</text>
-<text x="607.0" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">s_/m_witness</text>
-<text x="705.0" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">port A</text>
-<text x="705.0" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">pa_*</text>
-<text x="803.0" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">port B</text>
-<text x="803.0" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">pb_*</text>
-<text x="901.0" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">probe bus</text>
-<text x="901.0" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">s_axi_*</text>
-<rect x="10.0" y="99.0" width="244.0" height="40.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="20.0" y="115.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">base path</text>
-<text x="20.0" y="131.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">PS to checker IP</text>
-<rect x="267.0" y="99.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="267.0" y="99.0" width="92.0" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
-<text x="313.0" y="124.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
-<rect x="365.0" y="99.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="463.0" y="99.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="561.0" y="99.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="659.0" y="99.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="757.0" y="99.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="855.0" y="99.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="10.0" y="145.0" width="244.0" height="40.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="20.0" y="161.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">output path</text>
-<text x="20.0" y="177.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">checker IP to PS</text>
-<rect x="267.0" y="145.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="365.0" y="145.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="365.0" y="145.0" width="92.0" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
-<text x="411.0" y="170.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
-<rect x="463.0" y="145.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="561.0" y="145.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="659.0" y="145.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="757.0" y="145.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="855.0" y="145.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="10.0" y="191.0" width="244.0" height="40.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
-<text x="20.0" y="207.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">deadline timer</text>
-<text x="20.0" y="223.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">expired, retired</text>
-<rect x="267.0" y="191.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="267.0" y="191.0" width="92.0" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
-<text x="313.0" y="216.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
-<rect x="365.0" y="191.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="365.0" y="191.0" width="92.0" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
-<text x="411.0" y="216.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
-<rect x="463.0" y="191.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="561.0" y="191.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="659.0" y="191.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="757.0" y="191.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="855.0" y="191.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="10.0" y="237.0" width="244.0" height="40.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
-<text x="20.0" y="253.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">evidence queue</text>
-<text x="20.0" y="269.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">producer to checker</text>
-<rect x="267.0" y="237.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="365.0" y="237.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="463.0" y="237.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="463.0" y="237.0" width="92.0" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
-<text x="509.0" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
-<rect x="561.0" y="237.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="659.0" y="237.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="757.0" y="237.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="855.0" y="237.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="10.0" y="283.0" width="244.0" height="40.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
-<text x="20.0" y="299.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">witness queue</text>
-<text x="20.0" y="315.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">producer to checker</text>
-<rect x="267.0" y="283.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="365.0" y="283.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="463.0" y="283.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="561.0" y="283.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="561.0" y="283.0" width="92.0" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
-<text x="607.0" y="308.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
-<rect x="659.0" y="283.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="757.0" y="283.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="855.0" y="283.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="10.0" y="329.0" width="244.0" height="40.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
-<text x="20.0" y="345.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">payload write port</text>
-<text x="20.0" y="361.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">data read back on port A</text>
-<rect x="267.0" y="329.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="365.0" y="329.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="463.0" y="329.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="561.0" y="329.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="659.0" y="329.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="659.0" y="329.0" width="92.0" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
-<text x="705.0" y="354.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
-<rect x="757.0" y="329.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="855.0" y="329.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="10.0" y="375.0" width="244.0" height="40.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
-<text x="20.0" y="391.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">payload read port</text>
-<text x="20.0" y="407.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">data read on port B</text>
-<rect x="267.0" y="375.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="365.0" y="375.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="463.0" y="375.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="561.0" y="375.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="659.0" y="375.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="659.0" y="375.0" width="92.0" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
-<text x="705.0" y="400.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
-<rect x="757.0" y="375.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="757.0" y="375.0" width="92.0" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
-<text x="803.0" y="400.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
-<rect x="855.0" y="375.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="10.0" y="421.0" width="244.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="20.0" y="437.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">probe</text>
-<text x="20.0" y="453.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">what the PS reads</text>
-<rect x="267.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="267.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
-<text x="313.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
-<rect x="365.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="365.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
-<text x="411.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
-<rect x="463.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="463.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
-<text x="509.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
-<rect x="561.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="561.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
-<text x="607.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
-<rect x="659.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="659.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
-<text x="705.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
-<rect x="757.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="757.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
-<text x="803.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
-<rect x="855.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
-<rect x="855.0" y="421.0" width="92.0" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
-<text x="901.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
-<rect x="10.0" y="478.0" width="940.0" height="88.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
-<text x="20.0" y="500.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Empty: no pin of the input group is in the cone of the output group (40 of 56 cells). Handshake: only valid, ready or enable pins.</text>
-<text x="20.0" y="518.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Cones from Yosys on the flattened shell at the anchor parameters, through registers and memories (hw/formal/run.py --only cones;</text>
-<text x="20.0" y="535.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">ledger/rtl_formal.json). The payload memory is expanded to registers so that its two ports have separate cones. A test puts five</text>
-<text x="20.0" y="552.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">leaks into the shell, one per boundary; each one fails this check. The clock and the reset reach every group and are not drawn.</text>
+<text x="266.2" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">enters</text>
+<text x="266.2" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">enter_*</text>
+<text x="346.8" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">base</text>
+<text x="346.8" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">s_/m_base</text>
+<text x="427.2" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">frame</text>
+<text x="427.2" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">s_/m_frame</text>
+<text x="507.8" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">output</text>
+<text x="507.8" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">s_/m_out</text>
+<text x="588.2" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">evidence</text>
+<text x="588.2" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">…_evidence</text>
+<text x="668.8" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">witness</text>
+<text x="668.8" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">…_witness</text>
+<text x="749.2" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">port A</text>
+<text x="749.2" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">pa_*</text>
+<text x="829.8" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">port B</text>
+<text x="829.8" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">pb_*</text>
+<text x="910.2" y="62.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">probe bus</text>
+<text x="910.2" y="80.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">s_axi_*</text>
+<rect x="10.0" y="99.0" width="208.0" height="40.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="20.0" y="115.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">stream of the base engine</text>
+<text x="20.0" y="131.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">ready, as the engine sees it</text>
+<rect x="229.0" y="99.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="309.5" y="99.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="390.0" y="99.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="99.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="551.0" y="99.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="631.5" y="99.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="99.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="792.5" y="99.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="873.0" y="99.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="10.0" y="145.0" width="208.0" height="40.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="20.0" y="161.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">base path</text>
+<text x="20.0" y="177.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">base engine to checker IP</text>
+<rect x="229.0" y="145.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="309.5" y="145.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="309.5" y="145.0" width="74.5" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="346.8" y="170.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
+<rect x="390.0" y="145.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="145.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="551.0" y="145.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="631.5" y="145.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="145.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="792.5" y="145.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="873.0" y="145.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="10.0" y="191.0" width="208.0" height="40.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="20.0" y="207.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">output path</text>
+<text x="20.0" y="223.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">checker IP to PS</text>
+<rect x="229.0" y="191.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="309.5" y="191.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="390.0" y="191.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="191.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="191.0" width="74.5" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="507.8" y="216.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
+<rect x="551.0" y="191.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="631.5" y="191.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="191.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="792.5" y="191.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="873.0" y="191.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="10.0" y="237.0" width="208.0" height="40.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="20.0" y="253.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">deadline timer</text>
+<text x="20.0" y="269.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">expired, retired</text>
+<rect x="229.0" y="237.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="229.0" y="237.0" width="74.5" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="266.2" y="261.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
+<rect x="309.5" y="237.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="390.0" y="237.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="237.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="237.0" width="74.5" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="507.8" y="261.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
+<rect x="551.0" y="237.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="631.5" y="237.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="237.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="792.5" y="237.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="873.0" y="237.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="10.0" y="283.0" width="208.0" height="40.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="20.0" y="299.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">frame tap</text>
+<text x="20.0" y="315.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">base engine to producer</text>
+<rect x="229.0" y="283.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="309.5" y="283.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="390.0" y="283.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="390.0" y="283.0" width="74.5" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="427.2" y="308.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
+<rect x="470.5" y="283.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="551.0" y="283.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="631.5" y="283.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="283.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="792.5" y="283.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="873.0" y="283.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="10.0" y="329.0" width="208.0" height="40.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="20.0" y="345.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">evidence queue</text>
+<text x="20.0" y="361.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">producer to checker</text>
+<rect x="229.0" y="329.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="309.5" y="329.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="390.0" y="329.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="329.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="551.0" y="329.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="551.0" y="329.0" width="74.5" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="588.2" y="354.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
+<rect x="631.5" y="329.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="329.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="792.5" y="329.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="873.0" y="329.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="10.0" y="375.0" width="208.0" height="40.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="20.0" y="391.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">witness queue</text>
+<text x="20.0" y="407.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">producer to checker</text>
+<rect x="229.0" y="375.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="309.5" y="375.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="390.0" y="375.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="375.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="551.0" y="375.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="631.5" y="375.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="631.5" y="375.0" width="74.5" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="668.8" y="400.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
+<rect x="712.0" y="375.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="792.5" y="375.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="873.0" y="375.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="10.0" y="421.0" width="208.0" height="40.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="20.0" y="437.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">payload write port</text>
+<text x="20.0" y="453.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">data read back on port A</text>
+<rect x="229.0" y="421.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="309.5" y="421.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="390.0" y="421.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="421.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="551.0" y="421.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="631.5" y="421.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="421.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="421.0" width="74.5" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="749.2" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
+<rect x="792.5" y="421.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="873.0" y="421.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="10.0" y="467.0" width="208.0" height="40.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="20.0" y="483.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">payload read port</text>
+<text x="20.0" y="499.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">data read on port B</text>
+<rect x="229.0" y="467.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="309.5" y="467.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="390.0" y="467.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="467.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="551.0" y="467.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="631.5" y="467.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="467.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="467.0" width="74.5" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="749.2" y="492.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
+<rect x="792.5" y="467.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="792.5" y="467.0" width="74.5" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="829.8" y="492.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
+<rect x="873.0" y="467.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="10.0" y="513.0" width="208.0" height="40.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="20.0" y="529.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">probe</text>
+<text x="20.0" y="545.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">what the PS reads</text>
+<rect x="229.0" y="513.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="229.0" y="513.0" width="74.5" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="266.2" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
+<rect x="309.5" y="513.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="309.5" y="513.0" width="74.5" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="346.8" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
+<rect x="390.0" y="513.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="390.0" y="513.0" width="74.5" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="427.2" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
+<rect x="470.5" y="513.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="470.5" y="513.0" width="74.5" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="507.8" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
+<rect x="551.0" y="513.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="551.0" y="513.0" width="74.5" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="588.2" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
+<rect x="631.5" y="513.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="631.5" y="513.0" width="74.5" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="668.8" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
+<rect x="712.0" y="513.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="712.0" y="513.0" width="74.5" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="749.2" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
+<rect x="792.5" y="513.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="792.5" y="513.0" width="74.5" height="40.0" rx="4" fill="#E4E4E4" stroke="#4D4D4D" stroke-width="1.0" stroke-dasharray="4 3"/>
+<text x="829.8" y="537.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">handshake</text>
+<rect x="873.0" y="513.0" width="74.5" height="40.0" rx="4" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.0"/>
+<rect x="873.0" y="513.0" width="74.5" height="40.0" rx="4" fill="#4D4D4D" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="910.2" y="538.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#FFFFFF" xml:space="preserve" style="white-space:pre" font-weight="bold">data</text>
+<rect x="10.0" y="570.0" width="940.0" height="88.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<text x="20.0" y="594.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Empty: no pin of the input group is in the cone of the output group (71 of 90 cells). Handshake: only valid, ready or enable pins.</text>
+<text x="20.0" y="610.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Cones from Yosys on the flattened shell, through registers and memories (hw/formal/run.py --only cones; ledger/rtl_formal.json). The</text>
+<text x="20.0" y="626.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">payload memory is expanded to registers so that its two ports have separate cones. A test puts six leaks into the shell, and each one</text>
+<text x="20.0" y="642.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">fails this check. The clock and the reset reach every group and are not drawn.</text>
 </svg>

@@ -13,4 +13,4 @@ body:
     id: result
     attributes:
       label: What came out
-      description: Reports, the output of hw/ps/bringup.py, or where it stops
+      description: Reports, the output of hw/ultra96/bringup.py, or where it stops

@@ -104,7 +104,7 @@ def run_frame(c: Contract, zB, ev: Evidence, *, scheduler: str = "gap", proposal
                 budget.admit(i)
             stop[i], W[i], WQ[i] = res.tq, res.W, res.WQ
             cycles += c.cost_plane * int(res.W + res.WQ)
-            w = to_witness(ev.frame, ev.epoch, i, int(R[i]), res, a.DB, a.RMAX)
+            w = to_witness(ev.frame, ev.epoch, i, int(R[i]), res, a.DB)
         if faults.witness is not None:
             w = faults.witness(w, ev)
         v = checker.check(ev, w)

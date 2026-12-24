@@ -1,14 +1,13 @@
-# Recording stand-ins for the Vivado commands hw/pl/accord_overlay.tcl uses. Every cell, property and connection
-# is appended to $env(ACCORD_FAKE_LOG) as one tab-separated line. Environment: FAKE_WNS (slack reported by the
-# "routed design", default 0.42), FAKE_NO_IP=1 (the HLS IPs are missing from the catalog).
+# Recording stand-ins for the Vivado commands hw/ultra96/overlay.tcl uses. Every cell, property and connection is
+# appended to $env(ACCORD_FAKE_LOG) as one tab-separated line. Environment: FAKE_WNS (slack reported by the "routed
+# design", default 0.42).
 proc fenv {n d} { if {[info exists ::env($n)] && $::env($n) ne ""} { return $::env($n) }; return $d }
 set ::rec [open [fenv ACCORD_FAKE_LOG /dev/null] w]
 proc rec {args} { puts $::rec [join $args "\t"]; flush $::rec }
 
 proc create_project {args} { set ::proj_dir [lindex $args 2]; file mkdir $::proj_dir; rec project [lindex $args 1] [lindex $args end] }
 proc current_project {} { return proj }
-proc update_ip_catalog {} { }
-proc get_ipdefs {ip} { if {[fenv FAKE_NO_IP 0] eq "1"} { return {} }; return [list $ip] }
+proc current_fileset {} { return sources_1 }
 proc add_files {args} { foreach f [lindex $args end] { rec file $f } }      ;# one file or a list of them
 proc update_compile_order {args} { }
 proc create_bd_design {n} { rec design $n }
@@ -32,21 +31,27 @@ proc set_property {args} {
 }
 proc connect_bd_intf_net {a b} { rec intf $a $b }
 proc connect_bd_net {a b} { rec net $a $b }
-proc apply_bd_automation {args} {
-    set cfg ""
-    foreach {k v} [lrange $args 0 end-1] { if {$k eq "-config"} { set cfg $v } }
-    rec auto [lindex $args end] [dict get $cfg Master]
+proc get_bd_addr_spaces {x} { return $x }
+proc get_bd_addr_segs {x} { return $x }
+proc assign_bd_address {args} {
+    set at ""
+    foreach {k v} [lrange $args 0 end-1] { if {$k eq "-offset"} { set at $v } }
+    rec address [lindex $args end] $at
 }
-proc assign_bd_address {} { rec address }
+proc get_runs {x} { return $x }
 proc validate_bd_design {} { rec validate }
 proc save_bd_design {} { }
-proc make_wrapper {args} { }
+proc make_wrapper {args} {
+    set hdl [file join $::proj_dir accord_overlay.gen sources_1 bd accord_bd hdl]
+    file mkdir $hdl
+    set fh [open [file join $hdl accord_bd_wrapper.v] w]; puts $fh "constructed by the stand-in"; close $fh
+}
 proc launch_runs {args} {
     rec launch [lindex $args 0]
     set impl [file join $::proj_dir accord_overlay.runs impl_1]
-    set hand [file join $::proj_dir accord_overlay.gen sources_1 bd accord hw_handoff]
+    set hand [file join $::proj_dir accord_overlay.gen sources_1 bd accord_bd hw_handoff]
     file mkdir $impl; file mkdir $hand
-    foreach f [list [file join $impl accord_wrapper.bit] [file join $hand accord.hwh]] { set fh [open $f w]; puts $fh "constructed by the stand-in"; close $fh }
+    foreach f [list [file join $impl accord_bd_wrapper.bit] [file join $hand accord_bd.hwh]] { set fh [open $f w]; puts $fh "constructed by the stand-in"; close $fh }
 }
 proc wait_on_run {r} { }
 proc open_run {r} { }

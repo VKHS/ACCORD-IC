@@ -15,7 +15,7 @@ import re
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "hw" / "README.md", ROOT / "examples" / "README.md",
+DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "hw" / "README.md", ROOT / "examples" / "README.md", ROOT / "models" / "digits" / "README.md",
         *sorted((ROOT / "docs").glob("*.md")), *sorted((ROOT / "gnnacc").rglob("*.md"))]
 LINK = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)|<img [^>]*src=\"([^\"]+)\"|<a href=\"([^\"]+)\"|\]\(([^)\s#]+)(?:#[^)]*)?\)")
 
@@ -54,6 +54,10 @@ def test_every_committed_figure_is_listed_and_the_readme_numbers_its_figures_in_
     assert numbers == list(range(1, len(numbers) + 1)), numbers
     shown = set(re.findall(r'src="((?:docs|gnnacc/docs)/figures/[\w.]+\.svg)"', readme))
     assert {str(p.relative_to(ROOT)) for p in svgs} <= shown, "a committed figure is not on the front page"
+    # the list numbers them as the front page does
+    pictures = re.findall(r'src="(?:docs|gnnacc/docs)/figures/([\w.]+\.svg)"[^>]*>(?:</a><br><sub>)?\s*(?:\*|<b>)Figure (\d+)\.', readme)
+    listed = re.findall(r"^\| (\d+) \| \[([\w.]+\.svg)\]", listing, re.M)
+    assert len(pictures) == len(numbers) == len(listed) and set(pictures) == {(f, n) for n, f in listed}
 
 
 def test_block_diagrams_redraw_byte_for_byte(tmp_path):

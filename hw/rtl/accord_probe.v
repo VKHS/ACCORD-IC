@@ -20,6 +20,8 @@
 //   0x2C  OCC_EVIDENCE  the same for the evidence queue
 //   0x30  OCC_WITNESS   the same for the witness queue
 //   0x34  OCC_OUT       the same for the output queue
+//   0x38  OCC_FRAME     the same for the tap in front of the producer IP
+//   0x3C  PASSED_OVER   frames the tap had no room for since reset (not cleared): the producer never saw them
 //   0x40 + 4 k          HIST[k], k = 0 .. 31: frames whose time in the system was in
 //                       [k, k + 1) * 2**HIST_SHIFT cycles; the last bin also takes everything above
 `timescale 1ns / 1ps
@@ -34,6 +36,8 @@ module accord_probe #(
     input  wire [OW-1:0] occ_evidence,
     input  wire [OW-1:0] occ_witness,
     input  wire [OW-1:0] occ_out,
+    input  wire [OW-1:0] occ_frame,
+    input  wire [31:0]   passed_over,
     input  wire [31:0]   frames,
     input  wire [31:0]   retired,
     input  wire [31:0]   elapsed,
@@ -62,10 +66,10 @@ module accord_probe #(
     input  wire          s_axi_rready
 );
     localparam [31:0] ID      = 32'h41435244;
-    localparam [7:0]  VERSION = 8'd1;
+    localparam [7:0]  VERSION = 8'd2;
     localparam integer BINS   = 32;
     localparam [7:0]  BINS8   = 8'd32;
-    wire [7:0] shift8 = HIST_SHIFT;
+    wire [7:0] shift8 = HIST_SHIFT[7:0];
 
     // ---------------------------------------------------------------------------------------- AXI4-Lite
     // One write and one read at a time. A write is taken when its address and its data are both there.
@@ -81,7 +85,7 @@ module accord_probe #(
     // ---------------------------------------------------------------------------------------- statistics
     reg [15:0] max_frames;
     reg [31:0] expired_events, last_age, max_age, payload_wr, payload_rd;
-    reg [15:0] max_base, max_evidence, max_witness, max_out;
+    reg [15:0] max_base, max_evidence, max_witness, max_out, max_frame;
     reg [31:0] hist [0:BINS-1];        // a small memory without reset: a bin counts only once it is in `used`
     reg [BINS-1:0] used;               // bins written since the last clear; any other bin reads as zero
     reg        expired_q;
@@ -90,6 +94,7 @@ module accord_probe #(
     wire [15:0] now_evidence = {{(16-OW){1'b0}}, occ_evidence};
     wire [15:0] now_witness  = {{(16-OW){1'b0}}, occ_witness};
     wire [15:0] now_out      = {{(16-OW){1'b0}}, occ_out};
+    wire [15:0] now_frame    = {{(16-OW){1'b0}}, occ_frame};
     wire [31:0] bin_wide     = elapsed >> HIST_SHIFT;
     wire [4:0]  bin          = (bin_wide > 32'd31) ? 5'd31 : bin_wide[4:0];
     wire [31:0] hist_bin     = used[bin] ? hist[bin] : 32'd0;
@@ -109,6 +114,7 @@ module accord_probe #(
             max_evidence   <= 16'd0;
             max_witness    <= 16'd0;
             max_out        <= 16'd0;
+            max_frame      <= 16'd0;
             used           <= {BINS{1'b0}};
         end else begin
             if (frames[15:0] > max_frames) max_frames <= frames[15:0];
@@ -124,6 +130,7 @@ module accord_probe #(
             if (now_evidence > max_evidence) max_evidence <= now_evidence;
             if (now_witness  > max_witness)  max_witness  <= now_witness;
             if (now_out      > max_out)      max_out      <= now_out;
+            if (now_frame    > max_frame)    max_frame    <= now_frame;
         end
     end
     always @(posedge clk) expired_q <= rst_n & expired;
@@ -151,7 +158,8 @@ module accord_probe #(
                 4'hB: value = {max_evidence, now_evidence};
                 4'hC: value = {max_witness, now_witness};
                 4'hD: value = {max_out, now_out};
-                default: value = 32'd0;
+                4'hE: value = {max_frame, now_frame};
+                default: value = passed_over;
             endcase
         end else if (word < 6'd48) begin
             value = hist_word;
@@ -207,7 +215,7 @@ module accord_probe #(
         assert ((used[f_bin] ? hist[f_bin] : 32'd0) == f_count);
         if ($past(rst_n && !clear)) begin
             assert (max_base >= $past(now_base) && max_evidence >= $past(now_evidence));
-            assert (max_witness >= $past(now_witness) && max_out >= $past(now_out));
+            assert (max_witness >= $past(now_witness) && max_out >= $past(now_out) && max_frame >= $past(now_frame));
             assert (max_frames >= $past(frames[15:0]));
         end
         cover (s_axi_rvalid && s_axi_rdata == ID);

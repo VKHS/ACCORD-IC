@@ -12,8 +12,11 @@
   that ignores the window overwrites rows that are still needed, which costs those frames their correction
   at replay and makes nothing else visible;
 * a producer that is behind computes nothing for frames that have left the gate already and is back in step at
-  the first frame that has not.
+  the first frame that has not;
+* a frame the tap has passed over is missing for the producer alone: the number behind the header of the next one
+  keeps it in step with the gate.
 """
+import dataclasses
 import shutil
 import subprocess
 import sys
@@ -29,6 +32,7 @@ from accord.demo import hls_stress_contract, hls_test_contract
 from accord.evidence import trunk
 from accord.pipeline import Faults, run_frame
 from accord.pl import PL, CheckerIP, PayloadBuffer, ProducerIP
+from accord.witness import witness_digest
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACTS = {"test": hls_test_contract, "stress": hls_stress_contract}
@@ -83,7 +87,7 @@ def test_packets_round_trip(kind):
     assert st.head_is(a, st.end_record(a, 77, 9)[0], 77, 9)             # the record kind is not part of the frame's name
     cand = c.cand(3)
     res = ca_arcs(DestProblem(ev.q[3], ev.k[cand], c.bias[3, cand], c.tie_rank[cand]), 2, db=a.DB, sigma=c.sigma)
-    w = to_witness(77, 9, 3, 2, res, a.DB, a.RMAX)
+    w = to_witness(77, 9, 3, 2, res, a.DB)
     words = st.pack_witness(a, w)
     assert len(words) == size["witness"] and st.unpack_witness(a, words) == w
     assert st.head_fields(a, st.end_record(a, 77, 9)[0]) == (77, 9, st.WK_END)
@@ -132,7 +136,7 @@ def test_checker_ip_drops_other_frames_and_fails_closed():
 
     def served(mutate=None, rows=None, **kw):
         prod, chk, mem = ProducerIP(c), CheckerIP(c), PayloadBuffer(c)
-        evidence, records = prod.frame(packet, mem)
+        evidence, records = prod.frame(st.tap(packet, 0), mem)
         ev, wit = deque([list(evidence)]), deque(records)
         if mutate:
             mutate(ev, wit)
@@ -159,9 +163,11 @@ def test_checker_ip_drops_other_frames_and_fails_closed():
     out, chk, _, wit = served(lambda ev, wit: ev.clear())
     assert not out["commit"] and not out["deadline_ok"] and (out["z"] == zB).all()
     assert chk.pending is not None and chk.counters[st.CC["grants"]] == 0     # one record waits for evidence that never comes
+    sent = len(ProducerIP(c).frame(st.tap(packet, 0), PayloadBuffer(c))[1])
     out, chk, ev, wit = served(deadline_expired=True)
     assert not out["commit"] and not out["deadline_ok"] and (out["z"] == zB).all()
-    assert len(ev) == 1 and chk.counters[st.CC["dropped"]] == 0               # past T_max nothing more is taken
+    assert len(wit) == sent and chk.counters[st.CC["dropped"]] == 0           # past T_max no record is taken any more ...
+    assert not ev                                                             # ... and the evidence nobody asks for is thrown away
     assert out["adm_ok"] and out["replay_ok"] and out["range_ok"]             # not evaluated, reported as met
     out, chk, _, _ = served(fault_in=True)
     assert not out["commit"] and not out["checker_ok"] and (out["z"] == zB).all()
@@ -259,14 +265,14 @@ def test_a_producer_that_ignores_the_window_only_costs_corrections(ahead):
     for start in range(0, len(fr), ahead):
         chunk = fr[start:start + ahead]
         for frame, epoch, zB, H in chunk:                                 # the producer first, as if all had retired
-            evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem, retired=prod.admitted)
+            evidence, records = prod.frame(st.tap(st.pack_frame(a, frame, epoch, zB, H), prod.admitted), mem, retired=prod.admitted)
             if evidence is not None:
                 evq.append(evidence)
             wq.extend(records)
         for frame, epoch, zB, H in chunk:
             out = st.unpack_out(a, chk.frame(st.pack_base(a, frame, epoch, zB), evq, wq, mem))
             ref = run_frame(c, zB, trunk(c, H, frame, epoch))
-            later = [f for f, _, z, _ in chunk if f > frame and (f - frame) % a.NONREUSE == 0 and not policy.exit_test(c, z)]
+            later = [f for f, *_ in chunk if f > frame and (f - frame) % a.NONREUSE == 0]    # an exit writes its rows too
             if later and ref.c_commit:                                    # its slot was written again before it was served
                 assert not out["commit"] and not out["replay_ok"] and out["adm_ok"] and (out["z"] == zB).all()
                 lost += 1
@@ -314,16 +320,16 @@ def test_a_producer_that_is_behind_skips_the_frames_that_have_left(skip):
         out = st.unpack_out(a, chk.frame(st.pack_base(a, frame, epoch, zB), evq, wq, mem, deadline_expired=True))
         assert not out["commit"] and (out["z"] == zB).all() and out["exit"] == policy.exit_test(c, zB)
     before = list(mem.words)
-    for frame, epoch, zB, H in fr[:left]:
-        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem, retired=left)
+    for n, (frame, epoch, zB, H) in enumerate(fr[:left]):
+        evidence, records = prod.frame(st.tap(st.pack_frame(a, frame, epoch, zB, H), n), mem, retired=left)
         if evidence is not None:
             evq.append(evidence)
         wq.extend(records)
     pc = prod.counters
     assert (pc[st.PC["frames"]], pc[st.PC["exit"]], pc[st.PC["skipped"]]) == (left, exits, left - exits if skip else 0)
-    assert (len(evq), mem.words == before) == ((0, True) if skip else (left - exits, False))
+    assert (len(evq), mem.words == before) == ((0, True) if skip else (left, False))      # the trunk does not wait for z_B
     for n, (frame, epoch, zB, H) in enumerate(fr[left:]):
-        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem, retired=left + n)
+        evidence, records = prod.frame(st.tap(st.pack_frame(a, frame, epoch, zB, H), left + n), mem, retired=left + n)
         assert evidence is not None and prod.counters[st.PC["skipped"]] == (left - exits if skip else 0)
         evq.append(evidence)
         wq.extend(records)
@@ -346,7 +352,7 @@ def test_a_hostile_producer_cannot_change_what_becomes_visible():
             continue
         prod, chk, mem = ProducerIP(c), CheckerIP(c), PayloadBuffer(c)
         base = st.pack_base(a, frame, epoch, zB)
-        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem)
+        evidence, records = prod.frame(st.tap(st.pack_frame(a, frame, epoch, zB, H), 0), mem)
         forged, by_dest = [], {}
         for r in records:
             r = list(r)
@@ -354,7 +360,11 @@ def test_a_hostile_producer_cannot_change_what_becomes_visible():
                 dest = r[1] & 0xFF
                 if rng.random() < 0.7:
                     r[int(rng.integers(1, len(r)))] ^= 1 << int(rng.integers(0, 24))      # one bit of one field
-                by_dest[dest] = st.unpack_witness(a, r)
+                w = st.unpack_witness(a, r)
+                fields = (w.frame, w.epoch, w.dest, w.r_req, w.r_claim, w.members, w.qmask, w.cmask, w.tie_claim, w.rescue)
+                if not st.sealed(r) and w.digest == witness_digest(*fields):     # the bit lies where no field does: it breaks the
+                    w = dataclasses.replace(w, digest=w.digest ^ 1)              # seal of the words, which the reference has not
+                by_dest[dest] = w
             forged.append(r)
         out = st.unpack_out(a, chk.frame(base, deque([evidence]), deque(forged), mem))
         ev = trunk(c, H, frame, epoch)
@@ -409,7 +419,7 @@ def test_cpp_top_levels_and_the_pl_model_exchange_the_same_words(kind, tmp_path)
         base = st.pack_base(a, frame, epoch, zB)
         gate = lambda: chk.frame(base, evq, wq, mem, deadline_expired=bool(expired), fault_in=bool(fault))     # noqa: E731
         out = gate() if left else None
-        evidence, records = prod.frame(st.pack_frame(a, frame, epoch, zB, H), mem, retired=n + left)
+        evidence, records = prod.frame(st.tap(st.pack_frame(a, frame, epoch, zB, H), n), mem, retired=n + left)
         E, W, M, O = got[4 * n:4 * n + 4]
         if evidence is not None:
             evq.append(evidence)

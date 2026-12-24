@@ -98,8 +98,8 @@ void make_frame(u64 seed, u64 index, Frame& f) {
     ev.epoch = in.epoch;
     for (int i = 0; i < N; ++i) {
         for (int c = 0; c < DS; ++c) {
-            ev.q[i][c] = static_cast<i32>(clip(r.normal(f.op_scale), wlo, whi));
-            ev.k[i][c] = static_cast<i32>(clip(r.normal(f.op_scale), wlo, whi));
+            set_score(ev.s, QUERY, i, c, clip(r.normal(f.op_scale), wlo, whi));
+            set_score(ev.s, KEY, i, c, clip(r.normal(f.op_scale), wlo, whi));
         }
         for (int c = 0; c < DC; ++c) set_payload(ev, i, c, clip(r.normal(40), plo, phi));
     }
@@ -108,15 +108,15 @@ void make_frame(u64 seed, u64 index, Frame& f) {
         for (int j = 0; j < N; ++j) {
             const int i = (j + 1) % N;
             for (int c = 0; c < DS; ++c)
-                ev.k[j][c] = static_cast<i32>(clip(ev.q[i][c] + r.normal(f.op_scale / 4), wlo, whi));
+                set_score(ev.s, KEY, j, c, clip(score(ev.s, QUERY, i, c) + r.normal(f.op_scale / 4), wlo, whi));
         }
     } else if (f.regime == REG_TIE || f.regime == REG_NEAR) {
         // the keys of the tie group coincide; in the near-tie regime one word of one key moves by one LSB
         for (int g = 1; g < 4; ++g)
-            for (int c = 0; c < DS; ++c) ev.k[TIE_GROUP[g]][c] = ev.k[TIE_GROUP[0]][c];
+            for (int c = 0; c < DS; ++c) set_score(ev.s, KEY, TIE_GROUP[g], c, score(ev.s, KEY, TIE_GROUP[0], c));
         if (f.regime == REG_NEAR) {
             const int g = TIE_GROUP[r.below(4)], c = r.below(DS);
-            ev.k[g][c] = static_cast<i32>(clip(ev.k[g][c] + (r.below(2) ? 1 : -1), wlo, whi));
+            set_score(ev.s, KEY, g, c, clip(score(ev.s, KEY, g, c) + (r.below(2) ? 1 : -1), wlo, whi));
         }
     }
     for (int i = 0; i < N; ++i) {
@@ -144,7 +144,7 @@ void reference_top(const Evidence& ev, int i, int r, int out[RMAX]) {
     i64 s[N];
     for (int j = 0; j < N; ++j) {
         i64 acc = BIAS[i][j];
-        for (int c = 0; c < DS; ++c) acc += static_cast<i64>(ev.q[i][c]) * ev.k[j][c];
+        for (int c = 0; c < DS; ++c) acc += score(ev.s, QUERY, i, c) * score(ev.s, KEY, j, c);
         s[j] = ref_round(acc);
     }
     bool used[N] = {false};
@@ -215,7 +215,7 @@ void check_frame(const FrameIn& in, const Evidence& untouched, const FrameOut& o
         if (!(out.adm_ok && out.replay_ok && out.range_ok && out.deadline_ok && out.checker_ok)) bad = true;
         for (int c = 0; c < NCLS; ++c) if (out.z[c] != in.zB[c] + out.dz[c]) bad = true;
         // the correction a fresh gate computes from the same grants and the untouched evidence
-        Outcome o;
+        Retired o;
         Gate gate;
         gate.commit(in.zB, out.R, gct, untouched, 0, false, o);
         for (int c = 0; c < NCLS; ++c) if (o.dz[c] != out.dz[c]) bad = true;

@@ -1,4 +1,4 @@
-"""The open HLS flow (hls/bambu) and the Verilog it left in hw/gen.
+"""The open HLS flow (hls/bambu) and the Verilog it left in hw/gen (test contract) and models/digits/rtl (the network for digits).
 
 * the generated Verilog belongs to the sources: the manifest names every source file of the two IPs, and none has
   changed since (comments aside); every file is the one the manifest describes;
@@ -8,7 +8,9 @@
   corrects still shows in the smallest case.
 """
 import hashlib
+import importlib.util
 import json
+import itertools
 import os
 import re
 import shutil
@@ -19,50 +21,66 @@ from pathlib import Path
 import pytest
 
 from accord import shell, stream as st
-from accord.demo import hls_test_contract
+from accord.demo import Digits, hls_test_contract
 
 ROOT = Path(__file__).resolve().parents[1]
-GEN = ROOT / "hw" / "gen"
-sys.path.insert(0, str(ROOT / "hls" / "bambu"))
-import build as flow  # noqa: E402
 
-MANIFEST = json.loads((GEN / "manifest.json").read_text(encoding="utf-8"))
+
+def _flow():
+    """hls/bambu/build.py under a name of its own: hw/sbe has a build.py too."""
+    spec = importlib.util.spec_from_file_location("accord_open_hls", ROOT / "hls" / "bambu" / "build.py")
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+flow = _flow()
+CONTRACT = {"test": hls_test_contract, "digits": lambda: Digits().contract}
+kept = pytest.mark.parametrize("kind", sorted(flow.KEPT))
 needs_tool = pytest.mark.skipif(flow.find_tool() is None, reason="needs Bambu (docs/OPEN_HLS.md; set BAMBU)")
 
 
-def ports(module: str) -> dict:
+def manifest(kind: str) -> dict:
+    return json.loads((flow.KEPT[kind] / "manifest.json").read_text(encoding="utf-8"))
+
+
+def ports(kind: str, module: str) -> dict:
     """Ports of the top module of a generated IP: name -> (direction, width)."""
-    text = (GEN / f"{module}.v").read_text()
+    text = (flow.KEPT[kind] / f"{module}.v").read_text()
     body = text[text.index(f"module {module}("):]
     body = body[:body.index("endmodule")]
     return {m.group(3): (m.group(1), int(m.group(2)) + 1 if m.group(2) else 1)
             for m in re.finditer(r"^  (input|output) (?:\[(\d+):0\] )?(\w+);", body, re.M)}
 
 
-def test_the_verilog_belongs_to_the_sources():
-    assert MANIFEST["sources"] == flow.source_digests(), "hls/ has changed since hw/gen was generated: run hls/bambu/build.py --write"
-    assert MANIFEST["contract"] == hls_test_contract().digest() and MANIFEST["options"] == flow.OPTIONS
-    assert MANIFEST["tool"].endswith(flow.RELEASE) and len(MANIFEST["revision"]) == 40
-    names = {f.name for f in GEN.iterdir()} - {"manifest.json"}
-    assert names == set(MANIFEST["files"])
-    for f, digest in MANIFEST["files"].items():
-        assert hashlib.sha256((GEN / f).read_bytes()).hexdigest() == digest, f
-    # a comment is no new hardware, an edit is
+@kept
+def test_the_verilog_belongs_to_the_sources(kind):
+    m, folder = manifest(kind), flow.KEPT[kind]
+    assert m["sources"] == flow.source_digests(), f"hls/ has changed since {folder} was generated: run hls/bambu/build.py --contract {kind} --write"
+    assert m["contract"] == CONTRACT[kind]().digest() and m["options"] == flow.OPTIONS
+    assert m["tool"].endswith(flow.RELEASE) and len(m["revision"]) == 40
+    assert {f.name for f in folder.iterdir()} - {"manifest.json"} == set(m["files"])
+    for f, digest in m["files"].items():
+        assert hashlib.sha256((folder / f).read_bytes()).hexdigest() == digest, f
+
+
+def test_a_comment_is_no_new_hardware_and_an_edit_is():
     text = (ROOT / "hls" / "include" / "accord_trunk.h").read_text()
-    assert flow.code_digest(text + "// a remark\n") == flow.code_digest(text) != flow.code_digest(text.replace("LANES - 1", "LANES - 2", 1))
+    assert flow.code_digest(text + "// a remark\n") == flow.code_digest(text) != flow.code_digest(text.replace("TRUNK_STEPS - 1", "TRUNK_STEPS - 2", 1))
 
 
 def test_the_manifest_covers_each_ip_and_only_what_it_is_built_from():
     checker, producer = flow.ip_sources("checker"), flow.ip_sources("producer")
     assert "src/accord_checker.cpp" in checker and "src/accord_gate.cpp" in checker and "include/accord_certify.h" not in checker
     assert "include/accord_certify.h" in producer and not any("accord_checker" in f or "accord_gate" in f for f in producer)
-    assert set(MANIFEST["sources"]) == set(checker) | set(producer)
+    assert set(manifest("test")["sources"]) == set(checker) | set(producer)
 
 
-def test_the_ports_fit_the_shell_and_the_wrappers():
-    c = hls_test_contract()
-    aw = shell.parameters(c)["AW_PAYLOAD"]
-    chk, prd = ports("accord_checker_hls"), ports("accord_producer_hls")
+@kept
+def test_the_ports_fit_the_shell_and_the_wrappers(kind):
+    aw = shell.parameters(CONTRACT[kind]())["AW_PAYLOAD"]
+    chk, prd = ports(kind, "accord_checker_hls"), ports(kind, "accord_producer_hls")
     for p in (chk, prd):
         assert p["clock"] == p["reset"] == p["start_port"] == ("input", 1) and p["done_port"] == p["idle_port"] == ("output", 1)
         assert p["payload_address0"] == p["payload_address1"] == ("output", aw)
@@ -80,21 +98,23 @@ def test_the_ports_fit_the_shell_and_the_wrappers():
         assert set(re.findall(r"\.(\w+)\(", inst[:inst.index(");")])) == set(p), which
 
 
-def test_the_two_ips_and_the_library_share_no_module_name():
-    mods = {f: re.findall(r"^module\s+(\w+)", (GEN / f).read_text(), re.M) for f in ("accord_checker_hls.v", "accord_producer_hls.v", flow.LIBRARY)}
+@kept
+def test_the_two_ips_and_the_library_share_no_module_name(kind):
+    folder = flow.KEPT[kind]
+    mods = {f: re.findall(r"^module\s+(\w+)", (folder / f).read_text(), re.M) for f in ("accord_checker_hls.v", "accord_producer_hls.v", flow.LIBRARY)}
     every = [m for ms in mods.values() for m in ms]
     assert len(every) == len(set(every))
     assert all(m.startswith("chk_") or m == "accord_checker_hls" for m in mods["accord_checker_hls.v"])
     assert all(m.startswith("prd_") or m == "accord_producer_hls" for m in mods["accord_producer_hls.v"])
     # each file that initialises a memory is there, and belongs to one IP
     for which, pre in (("checker", "chk_"), ("producer", "prd_")):
-        used = set(re.findall(r'"(\w+\.mem)"', (GEN / f"accord_{which}_hls.v").read_text()))
-        assert used == {f.name for f in GEN.glob(f"{pre}*.mem")} and used
+        used = set(re.findall(r'"(\w+\.mem)"', (folder / f"accord_{which}_hls.v").read_text()))
+        assert used == {f.name for f in folder.glob(f"{pre}*.mem")} and used
 
 
 def test_every_stream_read_is_corrected_and_no_access_leaves_the_ip():
-    for which, (_, reads) in flow.IPS.items():
-        text = (GEN / f"accord_{which}_hls.v").read_text()
+    for folder, (which, (_, reads)) in itertools.product(flow.KEPT.values(), flow.IPS.items()):
+        text = (folder / f"accord_{which}_hls.v").read_text()
         assert text.count(flow.CANCELLED) == reads and not flow.PENDING.search(text)
         assert not re.search(r"MEMORY_CTRL", text)
     # the build refuses both when they come back
@@ -114,9 +134,10 @@ def test_names_of_the_tool_are_renumbered_in_order():
 
 # ------------------------------------------------------------------------------------------- with the tool
 @needs_tool
-def test_a_new_run_of_the_tool_gives_the_same_files():
-    r = subprocess.run([sys.executable, str(ROOT / "hls" / "bambu" / "build.py"), "--check"], capture_output=True, text=True, timeout=1800)
-    assert r.returncode == 0 and "equal to hw/gen, file by file" in r.stdout, r.stdout + r.stderr
+@kept
+def test_a_new_run_of_the_tool_gives_the_same_files(kind):
+    r = subprocess.run([sys.executable, str(ROOT / "hls" / "bambu" / "build.py"), "--contract", kind, "--check"], capture_output=True, text=True, timeout=1800)
+    assert r.returncode == 0 and f"equal to {flow.KEPT[kind].relative_to(ROOT)}, file by file" in r.stdout, r.stdout + r.stderr
 
 
 @needs_tool

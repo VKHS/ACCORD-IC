@@ -1,20 +1,27 @@
-// Producer IP: the speculative, untrusted layer (paper Fig. 1). For every frame it reads its copy of the
-// base logits and the lattice from its own stream, and for a frame that does not exit it runs the integer
-// trunk, writes the payload rows with their replay tags into the frame's slot of the payload buffer, sends
-// the score words of the canonical evidence, and sends one witness record per requested destination followed
-// by an end record. Nothing it writes carries authority: the checker IP recomputes every claim, and no stream
-// leads from here into the base path.
+// Producer IP: the speculative, untrusted layer (paper Fig. 1). It gets a frame in the order in which the base engine
+// finishes it: the lattice token by token, then a copy of the base logits.
 //
-// Frame window. The payload buffer has NONREUSE slots, and frame a uses the slot frame a - NONREUSE used.
-// The producer therefore takes frame a only when frame a - NONREUSE has left the gate, which it sees on
-// `retired`. A producer that ignored the window could only harm itself: replay compares the frame ID of
-// every row it reads, so an overwritten row costs the earlier frame its correction and nothing else.
+//   while the lattice comes in   the integer trunk works on every token as it arrives. The score words of the token go onto
+//                                the evidence stream, its payload row with the replay tags into the frame's slot of the
+//                                payload buffer. When the logits are there, little of this is left.
+//   with the logits              the exit test and the request rule, then one witness record per requested destination and an
+//                                end record. A frame that exits costs nothing more; its evidence is dropped by the gate.
 //
-// Frames that have left. When frames arrive faster than they are served, some retire their base logits at the
-// deadline before the producer comes to them. Work for such a frame is lost, and it makes the frames behind it
-// late as well. `retired` tells: frame number `admitted` has left the gate exactly if more than `admitted`
-// frames have. The producer reads the packet of such a frame, computes nothing and sends nothing, so it is
-// back in step after one packet per frame it is behind. A frame that exits is counted as an exit either way.
+// Nothing it writes carries authority: the checker IP recomputes every claim, and no stream leads from here into the base
+// path.
+//
+// Frame window. The payload buffer has NONREUSE slots, and frame a uses the slot frame a - NONREUSE used. The producer
+// therefore begins frame a only when frame a - NONREUSE has left the gate, which it sees on `retired`. A producer that
+// ignored the window could only harm itself: replay compares the frame ID of every row it reads, so an overwritten row costs
+// the earlier frame its correction and nothing else.
+//
+// The number of a frame, how many came before it, stands behind its header. The tap in front of this IP counts them, so the
+// producer stays in step whatever IDs the PS gives and also when the tap had to drop a frame.
+//
+// Frames that have left. When frames arrive faster than they are served, some retire their base logits at the deadline before
+// the producer comes to them. Work for such a frame is lost, and it makes the frames behind it late as well. `retired`
+// tells: frame number a has left the gate exactly if more than a frames have. The producer looks when it takes the frame and
+// once more before it certifies; from then on it reads the packet to its end and computes nothing.
 #include "accord_certify.h"
 #include "accord_policy.h"
 #include "accord_rescue.h"
@@ -23,23 +30,19 @@
 
 namespace accord {
 
-void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Scores& sc, int scheduler, i64 slack,
+void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Ranking& rank, const Scores& sc, int scheduler, i64 slack,
                       axis_stream& m_witness, u32 counters[PC_COUNT]) {
-    int R[N];
-    requests(zB, R);
     RescueBudget budget;          // the producer's own view of the omission budget; the checker keeps its own
     budget.init(zB);
 destinations:
     for (int i = 0; i < N; ++i) {
-        if (R[i] == 0) continue;
-        const bool rescue_ok = (R[i] == 2) && budget.would_admit(i);
-        const ArcsResult res = ca_arcs(sc, i, R[i], slack, scheduler, rescue_ok);
-        if (res.rescue) budget.admit(i);
-        const Witness w = to_witness(id, epoch, i, R[i], res);
+        const int R = request(rank, i);
+        if (R == 0) continue;
+        const ArcsResult res = ca_arcs(sc, i, R, slack, scheduler, budget);
         u32 words[WIT_WORDS];
-        pack_witness(w, words);
-        write_record(m_witness, words);
-        counters[R[i] == 1 ? PC_REQ_R1 : PC_REQ_R2] += 1;
+        pack_witness(to_witness(id, epoch, i, R, res), words);
+        write_sealed(m_witness, words);
+        counters[R == 1 ? PC_REQ_R1 : PC_REQ_R2] += 1;
         counters[PC_STOP0 + res.tq] += 1;
         counters[PC_W] += static_cast<u32>(res.W);
         counters[PC_WQ] += static_cast<u32>(res.WQ);
@@ -64,36 +67,46 @@ void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream&
 #pragma HLS INTERFACE s_axilite port = return
 #endif
     static u32 cnt[PC_COUNT];
-    static u64 H[N][LAT_WORDS];
-    static Evidence ev;
+    static u64 token[LAT_WORDS];
+    static u64 sums[TRUNK_ROWS];
     static Scores sc;
-    static u32 admitted = 0;                  // frames taken so far; reset together with the timer's count
+    static u32 head = 0, number = 0;
+    static bool begun = false;                // a frame has been announced and waits for its slot
 #if !defined(__BAMBU__)
-#pragma HLS reset variable = admitted
+#pragma HLS reset variable = begun
 #endif
 
-    // the frame window: NONREUSE frames are in flight, so the slot of the next frame is still in use
-    if (static_cast<i32>(admitted - *retired) >= NONREUSE) return;
-
-    i64 id, epoch, zB[NCLS];
-    read_base(s_frame, id, epoch, zB);
-    read_lattice(s_frame, H);
-    const int order = *scheduler;             // the PS's settings, as they are when the frame's packet is here
-    const i64 limit = *slack;
-    const bool left = static_cast<i32>(*retired - admitted) > 0;      // this frame has retired already
-    const bool exits = exit_test(zB);         // a frame that exits through the base engine costs no relation work
-    const bool skipped = !exits && left;      // nobody waits for its result any more
-    admitted += 1;
-    cnt[PC_FRAMES] += 1;
-    cnt[PC_EXIT] += exits ? 1u : 0u;
-    cnt[PC_SKIPPED] += skipped ? 1u : 0u;
-    if (!exits && !skipped) {
-        trunk(H, id, epoch, ev);
-        write_payload(payload, ev, id);       // the rows with their replay tags, before anything names the frame
-        gather_scores(ev, sc);
-        write_evidence(m_evidence, id, epoch, sc);
-        producer_certify(id, epoch, zB, sc, order, limit, m_witness, cnt);
+    if (!begun) {
+        head = axis_word(s_frame.read());
+        number = axis_word(s_frame.read());
+        begun = true;
     }
+    // the frame window: NONREUSE frames are in flight, so the slot of this frame is still in use
+    if (static_cast<i32>(number - *retired) >= NONREUSE) return;
+    begun = false;
+    const i64 id = head_id(head), epoch = head_epoch(head);
+    bool left = static_cast<i32>(*retired - number) > 0;                  // this frame has retired already
+
+    if (!left) m_evidence.write(axis_make(head_word(id, epoch, 0), false));
+tokens:
+    for (int i = 0; i < N; ++i) {
+        read_token(s_frame, token);
+        if (left) continue;
+        trunk_sums(token, sums);
+        send_scores(m_evidence, i, sums, sc);
+        store_payload(payload, id, epoch, i, sums);                     // before anything names the row
+    }
+    i64 zB[NCLS];
+    const Ranking rank = read_logits(s_frame, zB);
+    const int order = *scheduler;             // the PS's settings, as they are when the frame's logits are here
+    const i64 limit = *slack;
+    left = left | (static_cast<i32>(*retired - number) > 0);
+    const bool leaves = exits(rank);          // a frame that exits through the base engine costs no more relation work
+    const bool skipped = !leaves && left;     // nobody waits for its result any more
+    cnt[PC_FRAMES] += 1;
+    cnt[PC_EXIT] += leaves ? 1u : 0u;
+    cnt[PC_SKIPPED] += skipped ? 1u : 0u;
+    if (!leaves && !skipped) producer_certify(id, epoch, zB, rank, sc, order, limit, m_witness, cnt);
 counters_out:
     for (int n = PC_COUNT - 1; n >= 0; --n) {
         ACCORD_PIPELINE

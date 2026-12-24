@@ -106,7 +106,7 @@ def apply_witness_ops(w: Witness, reseal: bool, ops) -> Witness:
     if reseal:
         f["digest"] = witness_digest(f["frame"], f["epoch"], f["dest"], f["r_req"], f["r_claim"],
                                      f["members"], f["qmask"], f["cmask"], f["tie_claim"],
-                                     f["rescue"], 2)
+                                     f["rescue"])
     f["members"] = tuple(f["members"])
     f["cmask"] = tuple(f["cmask"])
     return Witness(**f)
@@ -427,6 +427,30 @@ def build_cases(c, seed: int, scale: float, unreached: set | None = None) -> lis
         done += 1
     if done < n(3):
         unreached.add("rescue_boundary")
+
+    # 6e. two rescues that a frame could each have, but not both: the omissions of a frame add up
+    done, tries = 0, 0
+    while done < n(4) and tries < TRIES:
+        tries += 1
+        a_cls, b_cls = (int(x) for x in rng.choice(c.ncls, size=2, replace=False))
+        case = g.random_case("rescue_budget", slack=int(rng.choice([3, 8, 30])))
+        bound = lambda total: int(resc.omega_bound(c, a_cls, int(total))[b_cls])                  # noqa: B023, E731
+        both, z = bound(c.omega_bar.sum()), np.full(c.ncls, -3_000_000, dtype=np.int64)
+        z[a_cls], z[b_cls] = 0, -(both + bound(c.omega.sum()) + 8)
+        if z[a_cls] - z[b_cls] >= c.theta_exit:
+            continue
+        first = run_reference(c, replace(case, zB=z.copy()))["rescued"][:2]
+        if len(first) < 2:
+            continue
+        one, two = max(bound(c.omega[d]) for d in first), bound(c.omega[first].sum())
+        if two <= one:
+            continue
+        z[b_cls] = -(both + one + 1)                    # enough for either of them; the second is refused
+        case.zB = z
+        cases.append(case)
+        done += 1
+    if done < n(4):
+        unreached.add("rescue_budget")
 
     # 7. payload rows corrupted after the checker ran
     for k in range(n(32)):

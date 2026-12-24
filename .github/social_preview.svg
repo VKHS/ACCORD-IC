@@ -27,10 +27,10 @@
 <text x="700.0" y="472.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#16181d">0</text>
 <text x="700.0" y="498.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">wrong neighbours among 114 million</text>
 <text x="700.0" y="518.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">the checker let through</text>
-<text x="980.0" y="472.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#16181d">19.3k</text>
-<text x="980.0" y="498.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">clock cycles per frame at the</text>
-<text x="980.0" y="518.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">paper&#x27;s load, on generated RTL</text>
+<text x="980.0" y="472.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="44" font-weight="700" text-anchor="start" fill="#16181d">21.4k</text>
+<text x="980.0" y="498.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">clock cycles per image through the</text>
+<text x="980.0" y="518.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15.5" font-weight="400" text-anchor="start" fill="#5b606b">whole Ultra96-V2 overlay as RTL</text>
 <path d="M86.0,556.0 L1194.0,556.0" fill="none" stroke="#d9dce3" stroke-width="1.6"/>
-<text x="86.0" y="596.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="500" text-anchor="start" fill="#16181d">Python reference · C++ for HLS · RTL of the whole path on your laptop · proofs</text>
+<text x="86.0" y="596.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="500" text-anchor="start" fill="#16181d">Python reference · C++ for HLS · RTL for the Ultra96-V2 on your laptop · proofs</text>
 <text x="1194.0" y="596.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="400" text-anchor="end" fill="#5b606b">ASP-DAC 2027 · MIT</text>
 </svg>

@@ -1,18 +1,23 @@
-"""The complete relation path as RTL behind the calls of a board.
+"""The accelerator as RTL behind the calls of a board.
 
-    from accord.rtl import RtlBoard
-    board = RtlBoard()                      # builds the simulation the first time (about a minute), then loads it
+    from accord.rtl import SystemBoard, RtlBoard
+    board = SystemBoard(contract, tables)   # base engine and relation path: builds the simulation the first time (minutes)
     drv = board.driver()                    # the PS driver of accord.driver, as on hardware
     drv.start()
-    results = drv.infer(zB, H)
+    results = drv.classify(images)
     drv.probe()["last_age"]                 # cycles the last frame spent in the system
     board.timeline(results)                 # when each stage of each frame ran
 
-There are three boards the driver runs on without knowing which: the virtual one (accord.virtual: the integer
-reference, no clock), this one, and an overlay on a Zynq (accord.driver.from_overlay). Behind this one is the
-Verilog of the whole programmable logic, hw/rtl/accord_path.v: the shell, and the producer IP and the checker IP
-as the open HLS flow generates them from hls/ (hw/gen, hls/bambu/build.py). Verilator turns it into a library
-(hw/path/model.cpp); the library also plays the DMA channels and the AXI4-Lite master at its pins.
+    board = RtlBoard()                      # the relation path alone; the PS plays the base engine
+    results = board.driver().infer(zB, H)
+
+There are three kinds of board the driver runs on without knowing which: the virtual one (accord.virtual: the integer
+reference, no clock), these, and the overlay of the Ultra96-V2, simulated or on the board (accord.ultra96). Behind ``SystemBoard`` is
+the Verilog of the accelerator, hw/rtl/accord_system.v: the base engine (accord.engine), the shell, and the producer IP and the
+checker IP as the open HLS flow generates them from hls/ (hls/bambu/build.py).
+``RtlBoard`` is the relation path without the base engine, hw/rtl/accord_path.v, for frames no trained network would
+produce. Verilator turns either into a library (hw/path/model.cpp); the library also plays the DMA channels and the
+AXI4-Lite master at its pins.
 
 So a number read here is a number of clock cycles of generated RTL. It is not a measurement on a device: the
 schedule is the one of the open HLS tool for a 5 ns clock, no place and route has confirmed that clock on the
@@ -25,6 +30,7 @@ Needs a repository checkout (the RTL is not part of the Python package), Verilat
 """
 from __future__ import annotations
 
+import contextlib
 import ctypes
 import hashlib
 import json
@@ -51,10 +57,11 @@ GEN = ROOT / "hw" / "gen"
 BENCH = ROOT / "hw" / "path"
 CACHE = ROOT / "build" / "path"
 DESIGN = ["accord_path.v", "accord_axil_decoder.v", "accord_ip_regs.v", "accord_producer_ip.v", "accord_checker_ip.v",
-          "accord_pl_shell.v", "accord_axis_fifo.v", "accord_tdp_ram.v", "accord_probe.v", "accord_deadline_timer.v"]
+          "accord_pl_shell.v", "accord_axis_fifo.v", "accord_frame_tap.v", "accord_tdp_ram.v", "accord_probe.v", "accord_deadline_timer.v"]
+ENGINE = ["accord_system.v", "accord_sbe_input.v", "accord_sbe_stage.v", "accord_sbe_sum.v", "accord_sbe_requant.v", "accord_sbe_head.v"]
 GENERATED = ["accord_producer_hls.v", "accord_checker_hls.v", "accord_hls_lib.v"]
 PROBE, PRODUCER, CHECKER = 0x000, 0x100, 0x200                  # the blocks behind the control port of accord_path
-EVENTS = ("base", "frame", "write", "evidence_in", "witness_in", "evidence", "witness", "read", "out", "expired", "received")
+EVENTS = ("base", "frame", "write", "evidence_in", "witness_in", "evidence", "witness", "read", "out", "expired", "received", "enter")
 WAIT_LIMIT = 50_000_000                                         # cycles after which a transfer counts as lost
 WAVE_DEPTH = 4      # levels of the hierarchy a waveform shows: everything down to the pins of the two generated cores
                     # (900 signals); 5 adds the first level inside them, 99 everything, and takes ten minutes to build
@@ -75,33 +82,40 @@ def contract_of(gen: Path) -> str:
 
 
 def build(c: Contract, top: str = "path", gen: Path = GEN, *, params: dict | None = None, waves: bool = False,
-          rtl: Path = RTL, quiet: bool = False) -> Path:
+          rtl: Path = RTL, quiet: bool = False, engine: Path | None = None) -> Path:
     """The library for the design with the parameters of contract c; built once per set of sources and parameters.
 
-    ``top`` is ``path`` (the complete design) or ``gate`` (without the producer IP), ``params`` overrides parameters
-    of the shell, ``waves`` builds a library that can record waveforms (``WAVE_DEPTH`` levels; needs zlib1g-dev)."""
+    ``top`` is ``system`` (the complete accelerator; ``engine`` is the directory accord/engine.py wrote), ``path`` (without the
+    base engine) or ``gate`` (without the producer IP too), ``params`` overrides parameters of the shell, ``waves``
+    builds a library that can record waveforms (``WAVE_DEPTH`` levels; needs zlib1g-dev)."""
     if missing():
         raise RuntimeError("missing: " + ", ".join(missing()) + " (apt install verilator g++ make)")
+    gen = Path(gen).resolve()                                                    # the simulation is built in a directory of its own
     if not (gen / "manifest.json").is_file():
         raise FileNotFoundError(f"no generated Verilog in {gen} (hls/bambu/build.py)")
     if contract_of(gen) != c.digest():
         raise ValueError(f"the Verilog in {gen} was generated for contract {contract_of(gen)}, not for {c.digest()}: "
                          "generate it for yours with hls/bambu/build.py --contract")
-    p = dict(sh.parameters(c), **(params or {}))
-    sources = [rtl / f for f in DESIGN if top == "path" or f not in ("accord_path.v", "accord_producer_ip.v")]
-    sources += [gen / f for f in GENERATED if top == "path" or f != "accord_producer_hls.v"] + [BENCH / f"{top}_tb.v"]
-    return verilate(top, f"{top}_tb", sources, BENCH / "model.cpp", gen, p, ["-DGATE"] if top == "gate" else [], waves, quiet,
-                    "complete path" if top == "path" else "gate")
+    p = dict(sh.parameters(c, top == "system"), **(params or {}))
+    sources = [rtl / f for f in DESIGN if top != "gate" or f not in ("accord_path.v", "accord_producer_ip.v")]
+    sources += [gen / f for f in GENERATED if top != "gate" or f != "accord_producer_hls.v"] + [BENCH / f"{top}_tb.v"]
+    memories = [gen]
+    if top == "system":
+        sources += [rtl / f for f in ENGINE] + [engine / "accord_sbe.v"]
+        memories.append(engine)
+    return verilate(top, f"{top}_tb", sources, BENCH / "model.cpp", memories, p, {"gate": ["-DGATE"], "system": ["-DSYSTEM"]}.get(top, []),
+                    waves, quiet, {"system": "accelerator", "path": "relation path"}.get(top, "gate"))
 
 
-def verilate(name: str, module: str, sources: list[Path], model: Path, gen: Path, params: dict, defines: list[str], waves: bool,
+def verilate(name: str, module: str, sources: list[Path], model: Path, gen: Path | list[Path], params: dict, defines: list[str], waves: bool,
              quiet: bool, what: str, prefix: str | None = None, netlist: bool = False) -> Path:
-    """Verilog and the C++ that plays its surroundings, as a library in build/path. Built once per contents. ``prefix``
-    is the class name of the model, ``V<module>`` if it is not given. A netlist has no variables whose value at the start
-    could matter but its registers and memories, so its wires need none."""
+    """Verilog and the C++ that plays its surroundings, as a library in build/path. Built once per contents. ``gen`` is where
+    the initial contents of the memories lie, ``prefix`` the class name of the model, ``V<module>`` if it is not given. A
+    netlist has no variables whose value at the start could matter but its registers and memories, so its wires need none."""
     prefix = prefix or f"V{module}"
+    contents = [m for d in (gen if isinstance(gen, list) else [gen]) for m in sorted(d.glob("*.mem"))]
     key = hashlib.sha256(json.dumps([name, params, waves and WAVE_DEPTH, _verilator_version()], sort_keys=True).encode())
-    for f in [*sources, model, *sorted(gen.glob("*.mem"))]:
+    for f in [*sources, model, *contents]:
         key.update(f.name.encode() + b"\0" + f.read_bytes())
     out = CACHE / f"{name}_{key.hexdigest()[:16]}"
     lib = out / "libpl.so"
@@ -109,11 +123,11 @@ def verilate(name: str, module: str, sources: list[Path], model: Path, gen: Path
         return lib
     CACHE.mkdir(parents=True, exist_ok=True)
     if not quiet:
-        print(f"building the simulation of the {what} (once, about a minute) ...", file=sys.stderr, flush=True)
+        print(f"building the simulation of the {what} (once, some minutes) ...", file=sys.stderr, flush=True)
     t0 = time.time()
     tmp = Path(tempfile.mkdtemp(prefix="new_", dir=CACHE))
     try:
-        for m in gen.glob("*.mem"):
+        for m in contents:
             shutil.copy(m, tmp)
         jobs = str(os.cpu_count() or 1)
         flags = ["--trace-fst", "--trace-structs", "--trace-depth", str(WAVE_DEPTH)] if waves else []
@@ -150,11 +164,12 @@ class Rtl:
     """The simulated design at its pins: registers, send and receive transfers, a clock that runs when asked to."""
 
     def __init__(self, c: Contract, top: str = "path", *, gen: Path = GEN, params: dict | None = None, seed: int = 1,
-                 waves: Path | str | None = None, rtl: Path = RTL, quiet: bool = False):
+                 waves: Path | str | None = None, rtl: Path = RTL, quiet: bool = False, engine: Path | None = None):
         self.c, self.top = c, top
-        self.params = dict(sh.parameters(c), **(params or {}))
+        self.params = dict(sh.parameters(c, top == "system"), **(params or {}))
         self.size = st.sizes(c.a, c.ncls)
-        path = build(c, top, gen, params=params, waves=waves is not None, rtl=rtl, quiet=quiet)
+        self.enter = sh.image_words() if top == "system" else self.size["base"]       # words of the packet a frame enters with
+        path = build(c, top, gen, params=params, waves=waves is not None, rtl=rtl, quiet=quiet, engine=engine)
         lib = ctypes.CDLL(str(path))
         ptr, u32p, u64p = ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32), ctypes.POINTER(ctypes.c_uint64)
         u32, u64 = ctypes.c_uint32, ctypes.c_uint64
@@ -169,7 +184,7 @@ class Rtl:
             f.restype, f.argtypes = res, args
         self.lib, s = lib, self.size
         sizes = [s["base"], s["frame"], s["payload_slot"], s["evidence"], s["witness"], s["evidence"], s["witness"], s["payload_row"],
-                 s["out"], 0, s["out"]]
+                 s["out"], 0, s["out"], self.enter]
         here = os.getcwd()
         os.chdir(path.parent)                                   # the memories read their initial contents by file name
         try:
@@ -214,7 +229,8 @@ class Rtl:
 
     # ---- transfers
     def send(self, channel: int, words, at: int = 0) -> None:
-        """A send transfer: channel 0 carries base packets, 1 frame packets; not offered before cycle ``at``."""
+        """A send transfer: channel 0 carries base packets (images for the complete accelerator), 1 frame packets; not
+        offered before cycle ``at``."""
         w = np.ascontiguousarray(words, dtype=np.uint32)
         self.lib.pl_send(self.h, channel, w.ctypes.data_as(ctypes.POINTER(ctypes.c_uint32)), w.size, int(at))
 
@@ -256,7 +272,7 @@ class Rtl:
 
 
 class RtlBoard(Rtl):
-    """The complete path with the calls of a PYNQ overlay."""
+    """The relation path with the calls of a PYNQ overlay; the PS plays the base engine."""
 
     def __init__(self, c: Contract | None = None, **kw):
         if c is None:
@@ -303,50 +319,86 @@ class RtlBoard(Rtl):
         return self.read(PRODUCER + 0x04) | self.read(CHECKER + 0x04) << 1
 
     def frame_cycles(self) -> list[dict]:
-        """Per retired frame: the cycle its base header entered the Base FIFO, the cycle its last output word left
+        """Per retired frame: the cycle its first header entered the programmable logic, the cycle its last output word left
         the checker IP, and the time in the system as the deadline timer counts it."""
         log = self.log()
-        first = log["base"][log["base"][:, 1] % self.size["base"] == 0][:, 0]
+        first = log["enter"][log["enter"][:, 1] % self.enter == 0][:, 0]
         last = log["out"][log["out"][:, 1] % self.size["out"] == self.size["out"] - 1][:, 0]
         return [{"entered": int(a), "left": int(b), "in_system": int(b - a - 1)} for a, b in zip(first, last)]
 
     def timeline(self, results) -> list[tuple]:
         """(stage, frame number, first cycle, last cycle) for the frames served so far. ``results`` are the driver's
         results of all of them, in order: they say which frames did relation work. Frames the producer skipped are
-        not told apart, so this is for runs without any (counter ``skipped`` of the producer)."""
+        not told apart, so this is for runs without any (counter ``skipped`` of the producer).
+
+        ``lattice`` is when the lattice and the logits' copy come, ``trunk`` when the producer works on them: the evidence of
+        the frame begins and ends with it."""
         s, log = self.size, self.log()
 
         def packets(kind: str, size: int) -> list[tuple[int, int]]:
             a = log[kind]
             return list(zip(a[a[:, 1] % size == 0][:, 0].tolist(), a[a[:, 1] % size == size - 1][:, 0].tolist()))
-        out = [("base packet", f, a, b) for f, (a, b) in enumerate(packets("base", s["base"]))]
-        frames = packets("frame", s["frame"])
-        out += [("frame packet", f, a, b) for f, (a, b) in enumerate(frames)]
-        worked = [f for f, r in enumerate(results) if not r["exit"]]
-        rows, sent = packets("write", s["payload_slot"]), packets("evidence_in", s["evidence"])
+        out = [("image", f, a, b) for f, (a, b) in enumerate(packets("enter", self.enter))] if self.top == "system" else []
+        out += [("base packet", f, a, b) for f, (a, b) in enumerate(packets("base", s["base"]))]
+        frames, sent, rows = packets("frame", s["frame"]), packets("evidence_in", s["evidence"]), packets("write", s["payload_slot"])
+        out += [("lattice", f, a, b) for f, (a, b) in enumerate(frames)]
         records, taken = packets("witness_in", s["witness"]), packets("evidence", s["evidence"])
         checked, reads, left = packets("witness", s["witness"]), packets("read", s["payload_row"]), packets("out", s["out"])
-        for k, f in enumerate(worked):
-            if k >= len(sent):
-                break
-            until = sent[k + 1][0] if k + 1 < len(sent) else self.cycle
-            mine = [r for r in records if sent[k][1] < r[0] < until]
-            out += [("trunk", f, frames[f][1] + 1, rows[k][0] - 1), ("payload rows", f, *rows[k]), ("evidence", f, *sent[k]),
-                    ("certification", f, sent[k][1] + 1, mine[-1][1])]
-            out += [("record", f, a, b) for a, b in mine]
+        k = 0                                                   # records so far: they are checked in the order they are sent
         for f, r in enumerate(results):
-            out.append(("output packet", f, *left[f]))
-            if r["exit"]:
+            if f < len(sent):
+                out += [("trunk", f, *sent[f]), ("payload rows", f, *rows[f])]
+            if f < len(taken):
+                out.append(("evidence taken", f, *taken[f]))
+            if f < len(left):
+                out.append(("output packet", f, *left[f]))
+            if r["exit"] or f >= len(sent):
                 continue
-            begin = left[f - 1][1] if f else 0
-            ev = [t for t in taken if begin < t[1] < left[f][0]]
-            rec = [t for t in checked if begin < t[1] < left[f][0]]
-            rd = [t for t in reads if begin < t[0] < left[f][0]]
-            if ev:
-                out.append(("evidence taken", f, *ev[0]))
-            out += [("record checked", f, a, b) for a, b in rec]
-            out += [("row read", f, a, b) for a, b in rd]
+            until = sent[f + 1][0] if f + 1 < len(sent) else self.cycle
+            mine = [x for x in records[k:] if x[0] < until]
+            seen = checked[k:k + len(mine)]
+            k += len(mine)
+            if mine:
+                out.append(("certification", f, max(sent[f][1], frames[f][1]) + 1, mine[-1][1]))
+            out += [("record", f, a, b) for a, b in mine] + [("record checked", f, a, b) for a, b in seen]
+            if f < len(left):
+                begin = left[f - 1][1] if f else 0
+                out += [("row read", f, a, b) for a, b in reads if begin < a < left[f][0]]
         return out
+
+
+@contextlib.contextmanager
+def engine_verilog(tables):
+    """A directory with the Verilog of a base engine (accord/engine.py), as long as it is needed."""
+    from . import engine as engine_rtl
+    work = Path(tempfile.mkdtemp(prefix="engine_", dir=_made(CACHE)))
+    try:
+        engine_rtl.write(tables, work, "simulation")
+        yield work
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+class SystemBoard(RtlBoard):
+    """The complete accelerator, base engine included, with the calls of a PYNQ overlay: images in, visible logits out.
+    ``tables`` are the integer tables of the base engine (accord.sbe.SBETables)."""
+
+    def __init__(self, c: Contract, tables, **kw):
+        if tables.head.shape[0] != c.ncls:
+            raise ValueError(f"the base engine has {tables.head.shape[0]} classes, the contract {c.ncls}")
+        self.tables = tables
+        with engine_verilog(tables) as engine:
+            Rtl.__init__(self, c, "system", engine=engine, **kw)
+
+    def driver(self, **kw) -> AccordDriver:
+        return AccordDriver(self.c, send_image=self.Channel(self, "base"), recv_out=self.Channel(self, "out"), allocate=self.allocate,
+                            producer=RegMap(self.Mmio(self, PRODUCER), REGMAP["producer"]),
+                            checker=RegMap(self.Mmio(self, CHECKER), REGMAP["checker"]), shell=self.Mmio(self, PROBE), **kw)
+
+
+def _made(d: Path) -> Path:
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
 
 class GateRtl(Rtl):

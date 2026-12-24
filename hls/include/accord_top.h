@@ -42,8 +42,9 @@ enum CheckerCounter : int {
 };
 static_assert(DB + 1 <= 9, "stop-depth counters");
 
-// Certification stage of the producer for one frame whose score words are given (the trunk output).
-void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Scores& sc, int scheduler, i64 slack,
+// Certification stage of the producer for one frame whose score words are given (the trunk output); rank is the ranking of
+// its base logits.
+void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Ranking& rank, const Scores& sc, int scheduler, i64 slack,
                       axis_stream& m_witness, u32 counters[PC_COUNT]);
 
 // payload is the write port of the payload buffer. retired is the number of frames that have left the gate

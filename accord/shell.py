@@ -1,7 +1,7 @@
 """The relation-path shell (hw/rtl/accord_pl_shell.v) as scripts and the PS see it.
 
-The shell is the RTL between the PS, the producer IP and the checker IP: the four stream queues, the payload
-buffer, the deadline timer and the probe. This module gives
+The shell is the RTL between the base engine, the PS, the producer IP and the checker IP: the four stream queues, the
+tap in front of the producer, the payload buffer, the deadline timer and the probe. This module gives
 
     parameters(c)              the Verilog parameters of the shell for a contract (the block design sets the same values)
     guard(c)                   the guard band of the deadline, in cycles
@@ -18,15 +18,16 @@ from .config import ENVELOPE
 from .contract import Contract
 
 PROBE_ID = 0x41435244           # "ACRD"
-PROBE_VERSION = 1
+PROBE_VERSION = 2
 PROBE_BINS = 32
 PROBE = {                       # register: byte offset
     "id": 0x00, "version": 0x04, "retired": 0x08, "in_system": 0x0C, "max_in_system": 0x10, "expired_events": 0x14,
     "last_age": 0x18, "max_age": 0x1C, "payload_written": 0x20, "payload_read": 0x24,
-    "occ_base": 0x28, "occ_evidence": 0x2C, "occ_witness": 0x30, "occ_out": 0x34,
+    "occ_base": 0x28, "occ_evidence": 0x2C, "occ_witness": 0x30, "occ_out": 0x34, "occ_frame": 0x38, "passed_over": 0x3C,
 }
 PROBE_HIST = 0x40               # 32 words: the latency histogram
-QUEUES = ("base", "evidence", "witness", "out")
+QUEUES = ("base", "evidence", "witness", "out", "frame")
+ENGINE_FRAMES = 6               # frames that can be inside the base engine: five headers in its queue and one in its head
 
 
 def _pow2(n: int) -> int:
@@ -83,10 +84,11 @@ def frames_in_system(c: Contract) -> int:
     return _pow2(depths(c)["base"]) // st.sizes(c.a, c.ncls)["base"] + 2
 
 
-def timer_depth(c: Contract) -> int:
-    """Counters of the deadline timer, a power of two: one for every frame that can be in the system."""
+def timer_depth(c: Contract, engine: bool = False) -> int:
+    """Counters of the deadline timer, a power of two: one for every frame that can be in the system, those in the base
+    engine included when a frame enters with its image."""
     d = 2
-    while d < frames_in_system(c):
+    while d < frames_in_system(c) + (ENGINE_FRAMES if engine else 0):
         d *= 2
     return d
 
@@ -112,14 +114,21 @@ def hist_shift(t_max: int) -> int:
     return s
 
 
-def parameters(c: Contract) -> dict:
-    """Verilog parameters of accord_pl_shell for contract c."""
+def image_words(side: int = 32) -> int:
+    """Words of an image packet: header, three bytes per pixel."""
+    return 1 + side * side * 3 // 4
+
+
+def parameters(c: Contract, engine: bool = False) -> dict:
+    """Verilog parameters for contract c: of ``accord_path``, where the PS plays the base engine and a frame enters with
+    its base packet; with ``engine`` of ``accord_system``, where it enters with its image."""
     size = st.sizes(c.a, c.ncls)
     aw = {q: _pow2(n).bit_length() - 1 for q, n in depths(c).items()}
-    return {"AW_BASE": aw["base"], "AW_EVIDENCE": aw["evidence"], "AW_WITNESS": aw["witness"], "AW_OUT": aw["out"],
-            "AW_PAYLOAD": _pow2(size["payload"]).bit_length() - 1, "T_MAX": c.t_max, "T_GUARD": guard(c),
-            "BASE_WORDS": size["base"], "OUT_WORDS": size["out"], "TIMER_DEPTH": timer_depth(c),
-            "HIST_SHIFT": hist_shift(c.t_max)}
+    enter = {"IMAGE_WORDS": image_words()} if engine else {"ENTER_WORDS": size["base"], "FRAME_DROP": 0}
+    return {"AW_BASE": aw["base"], "AW_FRAME": _pow2(2 * size["frame"]).bit_length() - 1, "AW_EVIDENCE": aw["evidence"],
+            "AW_WITNESS": aw["witness"], "AW_OUT": aw["out"], "AW_PAYLOAD": _pow2(size["payload"]).bit_length() - 1,
+            "T_MAX": c.t_max, "T_GUARD": guard(c), **enter, "FRAME_WORDS": size["frame"], "OUT_WORDS": size["out"],
+            "TIMER_DEPTH": timer_depth(c, engine), "HIST_SHIFT": hist_shift(c.t_max)}
 
 
 def read_probe(rd) -> dict:
@@ -131,7 +140,7 @@ def read_probe(rd) -> dict:
            "retired": raw["retired"], "in_system": raw["in_system"] & 0xFFFF, "expired": bool(raw["in_system"] >> 16 & 1),
            "overflow": bool(raw["in_system"] >> 17 & 1), "max_in_system": raw["max_in_system"],
            "expired_events": raw["expired_events"], "last_age": raw["last_age"], "max_age": raw["max_age"],
-           "payload_written": raw["payload_written"], "payload_read": raw["payload_read"]}
+           "payload_written": raw["payload_written"], "payload_read": raw["payload_read"], "passed_over": raw["passed_over"]}
     for q in QUEUES:
         out[f"occ_{q}"] = raw[f"occ_{q}"] & 0xFFFF
         out[f"max_occ_{q}"] = raw[f"occ_{q}"] >> 16

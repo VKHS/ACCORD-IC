@@ -3,7 +3,7 @@
 // A transfer has a word address and the size of a buffer in words. It ends with the word that carries TLAST, or when the
 // buffer is full; `received` then says how many words have come, and `cut` that the buffer was full before TLAST. The
 // memory is written in 64-bit beats with byte enables, in bursts of at most 16 beats that never leave a block of 128 bytes
-// (so none crosses a 4 KB boundary, as AXI3 asks).
+// (so none crosses a 4 KB boundary, as AXI asks).
 //
 // A burst is announced when all its beats are in the queue. The write channel of the memory port is therefore never held
 // up by the stream.

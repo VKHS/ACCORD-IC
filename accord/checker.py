@@ -128,10 +128,11 @@ class Checker:
         self.log.append((w.dest, reason))
         return Verdict(False, reason)
 
-    def check(self, ev: Evidence, w: Witness) -> Verdict:
+    def check(self, ev: Evidence, w: Witness, sealed: bool | None = None) -> Verdict:
         """Verdict on one witness. A destination gets one verdict per frame: whatever the first
         witness for it earns (grant, refusal or rejection) is final, so a later witness for the
-        same destination is rejected."""
+        same destination is rejected. ``sealed`` says whether the digest is right, where the words of the
+        record are at hand; without it the digest is computed from the fields."""
         if not self._open:
             raise RuntimeError("begin_frame first")
         # ownership, epoch, destination, once per destination
@@ -142,12 +143,14 @@ class Checker:
         if not (0 <= w.dest < self.c.a.N) or w.dest in self.decided:
             return self._reject(w, "dest")
         self.decided.add(w.dest)
-        return self._check(ev, w)
+        if sealed is None:
+            sealed = w.digest == witness_digest(w.frame, w.epoch, w.dest, w.r_req, w.r_claim, w.members, w.qmask, w.cmask,
+                                                w.tie_claim, w.rescue, self.c.a.ID_BITS)
+        return self._check(ev, w, sealed)
 
-    def _check(self, ev: Evidence, w: Witness) -> Verdict:
+    def _check(self, ev: Evidence, w: Witness, sealed: bool) -> Verdict:
         c, a = self.c, self.c.a
-        if w.digest != witness_digest(w.frame, w.epoch, w.dest, w.r_req, w.r_claim, w.members,
-                                      w.qmask, w.cmask, w.tie_claim, w.rescue, a.RMAX):
+        if not sealed:
             return self._reject(w, "digest")
         # request recomputed from the LUT
         if w.r_req != int(self.R[w.dest]):

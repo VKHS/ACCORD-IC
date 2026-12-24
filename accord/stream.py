@@ -2,7 +2,9 @@
 for word).
 
     base      z_B of a frame from the Base FIFO to the checker IP: header, then one word per class
-    frame     the producer's packet: a copy of the base packet, then the lattice H, four entries per word
+    frame     the producer's packet, in the order in which the base engine finishes it: header, the lattice H, four
+              entries per word, then a copy of the logits. The tap in front of the producer IP
+              (hw/rtl/accord_frame_tap.v) puts the number of the frame behind the header
     evidence  the score words of the canonical evidence of a frame from the trunk to the checker IP: header;
               q and k as q10 words, two per word
     witness   one record per requested destination, then an end record; every record is its own packet
@@ -23,9 +25,8 @@ import numpy as np
 
 from .config import Anchor
 from .evidence import Evidence
-from .witness import Witness
+from .witness import MAXMEM, Witness, record_digest, witness_words
 
-MAXMEM = 4
 WK_WITNESS, WK_END = 0, 1
 OF_COMMIT, OF_EXIT, OF_ADM, OF_REPLAY, OF_RANGE, OF_DEADLINE, OF_CHECKER, OF_ID = (1 << b for b in range(8))
 FLAG_NAMES = ("commit", "exit", "adm_ok", "replay_ok", "range_ok", "deadline_ok", "checker_ok", "id_ok")
@@ -49,7 +50,7 @@ def sizes(a: Anchor, ncls: int) -> dict:
     if (1 << a.ID_BITS) % a.NONREUSE:
         raise ValueError("the slot of a frame follows its ID only if the ID range is a multiple of the non-reuse window")
     row = a.DC // 4 + 2
-    return dict(base=1 + ncls, lattice=a.N * a.D // 4, frame=1 + ncls + a.N * a.D // 4, evidence=1 + a.N * a.DS,
+    return dict(base=1 + ncls, lattice=a.N * a.D // 4, frame=1 + ncls + a.N * a.D // 4, tapped=2 + ncls + a.N * a.D // 4, evidence=1 + a.N * a.DS,
                 witness=4 + (a.NCAND + 3) // 4, out=2 + ncls, max_records=4 * a.N,
                 payload_row=row, payload_slot=a.N * row, payload=a.NONREUSE * a.N * row)
 
@@ -98,13 +99,21 @@ def unpack_lattice(a: Anchor, words) -> np.ndarray:
 
 
 def pack_frame(a: Anchor, frame: int, epoch: int, zB, H) -> list[int]:
-    """The producer's packet: its copy of the base packet, then the lattice."""
-    return pack_base(a, frame, epoch, zB) + pack_lattice(a, H)
+    """The producer's packet: header, the lattice, its copy of the logits."""
+    base = pack_base(a, frame, epoch, zB)
+    return base[:1] + pack_lattice(a, H) + base[1:]
+
+
+def tap(packet: list[int], number: int) -> list[int]:
+    """What the producer IP gets of a frame packet: the count of the frames before this one stands behind the header."""
+    return [packet[0], _u32(number), *packet[1:]]
 
 
 def unpack_frame(a: Anchor, words, ncls: int) -> tuple[int, int, np.ndarray, np.ndarray]:
-    frame, epoch, zB = unpack_base(a, words[:1 + ncls])
-    return frame, epoch, zB, unpack_lattice(a, words[1 + ncls:])
+    """(frame ID, epoch, z_B, H) of a frame packet."""
+    n = a.N * a.D // 4
+    frame, epoch, zB = unpack_base(a, [words[0], *words[1 + n:1 + n + ncls]])
+    return frame, epoch, zB, unpack_lattice(a, words[1:1 + n])
 
 
 # ------------------------------------------------------------------------------------------ payload buffer
@@ -128,7 +137,7 @@ def unpack_payload_row(a: Anchor, words) -> tuple[np.ndarray, int, int, int, int
     """(payload row, row CRC, row owner, row epoch, row frame ID)."""
     n = a.DC // 4
     P = np.array([_sext(words[k // 4] >> (8 * (k % 4)), 8) for k in range(a.DC)], dtype=np.int64)
-    return P, words[n] & 0xFFFF, (words[n] >> 16) & 0xFFF, words[n + 1] & 0xFFFF, (words[n + 1] >> 16) & 0xFFF
+    return P, words[n] & 0xFFFF, words[n] >> 16, words[n + 1] & 0xFFFF, words[n + 1] >> 16
 
 
 # ------------------------------------------------------------------------------------------ evidence packet
@@ -158,27 +167,24 @@ def unpack_evidence(a: Anchor, words) -> tuple[int, int, np.ndarray, np.ndarray]
 
 # ------------------------------------------------------------------------------------------ witness records
 def pack_witness(a: Anchor, w: Witness) -> list[int]:
-    out = [0] * (4 + (a.NCAND + 3) // 4)
-    out[0] = head_word(a, w.frame, w.epoch, WK_WITNESS)
-    members = list(w.members)
-    out[1] = ((int(w.dest) & 0xFF) | ((int(w.r_req) & 3) << 8) | ((int(w.r_claim) & 3) << 10) | ((len(members) & 7) << 12)
-              | (int(bool(w.tie_claim)) << 15) | (int(bool(w.rescue)) << 16))
-    out[2] = (int(w.digest) & 0xFFFF) | ((int(w.qmask) & 0xFF) << 16)
-    for m, j in enumerate(members[:MAXMEM]):
-        out[3] |= (int(j) & 0xFF) << (8 * m)
-    for j, m in enumerate(w.cmask):
-        out[4 + j // 4] |= (int(m) & 0xFF) << (8 * (j % 4))
-    return out
+    return [*witness_words(w.frame, w.epoch, w.dest, w.r_req, w.r_claim, w.members, w.qmask, w.cmask, w.tie_claim, w.rescue, a.ID_BITS),
+            int(w.digest) & 0xFFFF]
+
+
+def sealed(words) -> bool:
+    """The last word of a record is the digest of the words before it. This is what the checker IP looks at: a bit that is set
+    where no field lies breaks the seal as well."""
+    return record_digest(words[:-1]) == words[-1] & 0xFFFF
 
 
 def unpack_witness(a: Anchor, words) -> Witness:
     frame, epoch, _ = head_fields(a, words[0])
     nmem = (words[1] >> 12) & 7
     return Witness(frame=frame, epoch=epoch, dest=words[1] & 0xFF, r_req=(words[1] >> 8) & 3, r_claim=(words[1] >> 10) & 3,
-                   members=tuple((words[3] >> (8 * m)) & 0xFF for m in range(min(nmem, MAXMEM))),
-                   qmask=(words[2] >> 16) & 0xFF,
-                   cmask=tuple((words[4 + j // 4] >> (8 * (j % 4))) & 0xFF for j in range(a.NCAND)),
-                   tie_claim=bool((words[1] >> 15) & 1), rescue=bool((words[1] >> 16) & 1), digest=words[2] & 0xFFFF)
+                   members=tuple((words[2] >> (8 * m)) & 0xFF for m in range(min(nmem, MAXMEM))),
+                   qmask=words[1] >> 24,
+                   cmask=tuple((words[3 + j // 4] >> (8 * (j % 4))) & 0xFF for j in range(a.NCAND)),
+                   tie_claim=bool((words[1] >> 15) & 1), rescue=bool((words[1] >> 16) & 1), digest=words[-1] & 0xFFFF)
 
 
 def end_record(a: Anchor, frame: int, epoch: int) -> list[int]:

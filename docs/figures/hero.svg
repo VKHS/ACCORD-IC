@@ -68,8 +68,8 @@
 <text x="608.0" y="445.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" text-anchor="start" fill="#16181d">the checker let through</text>
 <text x="608.0" y="480.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#5b606b">this repository, C++ model</text>
 <path d="M878.0,366.0 L878.0,480.0" fill="none" stroke="#d9dce3" stroke-width="1.6"/>
-<text x="894.0" y="400.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="34" font-weight="700" text-anchor="start" fill="#16181d">19.3k</text>
-<text x="894.0" y="426.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" text-anchor="start" fill="#16181d">clock cycles per frame at the</text>
-<text x="894.0" y="445.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" text-anchor="start" fill="#16181d">paper&#x27;s load, on generated RTL</text>
+<text x="894.0" y="400.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="34" font-weight="700" text-anchor="start" fill="#16181d">21.4k</text>
+<text x="894.0" y="426.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" text-anchor="start" fill="#16181d">clock cycles per image through the</text>
+<text x="894.0" y="445.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" text-anchor="start" fill="#16181d">whole Ultra96-V2 overlay as RTL</text>
 <text x="894.0" y="480.0" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#5b606b">this repository, simulated</text>
 </svg>

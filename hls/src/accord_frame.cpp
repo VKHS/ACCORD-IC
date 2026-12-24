@@ -25,18 +25,15 @@ void run_frame(const FrameIn& in, const Hooks& hooks, FrameOut& out) {
     GCT gct(in.frame, in.epoch);
     RescueBudget budget;
     budget.init(in.zB);     // the sidecar's own view; the checker keeps its own
-    Scores sc;
-    gather_scores(in.ev, sc);
     i64 cycles = 0;
 
     for (int i = 0; i < N; ++i) {
         if (out.R[i] == 0) continue;
-        const bool rescue_ok = (out.R[i] == 2) && budget.would_admit(i);
-        const ArcsResult res = ca_arcs(sc, i, out.R[i], in.slack, in.scheduler, rescue_ok);
-        if (res.rescue) budget.admit(i);
+        const ArcsResult res = ca_arcs(in.ev.s, i, out.R[i], in.slack, in.scheduler, budget);
         out.stop[i] = res.tq; out.W[i] = res.W; out.WQ[i] = res.WQ;
         cycles += static_cast<i64>(COST_PLANE) * (res.W + res.WQ);
         Witness w = to_witness(in.ev.frame, in.ev.epoch, i, out.R[i], res);
+        seal(w);
         out.sidecar[i] = w;
         if (hooks.witness) hooks.witness(hooks.ctx, i, in.ev, w);
         const Verdict v = checker.check(in.ev, w);
@@ -58,7 +55,7 @@ void run_frame(const FrameIn& in, const Hooks& hooks, FrameOut& out) {
     Evidence replayed = in.ev;
     if (hooks.evidence_after_check) hooks.evidence_after_check(hooks.ctx, replayed);
     cycles += COST_COMMIT + in.extra_cycles;
-    Outcome o;
+    Retired o;
     Gate gate;
     gate.commit(in.zB, out.R, gct, replayed, cycles, checker.fault(), o);
     for (int c = 0; c < NCLS; ++c) { out.z[c] = o.z[c]; out.dz[c] = o.dz[c]; }

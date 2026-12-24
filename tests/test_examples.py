@@ -70,19 +70,22 @@ def test_an_attack_that_changes_nothing_commits_what_the_reference_gives(tmp_pat
 
 
 @needs_sim
-def test_frame_on_rtl():
-    r = run("examples/frame_on_rtl.py")
-    assert r.returncode == 0 and "equal to the integer reference: True" in r.stdout and "certification" in r.stdout, r.stdout + r.stderr
+def test_digit_on_rtl():
+    r = run("examples/digit_on_rtl.py")
+    assert r.returncode == 0 and "equal to the integer reference, bit for bit: True" in r.stdout and "no relation work" not in r.stdout, r.stdout + r.stderr
+    lanes = {ln[:17].strip(): ln[18:] for ln in r.stdout.splitlines() if "\u2588" in ln}
+    assert set(lanes) == {"image comes in", "base engine", "lattice leaves it", "trunk", "base logits", "certification", "checker", "replay", "result goes out"}
+    assert lanes["trunk"].index("\u2588") < lanes["base logits"].index("\u2588")              # the trunk works while the engine still does
 
 
 @needs_sim
-@pytest.mark.skipif(os.environ.get("ACCORD_FULL_COSIM") != "1", reason="builds a second simulation: ACCORD_FULL_COSIM=1")
-def test_frame_on_rtl_records_its_signals(tmp_path):
-    f = tmp_path / "frame.fst"
-    r = run("examples/frame_on_rtl.py", "--waves", f)
+@pytest.mark.skipif(os.environ.get("ACCORD_FULL_RTL") != "1", reason="builds a second simulation: ACCORD_FULL_RTL=1")
+def test_digit_on_rtl_records_its_signals(tmp_path):
+    f = tmp_path / "digit.fst"
+    r = run("examples/digit_on_rtl.py", "--waves", f)
     if r.returncode and "zlib" in r.stderr:
         pytest.skip("needs zlib1g-dev")
-    assert r.returncode == 0 and "equal to the integer reference: True" in r.stdout, r.stdout + r.stderr
+    assert r.returncode == 0 and "bit for bit: True" in r.stdout, r.stdout + r.stderr
     assert f.read_bytes()[:1] == b"\x00" and f.stat().st_size > 100_000               # an FST file begins with a header block
 
 

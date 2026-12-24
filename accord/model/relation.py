@@ -1,9 +1,8 @@
 """Relation path in torch: the integer-faithful training forward (accord/model/functional.py) with
 straight-through gradients.
 
-Not executed in the environment this file was written in (no torch there); the arithmetic itself is
-verified through the NumPy backend of ``relation_forward`` (tests/test_model_functional.py), and
-tests/test_torch_model.py checks this backend against it wherever torch is installed.
+The arithmetic is the one of ``relation_forward``, whose NumPy backend tests/test_model_functional.py compares with the integer
+reference; tests/test_torch_model.py compares this backend with that one.
 """
 from __future__ import annotations
 
@@ -74,8 +73,9 @@ class RelationHead(nn.Module):
         from ..export.qparams import grid_classes
         self.spec, self.ncls = spec, ncls
         rng = np.random.default_rng(torch.initial_seed() % (1 << 32))
-        self.latents = nn.ParameterDict(
-            {k: nn.Parameter(torch.as_tensor(v, dtype=torch.float32))
+        self.units = dict(spec.units)
+        self.latents = nn.ParameterDict(                                  # the tables, each in its unit
+            {k: nn.Parameter(torch.as_tensor(v / self.units[k], dtype=torch.float32))
              for k, v in init_latents(rng, spec, ncls).items()})
         n = spec.anchor.N
         # [choice] tie order (score, source, coordinate) with source = token index, coordinate = raster position
@@ -89,28 +89,32 @@ class RelationHead(nn.Module):
         bank[torch.arange(n), torch.arange(n) % spec.banks] = 1.0      # [choice] source j in bank j mod banks
         self.register_buffer("bank_onehot", bank)
 
-    def forward(self, H):
-        """H: (B, N, D) lattice (integer-valued). Returns the dict of ``relation_forward``; ``dz`` is the graph
-        correction (B, ncls) in the units of the base logits."""
+    def tables(self) -> dict:
+        """The latent tables in the units of the contract."""
+        return {k: v * self.units[k] for k, v in self.latents.items()}
+
+    def forward(self, H, degrees=None):
+        """H: (B, N, D) lattice (integer-valued); degrees: neighbours per destination (B, N), None for the maximum everywhere.
+        Returns the dict of ``relation_forward``; ``dz`` is the graph correction (B, ncls) in the units of the base logits."""
         noise = None
         if self.training and self.spec.protect_max > 0:
             # graph-aware quantization: protective masks are drawn per step and per source token
             noise = torch.rand(H.shape[0], self.spec.anchor.N, device=H.device, dtype=torch.float64)
-        return relation_forward(TorchOps(H.device), dict(self.latents.items()), H, self.spec, self._tie,
-                                protect_noise=noise)
+        return relation_forward(TorchOps(H.device), self.tables(), H, self.spec, self._tie,
+                                protect_noise=noise, degrees=degrees)
 
     def representation_errors(self):
         """(w - Q(w)) in step units for the quantized tables, for the representation penalty."""
         ops, a, s = TorchOps(self.bank_onehot.device), self.spec.anchor, self.spec
-        out = []
+        out, tables = [], self.tables()
         for name, bits in (("Wq", s.trunk_bits), ("Wk", s.trunk_bits), ("Wp", s.trunk_bits),
                            ("Bmat", a.BASIS_BITS), ("Wg", s.wg_bits)):
-            w = self.latents[name].double()
+            w = tables[name].double()
             out.append(w - quant(ops, w, bits).detach())
         return out
 
     @torch.no_grad()
     def qparams(self) -> dict:
         """Integer tables of the trained path (accord.export.qparams)."""
-        W = {k: v.detach().cpu().double().numpy() for k, v in self.latents.items()}
+        W = {k: v.detach().cpu().double().numpy() for k, v in self.tables().items()}
         return export_qparams(W, self.spec, (self._tie_source, self._tie_coord), self._classes)

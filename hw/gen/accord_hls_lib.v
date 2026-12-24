@@ -1736,17 +1736,17 @@ endmodule
 // Copyright (C) 2004-2026 Politecnico di Milano
 // Author(s): Fabrizio Ferrandi <fabrizio.ferrandi@polimi.it>
 // License: MIT
-`ifndef _ASSIGN_SIGNED_FU_DEFINED
-`define _ASSIGN_SIGNED_FU_DEFINED
+`ifndef _ASSIGN_UNSIGNED_FU_DEFINED
+`define _ASSIGN_UNSIGNED_FU_DEFINED
 `timescale 1ns / 1ps
-module ASSIGN_SIGNED_FU(in1,
+module ASSIGN_UNSIGNED_FU(in1,
   out1);
   parameter BITSIZE_in1=1,
     BITSIZE_out1=1;
   // IN
-  input signed [BITSIZE_in1-1:0] in1;
+  input [BITSIZE_in1-1:0] in1;
   // OUT
-  output signed [BITSIZE_out1-1:0] out1;
+  output [BITSIZE_out1-1:0] out1;
   assign out1 = in1;
 endmodule
 `endif
@@ -2067,93 +2067,6 @@ module MUX2_GATE(sel,
       out1 = in1;
     end
   end
-
-endmodule
-`endif
-
-// This component is part of the PANDA/BAMBU IP LIBRARY
-// Copyright (C) 2013-2026 Politecnico di Milano
-// Author(s): Fabrizio Ferrandi <fabrizio.ferrandi@polimi.it>
-// License: MIT
-`ifndef _PROXY_CTRLN_DEFINED
-`define _PROXY_CTRLN_DEFINED
-`timescale 1ns / 1ps
-module PROXY_CTRLN(in1,
-  in2,
-  in3,
-  in4,
-  sel_LOAD,
-  sel_STORE,
-  out1,
-  proxy_in1,
-  proxy_in2,
-  proxy_in3,
-  proxy_sel_LOAD,
-  proxy_sel_STORE,
-  proxy_out1);
-  parameter BITSIZE_in1=1, PORTSIZE_in1=1,
-    BITSIZE_in2=1, PORTSIZE_in2=1,
-    BITSIZE_in3=1, PORTSIZE_in3=1,
-    BITSIZE_in4=1, PORTSIZE_in4=1,
-    BITSIZE_sel_LOAD=1, PORTSIZE_sel_LOAD=1,
-    BITSIZE_sel_STORE=1, PORTSIZE_sel_STORE=1,
-    BITSIZE_out1=1, PORTSIZE_out1=1,
-    BITSIZE_proxy_in1=1, PORTSIZE_proxy_in1=1,
-    BITSIZE_proxy_in2=1, PORTSIZE_proxy_in2=1,
-    BITSIZE_proxy_in3=1, PORTSIZE_proxy_in3=1,
-    BITSIZE_proxy_sel_LOAD=1, PORTSIZE_proxy_sel_LOAD=1,
-    BITSIZE_proxy_sel_STORE=1, PORTSIZE_proxy_sel_STORE=1,
-    BITSIZE_proxy_out1=1, PORTSIZE_proxy_out1=1;
-  // IN
-  input [(PORTSIZE_in1*BITSIZE_in1)+(-1):0] in1;
-  input [(PORTSIZE_in2*BITSIZE_in2)+(-1):0] in2;
-  input [(PORTSIZE_in3*BITSIZE_in3)+(-1):0] in3;
-  input [PORTSIZE_in4-1:0] in4;
-  input [PORTSIZE_sel_LOAD-1:0] sel_LOAD;
-  input [PORTSIZE_sel_STORE-1:0] sel_STORE;
-  input [(PORTSIZE_proxy_out1*BITSIZE_proxy_out1)+(-1):0] proxy_out1;
-  // OUT
-  output [(PORTSIZE_out1*BITSIZE_out1)+(-1):0] out1;
-  output [(PORTSIZE_proxy_in1*BITSIZE_proxy_in1)+(-1):0] proxy_in1;
-  output [(PORTSIZE_proxy_in2*BITSIZE_proxy_in2)+(-1):0] proxy_in2;
-  output [(PORTSIZE_proxy_in3*BITSIZE_proxy_in3)+(-1):0] proxy_in3;
-  output [PORTSIZE_proxy_sel_LOAD-1:0] proxy_sel_LOAD;
-  output [PORTSIZE_proxy_sel_STORE-1:0] proxy_sel_STORE;
-
-  wire [PORTSIZE_sel_STORE-1:0] int_sel_STORE;
-  wire [PORTSIZE_sel_LOAD-1:0] int_sel_LOAD;
-  assign int_sel_STORE = sel_STORE & in4;
-  assign int_sel_LOAD = sel_LOAD & in4;
-  generate
-  genvar i0;
-  for (i0=0; i0<PORTSIZE_out1; i0=i0+1)
-    begin : L0
-      assign out1[(i0+1)*BITSIZE_out1-1:i0*BITSIZE_out1] = proxy_out1[(i0+1)*BITSIZE_proxy_out1-1:i0*BITSIZE_proxy_out1];
-    end
-  endgenerate
-  generate
-  genvar i1;
-  for (i1=0; i1<PORTSIZE_in1; i1=i1+1)
-    begin : L1
-      assign proxy_in1[(i1+1)*BITSIZE_proxy_in1-1:i1*BITSIZE_proxy_in1] = int_sel_STORE[i1] ? in1[(i1+1)*BITSIZE_in1-1:i1*BITSIZE_in1] : 0;
-    end
-  endgenerate
-  generate
-  genvar i2;
-  for (i2=0; i2<PORTSIZE_in2; i2=i2+1)
-    begin : L2
-      assign proxy_in2[(i2+1)*BITSIZE_proxy_in2-1:i2*BITSIZE_proxy_in2] = int_sel_LOAD[i2]|int_sel_STORE[i2] ? in2[(i2+1)*BITSIZE_in2-1:i2*BITSIZE_in2] : 0;
-    end
-  endgenerate
-  generate
-  genvar i3;
-  for (i3=0; i3<PORTSIZE_in3; i3=i3+1)
-    begin : L3
-      assign proxy_in3[(i3+1)*BITSIZE_proxy_in3-1:i3*BITSIZE_proxy_in3] = int_sel_LOAD[i3]|int_sel_STORE[i3] ? in3[(i3+1)*BITSIZE_in3-1:i3*BITSIZE_in3] : 0;
-    end
-  endgenerate
-  assign proxy_sel_LOAD = int_sel_LOAD;
-  assign proxy_sel_STORE = int_sel_STORE;
 
 endmodule
 `endif
@@ -3545,35 +3458,6 @@ endmodule
 // Copyright (C) 2004-2026 Politecnico di Milano
 // Author(s): Fabrizio Ferrandi <fabrizio.ferrandi@polimi.it>
 // License: MIT
-`ifndef _register_STD_DEFINED
-`define _register_STD_DEFINED
-`timescale 1ns / 1ps
-module register_STD(clock,
-  reset,
-  in1,
-  wenable,
-  out1);
-  parameter BITSIZE_in1=1,
-    BITSIZE_out1=1;
-  // IN
-  input clock;
-  input reset;
-  input [BITSIZE_in1-1:0] in1;
-  input wenable;
-  // OUT
-  output [BITSIZE_out1-1:0] out1;
-  reg [BITSIZE_out1-1:0] reg_out1 =0;
-  assign out1 = reg_out1;
-  always @(posedge clock)
-    reg_out1 <= in1;
-
-endmodule
-`endif
-
-// This component is part of the PANDA/BAMBU IP LIBRARY
-// Copyright (C) 2004-2026 Politecnico di Milano
-// Author(s): Fabrizio Ferrandi <fabrizio.ferrandi@polimi.it>
-// License: MIT
 `ifndef _select_node_FU_DEFINED
 `define _select_node_FU_DEFINED
 `timescale 1ns / 1ps
@@ -3972,28 +3856,6 @@ endmodule
 // Copyright (C) 2004-2026 Politecnico di Milano
 // Author(s): Fabrizio Ferrandi <fabrizio.ferrandi@polimi.it>
 // License: MIT
-`ifndef _ui_max_node_FU_DEFINED
-`define _ui_max_node_FU_DEFINED
-`timescale 1ns / 1ps
-module ui_max_node_FU(in1,
-  in2,
-  out1);
-  parameter BITSIZE_in1=1,
-    BITSIZE_in2=1,
-    BITSIZE_out1=1;
-  // IN
-  input [BITSIZE_in1-1:0] in1;
-  input [BITSIZE_in2-1:0] in2;
-  // OUT
-  output [BITSIZE_out1-1:0] out1;
-  assign out1 = in1 > in2 ? in1 : in2;
-endmodule
-`endif
-
-// This component is part of the PANDA/BAMBU IP LIBRARY
-// Copyright (C) 2004-2026 Politecnico di Milano
-// Author(s): Fabrizio Ferrandi <fabrizio.ferrandi@polimi.it>
-// License: MIT
 `ifndef _ui_mul_node_FU_DEFINED
 `define _ui_mul_node_FU_DEFINED
 `timescale 1ns / 1ps
@@ -4314,31 +4176,6 @@ module ui_ternary_as_node_FU(in1,
   // OUT
   output [BITSIZE_out1-1:0] out1;
   assign out1 = in1 + in2 - in3;
-endmodule
-`endif
-
-// This component is part of the PANDA/BAMBU IP LIBRARY
-// Copyright (C) 2004-2026 Politecnico di Milano
-// Author(s): Fabrizio Ferrandi <fabrizio.ferrandi@polimi.it>
-// License: MIT
-`ifndef _ui_ternary_sa_node_FU_DEFINED
-`define _ui_ternary_sa_node_FU_DEFINED
-`timescale 1ns / 1ps
-module ui_ternary_sa_node_FU(in1,
-  in2,
-  in3,
-  out1);
-  parameter BITSIZE_in1=1,
-    BITSIZE_in2=1,
-    BITSIZE_in3=1,
-    BITSIZE_out1=1;
-  // IN
-  input [BITSIZE_in1-1:0] in1;
-  input [BITSIZE_in2-1:0] in2;
-  input [BITSIZE_in3-1:0] in3;
-  // OUT
-  output [BITSIZE_out1-1:0] out1;
-  assign out1 = in1 - in2 + in3;
 endmodule
 `endif
 

@@ -58,26 +58,26 @@ module accord_ip_regs (
     wire [5:0] rword = s_axi_araddr[7:2];
 
     // ---------------------------------------------------------------------------------------- start and done
-    // The IP takes a start in its first state. It is there when no call runs, and in the cycle in which it says done.
-    // (Its own idle output does not tell when a start is taken: it goes low as soon as start is up.)
-    reg  start_q, done_q, restart, busy, clash_q;
+    // The IP takes a start in its first state. How many cycles after done it is back there depends on its schedule, and only its
+    // idle output tells: it is up in the first state as long as start is down. So a start that is owed waits until idle is
+    // up. Then it is shown for one cycle, and that is the cycle in which the IP takes it.
+    reg  owed, start_q, done_q, restart, clash_q;
     wire wr_ctrl = wr & (wword == 6'd0) & s_axi_wstrb[0];
     wire rd_ctrl = rd & (rword == 6'd0);
-    wire taken   = start_q & (~busy | done);
+    wire give    = owed & idle;
     assign start = start_q;
     always @(posedge clk) begin
         if (!rst_n) begin
+            owed    <= 1'b0;
             start_q <= 1'b0;
             done_q  <= 1'b0;
             restart <= 1'b0;
-            busy    <= 1'b0;
             clash_q <= 1'b0;
         end else begin
             if (wr_ctrl) restart <= s_axi_wdata[7];
-            busy <= taken | (busy & ~done);
-            if (wr_ctrl & s_axi_wdata[0])  start_q <= 1'b1;
-            else if (taken)                start_q <= 1'b0;
-            else if (done & restart)       start_q <= 1'b1;
+            start_q <= give;
+            if (give)                                                       owed <= 1'b0;
+            else if ((wr_ctrl & s_axi_wdata[0]) | (done & restart))         owed <= 1'b1;
             if (done)                      done_q  <= 1'b1;
             else if (rd_ctrl)              done_q  <= 1'b0;
             if (clash)                     clash_q <= 1'b1;
@@ -114,7 +114,7 @@ module accord_ip_regs (
         value = 32'd0;
         if (rword[5])                value = counter_word;
         else if (rword[5:2] == 4'd1) value = control_word;
-        else if (rword == 6'd0)      value = {24'd0, restart, 3'd0, done_q, idle, done_q, start_q};
+        else if (rword == 6'd0)      value = {24'd0, restart, 3'd0, done_q, idle & ~owed, done_q, owed | start_q};
         else if (rword == 6'd1)      value = {31'd0, clash_q};
     end
     always @(posedge clk) begin
@@ -133,26 +133,32 @@ module accord_ip_regs (
     end
 
 `ifdef FORMAL
-    // The IP as this block sees it: it leaves its first state when it sees start there, runs for any number of
-    // cycles, and says done once when it is back. Its idle output is low while it runs, and in the first state as
-    // soon as start is up.
+    // The IP as this block sees it: it leaves its first state when it sees start there, runs for any number of cycles and
+    // says done once. It is back in its first state in that cycle or any number of cycles later. Its idle output is up in the
+    // first state as long as start is down.
     reg f_past = 1'b0;
     always @(posedge clk) f_past <= 1'b1;
     initial assume (!rst_n);
-    reg f_running, f_done;
-    (* anyseq *) wire f_ends;
+    reg f_first, f_running, f_done;
+    (* anyseq *) wire f_ends, f_back;
     always @(posedge clk) begin
         if (!rst_n) begin
+            f_first   <= 1'b1;
             f_running <= 1'b0;
             f_done    <= 1'b0;
         end else begin
-            if (!f_running) f_running <= start;
-            else if (f_ends) f_running <= 1'b0;
+            if (f_first) begin
+                f_first   <= !start;
+                f_running <= start;
+            end else if (f_running) begin
+                f_running <= !f_ends;
+                f_first   <= f_ends && f_back;
+            end else f_first <= f_back;
             f_done <= f_running & f_ends;
         end
     end
     always @(*) begin
-        assume (idle == (!f_running && !start));
+        assume (idle == (f_first && !start));
         assume (done == f_done);
     end
     // the master keeps a request until it is taken
@@ -170,19 +176,20 @@ module accord_ip_regs (
         if ($past(wr)) assert (s_axi_bvalid);
         if ($past(rd)) assert (s_axi_rvalid);
     end
-    // Calls: owed counts the starts that were asked for (by a write, or by done with restart set) and not begun.
-    // Requests that meet are one request, as in the interface this block copies. Every begun call was asked for,
-    // and the start line is up exactly while one is owed; busy follows the IP.
+    // Calls. A start is owed when it was asked for, by a write or by done with restart set, and has not begun; requests that meet
+    // are one request, as in the interface this block copies. Every start that is shown begins a call, every call was
+    // asked for, and an IP that waits in its first state begins a call that is owed in the next cycle.
     reg f_owed;
     always @(posedge clk)
-        if (!rst_n)                                  f_owed <= 1'b0;
-        else if (wr_ctrl && s_axi_wdata[0])          f_owed <= 1'b1;
-        else if (!f_running && f_owed)               f_owed <= 1'b0;
-        else if (done && restart)                    f_owed <= 1'b1;
+        if (!rst_n)                                                    f_owed <= 1'b0;
+        else if (wr_ctrl && s_axi_wdata[0])                            f_owed <= 1'b1;
+        else if (start)                                                f_owed <= 1'b0;
+        else if (done && restart)                                      f_owed <= 1'b1;
     always @(posedge clk) if (f_past && rst_n) begin
-        assert (start == f_owed);
-        assert (busy == (f_running | f_done));
-        if (f_running) assert (!f_done);
+        if (start) assert (f_first && f_owed);
+        if ($past(rst_n && f_first && f_owed && !start)) assert (start);
+        assert (f_owed == (owed | start_q));
+        assert (!(f_first && f_running));
     end
     // What the PS reads in CTRL: a start that is still owed, a call that has finished since CTRL was read last, and
     // whether the IP waits in its first state.
@@ -194,7 +201,7 @@ module accord_ip_regs (
     always @(posedge clk) if (f_past && rst_n) begin
         assert (done_q == f_finished);
         if ($past(rst_n && rd_ctrl))
-            assert (s_axi_rdata[3:0] == {$past(f_finished), $past(!f_running && !f_owed), $past(f_finished), $past(f_owed)});
+            assert (s_axi_rdata[3:0] == {$past(f_finished), $past(f_first && !f_owed), $past(f_finished), $past(f_owed)});
     end
     // One arbitrary register byte and one arbitrary counter: what was written last is what the IP sees, or the PS reads.
     (* anyconst *) reg [1:0] f_word;

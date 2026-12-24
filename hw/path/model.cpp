@@ -1,13 +1,21 @@
-// The relation path as a library: the Verilated RTL of path_tb.v (the complete path) or gate_tb.v (the gate with a
-// producer played from outside), and at its pins what stands there on a board: two DMA send channels, a DMA receive
-// channel and an AXI4-Lite master. accord/rtl.py loads it with ctypes.
+// The accelerator as a library: the Verilated RTL of system_tb.v (base engine and relation path), path_tb.v (the relation
+// path, with the PS in the place of the base engine) or gate_tb.v (the gate, with a producer played from outside), and at
+// its pins what stands there on a board: DMA send channels, a DMA receive channel and an AXI4-Lite master.
+// accord/rtl.py loads it with ctypes.
 //
 // Time passes only inside a call: run() for a number of cycles, the register accesses for as long as the handshakes
 // take, wait() until a transfer is over. Everything happens on the rising edge; the inputs of a cycle are set
 // before it and what the outputs show then is what was valid in that cycle.
-#ifdef GATE
+#if defined(GATE)
 #include "Vgate_tb.h"
 typedef Vgate_tb Top;
+#elif defined(SYSTEM)
+#include "Vsystem_tb.h"
+typedef Vsystem_tb Top;
+#define s_base_tvalid s_img_tvalid                               // the first send channel carries images here
+#define s_base_tready s_img_tready
+#define s_base_tdata s_img_tdata
+#define s_base_tlast s_img_tlast
 #else
 #include "Vpath_tb.h"
 typedef Vpath_tb Top;
@@ -33,7 +41,7 @@ enum OpKind : uint32_t { OP_WRITE = 0, OP_EVIDENCE = 1, OP_WITNESS = 2, OP_WAIT 
 
 // what the log records: the first and the last word of every packet at the pins between the parts
 enum Event : uint8_t { EV_BASE = 0, EV_FRAME, EV_WRITE, EV_EVIDENCE_IN, EV_WITNESS_IN, EV_EVIDENCE, EV_WITNESS, EV_READ, EV_OUT,
-                       EV_EXPIRED, EV_RECEIVED, EV_KINDS };
+                       EV_EXPIRED, EV_RECEIVED, EV_ENTER, EV_KINDS };
 struct Entry { uint64_t cycle; uint32_t kind; uint32_t index; };  // index: word number of this kind since reset
 
 struct Channel {                                                  // a DMA send channel at a stream slave port
@@ -87,9 +95,11 @@ struct Model {
         d.s_base_tdata = base.beats.empty() ? 0xDEADBEEFu : base.beats.front().data;
         d.s_base_tlast = !base.beats.empty() && base.beats.front().last;
 #ifndef GATE
+#ifndef SYSTEM
         d.s_frame_tvalid = offer(frame, cycle, pause(frame.idle));
         d.s_frame_tdata = frame.beats.empty() ? 0xDEADBEEFu : frame.beats.front().data;
         d.s_frame_tlast = !frame.beats.empty() && frame.beats.front().last;
+#endif
         d.poke_en = 0;
         if (!script.empty() && script.front().what == OP_POKE) {
             d.poke_en = 1; d.poke_addr = static_cast<uint16_t>(script.front().a); d.poke_bits = script.front().b;
@@ -119,9 +129,10 @@ struct Model {
         if (waves) waves->dump(cycle * 5000);
 #endif
         const bool b = d.s_base_tvalid && d.s_base_tready, o = d.m_out_tvalid && d.m_out_tready;
-#ifndef GATE
+#if defined(SYSTEM)
+        const bool f = false;
+#elif !defined(GATE)
         const bool f = d.s_frame_tvalid && d.s_frame_tready;
-        note(EV_FRAME, f);
 #else
         if (act) {
             const Op& op = script.front();
@@ -132,7 +143,9 @@ struct Model {
             }
         }
 #endif
-        note(EV_BASE, b);
+        note(EV_ENTER, b);
+        note(EV_BASE, d.ev_base);
+        note(EV_FRAME, d.ev_frame);
         note(EV_WRITE, d.ev_write);
         note(EV_EVIDENCE_IN, d.ev_evidence_in);
         note(EV_WITNESS_IN, d.ev_witness_in);
@@ -244,7 +257,7 @@ int pl_read(void* h, uint32_t addr, uint32_t* data) {
     return resp;
 }
 
-// A send transfer: n words, TLAST on the last one, offered from cycle `from` on. channel 0: base, 1: frame.
+// A send transfer: n words, TLAST on the last one, offered from cycle `from` on. channel 0: base or image, 1: frame.
 void pl_send(void* h, int channel, const uint32_t* words, uint64_t n, uint64_t from) {
     Model* m = static_cast<Model*>(h);
     Channel& c = channel == 0 ? m->base : m->frame;

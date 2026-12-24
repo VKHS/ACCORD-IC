@@ -11,8 +11,6 @@ turns that into a plain dict (JSON-serialisable), ``RegMap`` drives an MMIO obje
 The IPs of the open HLS flow have a fixed layout (hw/rtl/accord_ip_regs.v), the one ``accord.virtual.REGMAP`` holds:
 
     python -m accord.regmap --open-hls checker > regmaps/checker.json
-
-hw/pl/build_overlay.sh does this for either flow.
 """
 from __future__ import annotations
 

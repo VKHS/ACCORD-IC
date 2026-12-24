@@ -8,9 +8,11 @@ returns are this repository's example, not the paper's.
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 
-from . import certify, theory
+from . import certify, policy, theory
 from .config import ANCHOR, Anchor
 from .contract import Contract
 
@@ -103,14 +105,65 @@ def hls_stress_contract(seed: int = 4049) -> Contract:
 
 
 def hls_load_contract(seed: int = 2027) -> Contract:
-    """The paper's architecture under the paper's load: random tables again, but a request rule that asks for 17 % of
-    the destinations of an admitted frame at degree 1 and for 5 % at degree 2 (Fig. 3: about 3.5 of 16 per frame),
-    and position biases that keep the scores apart, so that most destinations close with their q6 prefixes. The load
-    of the paper, not its model: it serves to count cycles where the paper reports its interval."""
-    c = Contract.random(seed, sigma=4, theta_exit=1_000_000, s_msg=8, s_out=8, out_range=1 << 15, request_shares=(0.78, 0.17, 0.05))
+    """The paper's design point under the paper's load: its dimensions with the 100 classes of CIFAR-100, random tables again,
+    but a request rule that asks for 17 % of the destinations of an admitted frame at degree 1 and for 5 % at degree 2 (Fig. 3:
+    about 3.5 of 16 per frame), and position biases that keep the scores apart, so that most destinations close with their q6
+    prefixes. The load of the paper, not its model: it serves to count cycles and cells where the paper reports its own."""
+    c = Contract.random(seed, ncls=100, sigma=4, theta_exit=1_000_000, s_msg=8, s_out=8, out_range=1 << 15, request_shares=(0.78, 0.17, 0.05))
     c.sq = c.sk = 2
     c.bias = np.random.default_rng(seed + 1).integers(-1_200_000, 1_200_001, (c.a.N, c.a.N))
     return c
 
 
 CONTRACTS = {"test": hls_test_contract, "stress": hls_stress_contract, "load": hls_load_contract}
+
+
+class Network:
+    """A network as the hardware takes it, from a folder: ``contract.json`` (accord.export.cli) and ``engine.npz``
+    (accord.export.sbe_tables); for the simulations also the Verilog of its two IPs (hls/bambu/build.py), in ``rtl/`` or where
+    ``rtl`` says, and, if there are any, ``images.npz`` with images, labels and the logits of the base engine."""
+
+    def __init__(self, where, rtl=None):
+        from .sbe import SBETables
+        self.where = Path(where)
+        self.contract = Contract.from_json((self.where / "contract.json").read_text(encoding="utf-8"))
+        self.tables = SBETables.from_npz(self.where / "engine.npz")
+        self.images = self.labels = self.logits = None
+        if (self.where / "images.npz").is_file():
+            with np.load(self.where / "images.npz") as z:
+                self.images = z["images"]                                # uint8 (n, 32, 32, 3)
+                self.labels, self.logits = z["labels"].astype(np.int64), z["logits"].astype(np.int64)
+        self.rtl = Path(rtl) if rtl is not None else self.where / "rtl"
+
+    def board(self, **kw):
+        """The complete accelerator without a clock."""
+        from .virtual import VirtualBoard
+        return VirtualBoard(self.contract, self.tables, **kw)
+
+    def _by_margin(self) -> tuple[list, list]:
+        margin = np.array([policy.winner_rival(z)[2] for z in self.logits])
+        order = [int(k) for k in np.argsort(margin, kind="stable")]
+        return [k for k in order if margin[k] < self.contract.theta_exit], [k for k in order if margin[k] >= self.contract.theta_exit]
+
+    def hard(self, n: int) -> list[int]:
+        """The first n test images the base engine is not sure of, the least certain first: they do not exit."""
+        return self._by_margin()[0][:n]
+
+    def asking(self, n: int) -> list[int]:
+        """The first n of these for which the request rule asks for relations at all."""
+        return [k for k in self._by_margin()[0] if policy.requests(self.contract, self.logits[k]).any()][:n]
+
+    def easy(self, n: int) -> list[int]:
+        """The first n test images that exit through the base engine, the least certain first."""
+        return self._by_margin()[1][:n]
+
+
+class Digits(Network):
+    """The demonstration network of this repository (models/digits): the paper's architecture with ten classes, trained on
+    handwritten digits among pieces of other digits, with 297 test images and the Verilog of its two IPs. It shows the whole way
+    from an image to the visible logits on real input; it is not a network of the paper, whose data are CIFAR images."""
+
+    where = Path(__file__).resolve().parents[1] / "models" / "digits"
+
+    def __init__(self):
+        super().__init__(self.where)

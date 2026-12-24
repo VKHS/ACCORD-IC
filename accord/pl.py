@@ -3,17 +3,15 @@
 ``ProducerIP`` and ``CheckerIP`` do, packet for packet, what hls/src/accord_producer_top.cpp and
 hls/src/accord_checker_top.cpp do, on top of the integer reference (accord.certify, accord.checker,
 accord.gate). ``PL`` connects them as the block design does: the base packet goes to the checker IP, the
-producer IP gets its own packet (a copy of the base logits and the lattice), the evidence and witness
+producer IP gets its own packet (the lattice and a copy of the base logits), the evidence and witness
 queues run from the producer to the checker, and the payload buffer lies between them: the producer IP
 writes the payload rows of a frame into the frame's slot, and the checker's replay stage reads a row through
 the read port for a granted entry only (``PayloadBuffer.reads`` records every read).
 
 The model exists so that the PS driver (accord/driver.py) and the board scripts can be exercised without a
-board, and so that the word streams of the C++ top levels can be compared with an independent implementation
-(tests/test_stream.py). It has no notion of time: the deadline timer of the block design is an input, and
-its count of retired frames is the number of frames the checker IP has served. ``CheckerIP.steps`` gives the
-same decisions as a sequence of requests, which the co-simulation of hw/sim answers cycle by cycle against
-the RTL of the shell.
+board, and so that the words of the C++ top levels and of the RTL can be compared with an independent implementation
+(tests/test_stream.py, hw/path/run.py). It has no notion of time: the deadline timer of the shell is an input, and
+its count of retired frames is the number of frames the checker IP has served.
 """
 from __future__ import annotations
 
@@ -66,7 +64,7 @@ class ProducerIP:
         self.c, self.scheduler, self.skip = c, scheduler, skip
         self.slack = c.slack if slack is None else slack
         self.counters = [0] * st.PC_COUNT
-        self.admitted = 0                               # frames taken so far
+        self.admitted = 0                               # frames up to the last one taken
         self.work: list[int] = []
 
     def certify(self, frame: int, epoch: int, zB, ev: Evidence) -> list[list[int]]:
@@ -85,7 +83,7 @@ class ProducerIP:
                           rescue_ok=bool(R[i] == 2 and budget.would_admit(i)))
             if res.rescue:
                 budget.admit(i)
-            records.append(st.pack_witness(a, to_witness(frame, epoch, i, int(R[i]), res, a.DB, a.RMAX)))
+            records.append(st.pack_witness(a, to_witness(frame, epoch, i, int(R[i]), res, a.DB)))
             self.work.append(int(res.W + res.WQ))
             cnt[st.PC["req_r1" if R[i] == 1 else "req_r2"]] += 1
             cnt[st.PC["stop0"] + int(res.tq)] += 1
@@ -97,29 +95,35 @@ class ProducerIP:
         self.work.append(0)
         return records
 
-    def frame(self, packet: list[int], payload: PayloadBuffer, retired: int = 0):
-        """One frame from the producer's packet (base copy and lattice): (evidence packet or None, witness
-        records), after the payload rows have been written into the frame's slot of the payload buffer.
+    def frame(self, packet: list[int], payload: PayloadBuffer, retired: int = 0, now=None):
+        """One frame from the producer's packet with its number (``stream.tap``): (evidence packet or None, witness records),
+        after the payload rows have been written into the frame's slot of the payload buffer.
 
-        ``retired`` is the number of frames that have left the gate. With NONREUSE frames in flight the frame
-        window is closed: nothing is taken and the result is None. When this frame itself has left already (more
-        frames have retired than were taken before it), its packet is taken and nothing is computed."""
+        ``retired`` is the number of frames that have left the gate. With NONREUSE frames in flight the frame window is
+        closed: nothing is taken and the result is None. A frame that has left already is read to its end and nothing
+        is computed for it. ``now`` is the number of frames that have left when the trunk is through (the producer looks a
+        second time before it certifies); without it nothing has changed since."""
         c, a = self.c, self.c.a
-        if self.admitted - retired >= a.NONREUSE:
+        number = packet[1]
+        if number - retired >= a.NONREUSE:
             return None
-        frame, epoch, zB, H = st.unpack_frame(a, packet, c.ncls)
-        left = retired > self.admitted
-        self.admitted += 1
+        frame, epoch, zB, H = st.unpack_frame(a, [packet[0], *packet[2:]], c.ncls)
+        self.admitted = number + 1
+        gone = retired > number and self.skip
+        evidence = None
+        if not gone:                                    # the trunk works while the base engine does: no one knows z_B yet
+            ev = trunk(c, H, frame, epoch)
+            payload.write(ev, frame)                    # the rows, before anything names the frame
+            evidence = st.pack_evidence(a, ev)
+        gone = gone or (now is not None and now > number and self.skip)
         self.counters[st.PC["frames"]] += 1
         if policy.exit_test(c, zB):
             self.counters[st.PC["exit"]] += 1
-            return None, []
-        if left and self.skip:
+            return evidence, []
+        if gone:
             self.counters[st.PC["skipped"]] += 1
-            return None, []
-        ev = trunk(c, H, frame, epoch)
-        payload.write(ev, frame)                        # the rows, before anything names the frame
-        return st.pack_evidence(a, ev), self.certify(frame, epoch, zB, ev)
+            return evidence, []
+        return evidence, self.certify(frame, epoch, zB, ev)
 
 
 class CheckerIP:
@@ -129,14 +133,19 @@ class CheckerIP:
     def __init__(self, c: Contract):
         self.c = c
         self.checker = Checker(c)
-        self.recent: list[int] = []
+        self.recent: list[int] = []                 # the headers of the last frames
         self.pending: list[int] | None = None       # a record taken from the queue and not yet dealt with
         self.counters = [0] * st.CC_COUNT
 
+    def left(self, evidence: list[int], heads: list[int] | None = None) -> bool:
+        """True for a whole evidence packet of one of the last frames: every frame that exits leaves one behind, and
+        nobody asks for it. It is thrown away and not counted."""
+        heads = self.recent if heads is None else heads
+        return len(evidence) == st.sizes(self.c.a, self.c.ncls)["evidence"] and any(((h ^ evidence[0]) & 0x0FFFFFFF) == 0 for h in heads)
+
     def steps(self, base: list[int], *, fault_in: bool = False):
         """One frame as a generator: what the checker IP asks of its surroundings, in order, and what it does
-        with the answers. It returns the output packet. Driving it without a clock gives ``frame`` below;
-        driving it cycle by cycle against the RTL shell gives the timed model of hw/sim.
+        with the answers. It returns the output packet; ``frame`` below drives it without a clock.
 
             ("deadline",)                          -> expired; a look at the deadline timer: when the base packet is
                  here, before every replay, and as the last thing before the Commit (DeadlineOK of Eq. 2)
@@ -154,8 +163,9 @@ class CheckerIP:
         c, a, cnt = self.c, self.c.a, self.counters
         size = st.sizes(a, c.ncls)
         frame, epoch, zB = st.unpack_base(a, base)
-        id_ok = frame not in self.recent
-        self.recent = (self.recent + [frame])[-a.NONREUSE:]
+        id_ok = frame not in [st.head_fields(a, h)[0] for h in self.recent]
+        before = self.recent
+        self.recent = (self.recent + [st.head_word(a, frame, epoch)])[-a.NONREUSE:]
         exits = policy.exit_test(c, zB)
         cnt[st.CC["frames"]] += 1
         cnt[st.CC["id_reuse"]] += int(not id_ok)
@@ -201,7 +211,7 @@ class CheckerIP:
                         ok = min(int(q.min()), int(k.min())) >= -a.XBAR and max(int(q.max()), int(k.max())) < a.XBAR
                     if ok:
                         have, ev.q, ev.k = True, q, k
-                    else:
+                    elif not self.left(p, before):
                         cnt[st.CC["dropped"]] += 1
                 if self.pending is None and record is not None:
                     self.pending = record
@@ -216,7 +226,7 @@ class CheckerIP:
                         if st.head_fields(a, p[0])[2] == st.WK_END:
                             ended = True
                         else:
-                            v = self.checker.check(ev, st.unpack_witness(a, p))
+                            v = self.checker.check(ev, st.unpack_witness(a, p), sealed=st.sealed(p))
                             cnt[st.CC["reason0"] + st.REASONS.index(v.reason)] += 1
                             if v.grant is not None and gct.allocate(v.grant):
                                 cnt[st.CC["grants"]] += 1
@@ -247,13 +257,20 @@ class CheckerIP:
     def frame(self, base: list[int], evidence: deque, witness: deque, payload: PayloadBuffer, *,
               deadline_expired: bool = False, fault_in: bool = False) -> list[int]:
         """Serve one frame without a clock. An empty queue is a producer that stays silent until the deadline;
-        ``deadline_expired`` is the timer's answer whenever the frame looks at it."""
+        ``deadline_expired`` is the timer's answer whenever the frame looks at it. While the gate is idle, before the frame and
+        after it, evidence of frames that have left is thrown away."""
+        def idle() -> None:
+            while evidence and self.left(evidence[0]):
+                evidence.popleft()
+
+        idle()
         steps = self.steps(base, fault_in=fault_in)
         answer = None
         while True:
             try:
                 ask = steps.send(answer)
             except StopIteration as done:
+                idle()
                 return done.value
             if ask[0] == "poll":
                 answer = (True, None, None) if deadline_expired else (
@@ -284,10 +301,12 @@ class PL:
         self.evidence: deque = deque()
         self.witness: deque = deque()
         self.retired = 0                                # output packets so far: the count of the deadline timer
+        self.offered = 0                                # frame packets so far: the count of the tap
 
     def offer(self, packet: list[int]) -> None:
-        """A frame packet arrives at the producer's port."""
-        self.frames.append(packet)
+        """A frame packet arrives at the tap in front of the producer."""
+        self.frames.append(st.tap(packet, self.offered))
+        self.offered += 1
 
     def produce(self) -> bool:
         """The producer IP takes the next frame packet, if there is one and its frame window is open; what it

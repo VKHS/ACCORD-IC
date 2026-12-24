@@ -2,7 +2,7 @@
 //
 // A transfer is a number of 32-bit words from a word address. The channel reads 64-bit beats, in bursts that begin at
 // the first word and from then on at multiples of 128 bytes: a burst has at most 16 beats and never crosses a 4 KB
-// boundary, as AXI3 asks. The first and the last beat may hold a word that does not belong to the transfer; it is
+// boundary, as AXI asks. The first and the last beat may hold a word that does not belong to the transfer; it is
 // dropped. TLAST is up with the last word.
 //
 // The channel asks only for what its queue can take, so a beat that comes back is always taken. Read data therefore never

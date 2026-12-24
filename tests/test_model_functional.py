@@ -66,6 +66,26 @@ def test_forward_is_the_integer_reference(c):
         np.testing.assert_array_equal(out["sel"][b], sel_ref)
 
 
+@pytest.mark.parametrize("c", contracts()[1::3], ids=lambda c: f"N{c.a.N}-sigma{c.sigma}")
+def test_forward_with_a_degree_per_destination_is_what_the_hardware_serves(c):
+    """0, 1 or 2 neighbours per destination, as the request rule asks for them: the same sets and the same correction as the
+    integer reference with these destinations granted."""
+    rng = np.random.default_rng(12)
+    H = rng.integers(-60, 61, (5, c.a.N, c.a.D))
+    R = rng.choice(3, (5, c.a.N), p=(0.6, 0.25, 0.15))
+    R[0] = 0
+    out = relation_forward(OPS, latents_of(c), H, spec_of(c), c.tie_rank, degrees=R)
+    for b in range(len(H)):
+        ev = trunk(c, H[b])
+        committed = {i: reference_members(c, ev, i, int(R[b, i])) for i in range(c.a.N) if R[b, i]}
+        for i in range(c.a.N):
+            assert sorted(np.nonzero(out["sel"][b, i])[0]) == sorted(committed.get(i, ()))
+        np.testing.assert_array_equal(out["dz"][b], graph_int.correction(c, graph_int.messages(c, committed, ev.P)))
+    assert not out["dz"][0].any() and out["dz"][1:].any()
+    full = relation_forward(OPS, latents_of(c), H, spec_of(c), c.tie_rank)
+    np.testing.assert_array_equal(relation_forward(OPS, latents_of(c), H, spec_of(c), c.tie_rank, degrees=np.full_like(R, c.a.RMAX))["dz"], full["dz"])
+
+
 def test_ties_follow_the_contract_order():
     """Constant scores: every candidate ties, so the tie order alone decides the Top-R set."""
     c = Contract.random(5, sigma=0)

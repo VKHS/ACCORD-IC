@@ -45,7 +45,7 @@ def honest_witness(c: Contract, ev, i: int, R: int, **kw):
     cand = c.cand(i)
     p = certify.DestProblem(ev.q[i], ev.k[cand], c.bias[i, cand], c.tie_rank[cand])
     res = certify.ca_arcs(p, R, db=c.a.DB, sigma=c.sigma, **kw)
-    return res, certify.to_witness(ev.frame, ev.epoch, i, R, res, c.a.DB, c.a.RMAX)
+    return res, certify.to_witness(ev.frame, ev.epoch, i, R, res, c.a.DB)
 
 
 def complete(x, mask, rng, db: int):

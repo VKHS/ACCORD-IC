@@ -1,5 +1,5 @@
-// The producer IP from the open HLS flow: hw/gen/accord_producer_hls.v, with the pins of the IP that Vitis HLS
-// exports from the same source (see accord_checker_ip.v).
+// The producer IP: the core from the open HLS flow (accord_producer_hls.v, hls/bambu/build.py) with a control block around it
+// (see accord_checker_ip.v).
 //
 //   control words     0x10 SCHEDULER (0 gap, 1 level), 0x18 and 0x1C SLACK (64 bits, signed; negative: unlimited)
 //   counters          as in hls/include/accord_top.h, ProducerCounter

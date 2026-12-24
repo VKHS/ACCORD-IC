@@ -1,0 +1,34 @@
+{
+ "what": "hw/rtl/accord_sbe_*.v with random tables, simulated with Verilator (hw/sbe/run.py)",
+ "cycles": "cycles of this RTL: no measurement on a device",
+ "classes": {
+  "10": {
+   "images": 3,
+   "equal_to_the_model": true,
+   "equal_with_pauses": true,
+   "dense_equivalent_parameters": 827912,
+   "stored_bits_per_parameter": 1.3779,
+   "slowest_stage": 20736,
+   "first_lattice_word": 16446,
+   "logits_ready": 30199,
+   "interval": [
+    21141,
+    21141
+   ]
+  },
+  "100": {
+   "images": 3,
+   "equal_to_the_model": true,
+   "equal_with_pauses": true,
+   "dense_equivalent_parameters": 839432,
+   "stored_bits_per_parameter": 1.4414,
+   "slowest_stage": 20736,
+   "first_lattice_word": 16446,
+   "logits_ready": 30380,
+   "interval": [
+    21141,
+    21141
+   ]
+  }
+ }
+}

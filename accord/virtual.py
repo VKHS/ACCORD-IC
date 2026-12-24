@@ -1,29 +1,33 @@
 """A board without hardware: the PYNQ calls the PS driver uses, answered by the software PL (accord.pl).
 
 ``accord.driver.AccordDriver`` needs DMA channels with ``transfer`` and ``wait``, buffers from ``allocate``
-and MMIO objects with ``read`` and ``write``. ``VirtualBoard`` offers these and puts the model of the two
-IPs, the payload buffer and the queues behind them, so the driver, the bring-up script (hw/ps/bringup.py
---virtual) and anything else written for the board run on a laptop with the same calls and the same data.
+and MMIO objects with ``read`` and ``write``. ``VirtualBoard`` offers these and puts the integer base engine and the model
+of the two IPs, the payload buffer and the queues behind them, so the driver, the bring-up script
+(hw/ultra96/bringup.py --virtual) and anything else written for the board run on a laptop with the same calls and the same
+data.
 
     from accord.virtual import VirtualBoard
-    board = VirtualBoard(contract)
+    board = VirtualBoard(contract, tables)              # tables: the integers of the base engine (accord.sbe.SBETables)
     drv = board.driver()
     drv.start()
-    results = drv.infer(zB, H)
+    results = drv.classify(images)
+
+Without ``tables`` the board is the relation path alone, and the PS plays the base engine: ``drv.infer(zB, H)``.
 
 The virtual board has no clock: no frame meets its deadline or misses it, and there is no probe, whose
-registers are counts of cycles. For behaviour over cycles the same driver runs against the RTL of the shell
-in the co-simulation (hw/sim, ``SimBoard``); on hardware it runs on the overlay (``accord.driver.from_overlay``).
+registers are counts of cycles. For behaviour over cycles the same driver runs on the simulated RTL: ``accord.rtl.SystemBoard``
+at the streams of the accelerator, ``accord.ultra96.SimulatedUltra96`` at the ports of the PS. On the board it runs on the
+overlay: ``accord.ultra96.Ultra96``.
 
-``REGMAP`` is the register layout the virtual board uses for the two IPs. It has the form Vitis HLS gives an
-``s_axilite`` interface (control at 0x00, scalars from 0x10, an array behind its base address), but the
-addresses of a real IP come from its generated header (accord.regmap.parse_hw_header), not from here.
+``REGMAP`` is the register layout of the two IPs, the one hw/rtl/accord_ip_regs.v gives the IPs of the open HLS flow. It has
+the form Vitis HLS gives an ``s_axilite`` interface (control at 0x00, scalars from 0x10, an array behind its base address);
+the addresses of an IP that Vitis HLS has built come from its generated header (accord.regmap.parse_hw_header).
 """
 from __future__ import annotations
 
 import numpy as np
 
-from . import stream as st
+from . import sbe, shell as sh, stream as st
 from .contract import Contract
 from .driver import SCHEDULERS, AccordDriver
 from .pl import PL
@@ -69,10 +73,13 @@ class IpRegisters:
 
 
 class VirtualBoard:
-    """The software PL behind DMA channels and AXI4-Lite registers."""
+    """The software PL behind DMA channels and AXI4-Lite registers: the complete accelerator with the ``tables`` of a base
+    engine, the relation path without."""
 
-    def __init__(self, c: Contract, producer_dead: bool = False):
-        self.c, self.pl = c, PL(c)
+    def __init__(self, c: Contract, tables=None, *, producer_dead: bool = False):
+        if tables is not None and tables.head.shape[0] != c.ncls:
+            raise ValueError(f"the base engine has {tables.head.shape[0]} classes, the contract {c.ncls}")
+        self.c, self.tables, self.pl = c, tables, PL(c)
         self.size = st.sizes(c.a, c.ncls)
         self.producer_dead = producer_dead              # the producer takes nothing: every frame retires z_B
         self.burst, self.out_count = 1, 0
@@ -102,10 +109,13 @@ class VirtualBoard:
         if name == "out":
             self._out = buf
             return
-        self._pending[name] = np.array(buf, dtype=np.uint32)
-        if len(self._pending) < 2:
-            return
-        base, frames = self._pending.pop("base"), self._pending.pop("frame")
+        if name == "image":
+            base, frames = self._engine(np.array(buf, dtype=np.uint32))
+        else:
+            self._pending[name] = np.array(buf, dtype=np.uint32)
+            if len(self._pending) < 2:
+                return
+            base, frames = self._pending.pop("base"), self._pending.pop("frame")
         nb, nf, no = self.size["base"], self.size["frame"], self.size["out"]
         taking = True                                   # the receive transfer still takes words
         if not self.producer_dead:
@@ -124,9 +134,21 @@ class VirtualBoard:
                 self._out[f * no:(f + 1) * no] = words
                 taking = not tlast                      # an AXI DMA ends the transfer at TLAST
 
+    def _engine(self, words: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """The base packets and the frame packets of a burst of images."""
+        a, side = self.c.a, self.tables.side
+        base, frames = [], []
+        for packet in words.reshape(-1, sh.image_words(side)):
+            frame, epoch, _ = st.head_fields(a, int(packet[0]))
+            H, zB = sbe.forward(self.tables, packet[1:].astype("<u4").view(np.uint8).reshape(side, side, 3))
+            base.append(st.pack_base(a, frame, epoch, zB))
+            frames.append(st.pack_frame(a, frame, epoch, zB, H))
+        return np.concatenate(base), np.concatenate(frames)
+
     def driver(self, **kw) -> AccordDriver:
-        return AccordDriver(self.c, send_base=self.Channel(self, "base"), send_frame=self.Channel(self, "frame"),
-                            recv_out=self.Channel(self, "out"), allocate=self.allocate,
+        sends = (dict(send_image=self.Channel(self, "image")) if self.tables is not None else
+                 dict(send_base=self.Channel(self, "base"), send_frame=self.Channel(self, "frame")))
+        return AccordDriver(self.c, **sends, recv_out=self.Channel(self, "out"), allocate=self.allocate,
                             producer=RegMap(self.regs["producer"], REGMAP["producer"]),
                             checker=RegMap(self.regs["checker"], REGMAP["checker"]), **kw)
 

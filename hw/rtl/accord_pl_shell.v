@@ -1,13 +1,17 @@
 // The shell of the relation path: everything in the programmable logic between the PS, the producer IP and
 // the checker IP that is not one of the two HLS IPs (paper Fig. 1).
 //
-//   base path           base_fifo      the Base FIFO: base packets from the PS to the checker IP
+//   base path           base_fifo      the Base FIFO: base packets from the base engine to the checker IP
 //                       out_fifo       output packets from the checker IP to the PS
-//   speculative layer   evidence_fifo  score words of the canonical evidence, producer IP to checker IP
+//   speculative layer   frame_tap      the lattice and a copy of the logits, base engine to producer IP: it listens and never
+//                                      holds the base engine back
+//                       evidence_fifo  score words of the canonical evidence, producer IP to checker IP
 //                       witness_fifo   witness records, producer IP to checker IP
 //                       payload_buffer the payload rows: write port for the producer IP, read port for the
 //                                      checker IP ("q8; guarded read port")
-//   trusted layer       deadline_timer DeadlineOK for the checker IP; the count of retired frames
+//   trusted layer       deadline_timer DeadlineOK for the checker IP; the count of retired frames. The time of a frame begins
+//                                      when it enters the programmable logic: with the header of its image, or of its
+//                                      base packet when the PS plays the base engine
 //   observer            probe          queue occupancies, frame latency, payload-port activity, for the PS
 //
 // The checker IP looks at `expired` between the steps of its work, and for the last time in the Commit itself. A
@@ -16,41 +20,56 @@
 // that every frame has left the gate by T_MAX (accord/shell.py, guard()).
 //
 // No logic joins the layers: every instance connects one port group to another, and the only signals that
-// cross are the ones drawn in Fig. 1. hw/formal proves on this module that the base path and the timer do
-// not depend on any producer-side input. The cocotb testbench of hw/sim runs this module with cycle-level
-// models of the two IPs and the PS; the block design of hw/pl instantiates it unchanged.
+// cross are the ones drawn in Fig. 1. hw/formal reads from the netlist of this module that the base path and the timer do
+// not depend on any producer-side input, and proves its blocks. It is part of accord_path.v, which hw/path simulates and the
+// overlay of the Ultra96-V2 contains.
 `timescale 1ns / 1ps
 module accord_pl_shell #(
     parameter integer AW_BASE     = 6,       // log2 of the words of the Base FIFO
+    parameter integer AW_FRAME    = 11,      // ... of the tap
     parameter integer AW_EVIDENCE = 11,      // ... of the evidence queue
     parameter integer AW_WITNESS  = 8,       // ... of the witness queue
     parameter integer AW_OUT      = 6,       // ... of the output queue
     parameter integer AW_PAYLOAD  = 9,       // ... of the payload buffer
     parameter integer T_MAX       = 80000,   // deadline in cycles
     parameter integer T_GUARD     = 2032,    // the timer expires this many cycles before T_MAX (see above)
-    parameter integer BASE_WORDS  = 11,      // words of a base packet
+    parameter integer ENTER_WORDS = 11,      // words of the packet a frame enters with: a base packet here, an image in accord_system
+    parameter integer FRAME_WORDS = 523,     // words of a frame packet: header, lattice, logits
+    parameter integer FRAME_DROP  = 1,       // the tap passes over a frame it has no room for (1), or holds the stream back (0)
     parameter integer OUT_WORDS   = 12,      // words of an output packet
     parameter integer TIMER_DEPTH = 8,       // frames the timer can follow at once (at most 7 are in the system)
     parameter integer HIST_SHIFT  = 12       // log2 of the latency histogram bin width in cycles
 ) (
     (* X_INTERFACE_INFO = "xilinx.com:signal:clock:1.0 clk CLK" *)
-    (* X_INTERFACE_PARAMETER = "ASSOCIATED_BUSIF s_base:m_base:s_evidence:m_evidence:s_witness:m_witness:s_out:m_out:s_axi, ASSOCIATED_RESET rst_n" *)
+    (* X_INTERFACE_PARAMETER = "ASSOCIATED_BUSIF s_base:m_base:s_frame:m_frame:s_evidence:m_evidence:s_witness:m_witness:s_out:m_out:s_axi, ASSOCIATED_RESET rst_n" *)
     input  wire        clk,
     (* X_INTERFACE_INFO = "xilinx.com:signal:reset:1.0 rst_n RST" *)
     (* X_INTERFACE_PARAMETER = "POLARITY ACTIVE_LOW" *)
     input  wire        rst_n,
 
-    // ---- PS: base packets in, output packets out (one DMA)
+    // ---- the stream a frame enters with, observed
+    input  wire        enter_tvalid,
+    input  wire        enter_tready,
+
+    // ---- base engine: base packets and frame packets in; PS: output packets out
     input  wire [31:0] s_base_tdata,
     input  wire        s_base_tlast,
     input  wire        s_base_tvalid,
     output wire        s_base_tready,
+    input  wire [31:0] s_frame_tdata,
+    input  wire        s_frame_tlast,
+    input  wire        s_frame_tvalid,
+    output wire        s_frame_tready,
     output wire [31:0] m_out_tdata,
     output wire        m_out_tlast,
     output wire        m_out_tvalid,
     input  wire        m_out_tready,
 
-    // ---- producer IP: evidence and witness streams, the write port of the payload buffer, retired frames
+    // ---- producer IP: its frame packets, evidence and witness streams, the write port of the payload buffer, retired frames
+    output wire [31:0] m_frame_tdata,
+    output wire        m_frame_tlast,
+    output wire        m_frame_tvalid,
+    input  wire        m_frame_tready,
     input  wire [31:0] s_evidence_tdata,
     input  wire        s_evidence_tlast,
     input  wire        s_evidence_tvalid,
@@ -111,10 +130,11 @@ module accord_pl_shell #(
     localparam integer AGE_BITS = $clog2(T_MAX + 1) + 1;       // an age counter stops at more than twice T_MAX
 
     wire [AW_BASE+1:0]     occ_base;
+    wire [AW_FRAME+1:0]    occ_frame;
     wire [AW_EVIDENCE+1:0] occ_evidence;
     wire [AW_WITNESS+1:0]  occ_witness;
     wire [AW_OUT+1:0]      occ_out;
-    wire [31:0]            elapsed, frames;
+    wire [31:0]            elapsed, frames, passed_over;
     wire                   retire_strobe, overflow;
 
     // ---------------------------------------------------------------------------------------- base path
@@ -131,6 +151,12 @@ module accord_pl_shell #(
         .occupancy(occ_out));
 
     // ---------------------------------------------------------------------------------------- speculative layer
+    accord_frame_tap #(.AW(AW_FRAME), .WORDS(FRAME_WORDS), .DROP(FRAME_DROP)) frame_tap (
+        .clk(clk), .rst_n(rst_n),
+        .s_tdata(s_frame_tdata), .s_tlast(s_frame_tlast), .s_tvalid(s_frame_tvalid), .s_tready(s_frame_tready),
+        .m_tdata(m_frame_tdata), .m_tlast(m_frame_tlast), .m_tvalid(m_frame_tvalid), .m_tready(m_frame_tready),
+        .occupancy(occ_frame), .dropped(passed_over));
+
     accord_axis_fifo #(.AW(AW_EVIDENCE), .DW(32)) evidence_fifo (
         .clk(clk), .rst_n(rst_n),
         .s_axis_tdata(s_evidence_tdata), .s_axis_tlast(s_evidence_tlast), .s_axis_tvalid(s_evidence_tvalid), .s_axis_tready(s_evidence_tready),
@@ -149,10 +175,10 @@ module accord_pl_shell #(
         .b_addr(pb_addr), .b_en(pb_en), .b_dout(pb_dout));
 
     // ---------------------------------------------------------------------------------------- trusted layer
-    accord_deadline_timer #(.T_MAX(T_MAX - T_GUARD), .BASE_WORDS(BASE_WORDS), .OUT_WORDS(OUT_WORDS), .DEPTH(TIMER_DEPTH),
+    accord_deadline_timer #(.T_MAX(T_MAX - T_GUARD), .IN_WORDS(ENTER_WORDS), .OUT_WORDS(OUT_WORDS), .DEPTH(TIMER_DEPTH),
                             .AGE_BITS(AGE_BITS)) deadline_timer (
         .clk(clk), .rst_n(rst_n),
-        .in_tvalid(s_base_tvalid), .in_tready(s_base_tready),
+        .in_tvalid(enter_tvalid), .in_tready(enter_tready),
         .out_tvalid(s_out_tvalid), .out_tready(s_out_tready),
         .expired(expired), .elapsed(elapsed), .frames(frames), .retired(retired),
         .retire_strobe(retire_strobe), .overflow(overflow));
@@ -164,6 +190,7 @@ module accord_pl_shell #(
         .occ_evidence({{(OW-AW_EVIDENCE-2){1'b0}}, occ_evidence}),
         .occ_witness({{(OW-AW_WITNESS-2){1'b0}}, occ_witness}),
         .occ_out({{(OW-AW_OUT-2){1'b0}}, occ_out}),
+        .occ_frame({{(OW-AW_FRAME-2){1'b0}}, occ_frame}), .passed_over(passed_over),
         .frames(frames), .retired(retired), .elapsed(elapsed), .expired(expired), .overflow(overflow),
         .retire_strobe(retire_strobe),
         .payload_write(pa_en & (|pa_we)), .payload_read(pb_en),

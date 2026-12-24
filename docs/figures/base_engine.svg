@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="742" viewBox="0 0 960 742" role="img" aria-labelledby="t d">
+<title id="t">The Stable Base Engine: seven folded convolutions and a classifier</title>
+<desc id="d">The seven convolution stages from left to right with their maps, weights and folding, and the head. Under each stage a bar with the cycles it needs for one image, against the frame interval the paper reports, and the cells Yosys counts. All stages work on an image at the same time; the last one gives the lattice token by token, the head pools it and gives the logits.</desc>
+<defs><marker id="ah1A1A1A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A1A1A"/></marker><marker id="at1A1A1A" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A1A1A"/></marker><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="ahD9D9D9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D9D9D9"/></marker><marker id="atD9D9D9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D9D9D9"/></marker></defs>
+<rect width="960" height="742" fill="#FFFFFF"/>
+<text x="24.0" y="30.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Layout: 3 × 3 convolutions, one weight kept of every four neighbouring input channels, except in the first</text>
+<rect x="146.0" y="44.0" width="93.0" height="30.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="192.5" y="63.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">stage 0</text>
+<text x="192.5" y="98.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">3 × 32 × 32</text>
+<text x="192.5" y="119.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">24 × 32 × 32</text>
+<text x="192.5" y="140.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1</text>
+<text x="192.5" y="161.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">6 bits</text>
+<text x="192.5" y="182.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">6 bits</text>
+<text x="192.5" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">648</text>
+<text x="192.5" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">3 × 12</text>
+<text x="192.5" y="283.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">36</text>
+<text x="192.5" y="304.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">DSP</text>
+<text x="192.5" y="325.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">18 × 216</text>
+<rect x="247.0" y="44.0" width="93.0" height="30.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="293.5" y="63.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">stage 1</text>
+<path d="M239.0,59.0 L247.0,59.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<text x="293.5" y="98.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">24 × 32 × 32</text>
+<text x="293.5" y="119.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">48 × 16 × 16</text>
+<text x="293.5" y="140.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">2</text>
+<text x="293.5" y="161.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">5 bits + 2</text>
+<text x="293.5" y="182.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">5 bits</text>
+<text x="293.5" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">10,368</text>
+<text x="293.5" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">2 × 16</text>
+<text x="293.5" y="283.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">32</text>
+<text x="293.5" y="304.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">DSP</text>
+<text x="293.5" y="325.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">81 × 224</text>
+<rect x="348.0" y="44.0" width="93.0" height="30.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="394.5" y="63.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">stage 2</text>
+<path d="M340.0,59.0 L348.0,59.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<text x="394.5" y="98.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">48 × 16 × 16</text>
+<text x="394.5" y="119.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">96 × 16 × 16</text>
+<text x="394.5" y="140.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1</text>
+<text x="394.5" y="161.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">4 bits + 2</text>
+<text x="394.5" y="182.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">4 bits</text>
+<text x="394.5" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">41,472</text>
+<text x="394.5" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">4 × 32</text>
+<text x="394.5" y="283.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">128</text>
+<text x="394.5" y="304.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">LUT</text>
+<text x="394.5" y="325.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">81 × 768</text>
+<rect x="449.0" y="44.0" width="93.0" height="30.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="495.5" y="63.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">stage 3</text>
+<path d="M441.0,59.0 L449.0,59.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<text x="495.5" y="98.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">96 × 16 × 16</text>
+<text x="495.5" y="119.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">120 × 8 × 8</text>
+<text x="495.5" y="140.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">2</text>
+<text x="495.5" y="161.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">4 bits + 2</text>
+<text x="495.5" y="182.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">4 bits</text>
+<text x="495.5" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">103,680</text>
+<text x="495.5" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">24 × 4</text>
+<text x="495.5" y="283.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">96</text>
+<text x="495.5" y="304.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">DSP</text>
+<text x="495.5" y="325.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">270 × 576</text>
+<rect x="550.0" y="44.0" width="93.0" height="30.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="596.5" y="63.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">stage 4</text>
+<path d="M542.0,59.0 L550.0,59.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<text x="596.5" y="98.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">120 × 8 × 8</text>
+<text x="596.5" y="119.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">160 × 8 × 8</text>
+<text x="596.5" y="140.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1</text>
+<text x="596.5" y="161.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">3 bits + 2</text>
+<text x="596.5" y="182.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">3 bits</text>
+<text x="596.5" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">172,800</text>
+<text x="596.5" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">10 × 16</text>
+<text x="596.5" y="283.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">160</text>
+<text x="596.5" y="304.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">LUT</text>
+<text x="596.5" y="325.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">270 × 800</text>
+<rect x="651.0" y="44.0" width="93.0" height="30.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="697.5" y="63.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">stage 5</text>
+<path d="M643.0,59.0 L651.0,59.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<text x="697.5" y="98.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">160 × 8 × 8</text>
+<text x="697.5" y="119.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">192 × 4 × 4</text>
+<text x="697.5" y="140.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">2</text>
+<text x="697.5" y="161.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">3 bits + 2</text>
+<text x="697.5" y="182.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">3 bits</text>
+<text x="697.5" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">276,480</text>
+<text x="697.5" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">40 × 4</text>
+<text x="697.5" y="283.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">160</text>
+<text x="697.5" y="304.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">LUT</text>
+<text x="697.5" y="325.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">432 × 800</text>
+<rect x="752.0" y="44.0" width="93.0" height="30.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="798.5" y="63.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">stage 6</text>
+<path d="M744.0,59.0 L752.0,59.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<text x="798.5" y="98.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">192 × 4 × 4</text>
+<text x="798.5" y="119.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">128 × 4 × 4</text>
+<text x="798.5" y="140.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1</text>
+<text x="798.5" y="161.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">4 bits + 2</text>
+<text x="798.5" y="182.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">8 bits signed</text>
+<text x="798.5" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">221,184</text>
+<text x="798.5" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">16 × 8</text>
+<text x="798.5" y="283.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">128</text>
+<text x="798.5" y="304.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">LUT</text>
+<text x="798.5" y="325.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">432 × 768</text>
+<text x="24.0" y="98.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">in</text>
+<text x="24.0" y="119.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">out</text>
+<text x="24.0" y="140.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">stride</text>
+<text x="24.0" y="161.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">weights</text>
+<text x="24.0" y="182.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">activations</text>
+<text x="24.0" y="203.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">parameters</text>
+<text x="24.0" y="238.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Folding: every cycle a stage multiplies this many weights for each of so many output channels</text>
+<text x="24.0" y="262.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">weights × channels</text>
+<text x="24.0" y="283.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">multipliers</text>
+<text x="24.0" y="304.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">built from</text>
+<text x="24.0" y="325.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">weight memory</text>
+<text x="24.0" y="372.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Cycles per image</text>
+<path d="M136.0,542.0 L853.0,542.0" fill="none" stroke="#D9D9D9" stroke-width="1.0"/>
+<text x="130.0" y="546.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">0</text>
+<path d="M136.0,495.1 L853.0,495.1" fill="none" stroke="#D9D9D9" stroke-width="1.0"/>
+<text x="130.0" y="499.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">10,000</text>
+<path d="M136.0,448.2 L853.0,448.2" fill="none" stroke="#D9D9D9" stroke-width="1.0"/>
+<text x="130.0" y="452.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">20,000</text>
+<path d="M136.0,401.4 L853.0,401.4" fill="none" stroke="#D9D9D9" stroke-width="1.0"/>
+<text x="130.0" y="405.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">30,000</text>
+<path d="M136.0,396.7 L853.0,396.7" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="7 4"/>
+<rect x="602.1" y="379.3" width="249.9" height="15.0" fill="#FFFFFF" fill-opacity="0.94" stroke="none"/>
+<text x="849.0" y="390.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">frame interval the paper reports: 31,000</text>
+<rect x="160.0" y="455.6" width="65.0" height="86.4" rx="2" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="192.5" y="450.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">18,432</text>
+<text x="192.5" y="562.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1,340</text>
+<text x="192.5" y="580.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">38</text>
+<text x="192.5" y="598.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">0</text>
+<rect x="261.0" y="444.8" width="65.0" height="97.2" rx="2" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="293.5" y="439.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">20,736</text>
+<text x="293.5" y="562.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1,776</text>
+<text x="293.5" y="580.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">33</text>
+<text x="293.5" y="598.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1</text>
+<rect x="362.0" y="444.8" width="65.0" height="97.2" rx="2" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="394.5" y="439.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">20,736</text>
+<text x="394.5" y="562.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">7,016</text>
+<text x="394.5" y="580.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">2</text>
+<text x="394.5" y="598.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">12.5</text>
+<rect x="463.0" y="461.0" width="65.0" height="81.0" rx="2" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="495.5" y="456.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">17,280</text>
+<text x="495.5" y="562.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">2,105</text>
+<text x="495.5" y="580.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">97</text>
+<text x="495.5" y="598.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">13.5</text>
+<rect x="564.0" y="461.0" width="65.0" height="81.0" rx="2" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="596.5" y="456.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">17,280</text>
+<text x="596.5" y="562.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">4,825</text>
+<text x="596.5" y="580.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1</text>
+<text x="596.5" y="598.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">14</text>
+<rect x="665.0" y="509.6" width="65.0" height="32.4" rx="2" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="697.5" y="504.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">6,912</text>
+<text x="697.5" y="562.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">3,751</text>
+<text x="697.5" y="580.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1</text>
+<text x="697.5" y="598.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">18.5</text>
+<rect x="766.0" y="509.6" width="65.0" height="32.4" rx="2" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.0"/>
+<text x="798.5" y="504.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">6,912</text>
+<text x="798.5" y="562.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">4,078</text>
+<text x="798.5" y="580.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">1</text>
+<text x="798.5" y="598.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">14</text>
+<text x="24.0" y="562.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">LUT (Yosys)</text>
+<text x="24.0" y="580.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">DSP blocks</text>
+<text x="24.0" y="598.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">block RAM, 36 Kb</text>
+<rect x="24.0" y="616.0" width="446.0" height="116.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="34.0" y="647.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">At the end</text>
+<text x="34.0" y="663.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">head: sums over the 16 tokens, a q8 activation, 12,800 weights</text>
+<text x="34.0" y="679.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">of 6 bits for 100 classes, 25 classes at a time</text>
+<text x="34.0" y="694.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">z_B ready 30,199 cycles after an image began (simulated RTL);</text>
+<text x="34.0" y="710.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the paper reports 30.8k on the board</text>
+<rect x="484.0" y="616.0" width="466.0" height="116.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<text x="494.0" y="647.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">In all, with 100 classes</text>
+<text x="494.0" y="663.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">839,432 dense-equivalent parameters at 1.44 stored bits</text>
+<text x="494.0" y="679.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">paper: 0.84M at 1.44 bits</text>
+<text x="494.0" y="694.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">26.3k LUT, 27.6k FF, 200 DSP, 76.5 block RAMs (Yosys estimate)</text>
+<text x="494.0" y="710.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">paper: 23.4k, 35.8k, 57, 35 after routing, tokenizer and FIFO included</text>
+</svg>

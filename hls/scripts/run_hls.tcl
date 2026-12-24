@@ -7,8 +7,8 @@
 #   steps            any of: csim csynth export   (default: csim csynth)
 #
 # csim runs the whole testbench (kernels, attacks, the two top levels stream to stream) in one project.
-# csynth and export run once per IP; export writes the IP catalog entries that hw/pl/accord_overlay.tcl
-# adds to the block design. The producer IP is built from the sidecar's sources only and the checker IP from
+# csynth and export run once per IP; export writes the IP and its Verilog. The overlay of this repository takes the Verilog of the open
+# HLS flow (hw/ultra96/collect.py); docs/HARDWARE.md says what these would need to take its place. The producer IP is built from the sidecar's sources only and the checker IP from
 # the checker's and the gate's: neither project lists a source file of the other.
 set here      [file dirname [file normalize [info script]]]
 set hls_root  [file normalize [file join $here ..]]

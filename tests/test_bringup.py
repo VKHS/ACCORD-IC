@@ -1,4 +1,4 @@
-"""The comparison the board bring-up script makes (hw/ps/bringup.py), exercised without a board.
+"""The comparison the board bring-up script makes (hw/ultra96/bringup.py), exercised without a board.
 
 The "board" here is the software PL behind the driver fakes of tests/test_driver.py. The script's own replay
 and comparison functions must report nothing for a faithful board, must stay in step when the board retires
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def load_bringup():
-    spec = importlib.util.spec_from_file_location("accord_bringup", ROOT / "hw" / "ps" / "bringup.py")
+    spec = importlib.util.spec_from_file_location("accord_bringup", ROOT / "hw" / "ultra96" / "bringup.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod

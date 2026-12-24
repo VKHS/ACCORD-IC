@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Formal checks of the relation-path shell and of the control logic around the generated IPs (hw/rtl), with open tools.
+"""Formal checks of the shell and of the control logic around the generated IPs (hw/rtl), with open tools.
 
     python3 hw/formal/run.py                 run everything, print a table
     python3 hw/formal/run.py --check         ... and compare with ledger/rtl_formal.json
@@ -11,7 +11,7 @@ Two kinds of check:
 proofs   SymbiYosys with the Z3 solver. Each RTL block carries its properties in an ``ifdef FORMAL`` section;
          the .sby files of this directory prove them by k-induction for every instance of the shell, with the
          parameters it has at the anchor (accord.shell.parameters), for the register blocks and the address
-         decoder of hw/rtl/accord_path.v, and for the DMA channels and the bridge of hw/rtl/accord_zynq.v. The covers
+         decoder of hw/rtl/accord_path.v, and for the DMA channels and the bridge of hw/rtl/accord_ultra96.v. The covers
          run on small instances and must all be reached, which shows that the properties are not satisfied vacuously.
 
 cones    Yosys on the shell at the anchor parameters. For every group of outputs the inputs in its cone of
@@ -19,8 +19,8 @@ cones    Yosys on the shell at the anchor parameters. For every group of outputs
          the inputs the group is allowed to depend on. An input that is not in the cone of an output cannot
          influence it, whatever the two IPs and the PS do. This is how the layer separation of the paper's
          Fig. 1 is checked on the shell: nothing from the producer reaches the base path, the output path or
-         the deadline timer, the read port of the payload buffer cannot change the memory, and the probe
-         drives nothing but its own bus.
+         the deadline timer, nothing at all holds the base engine's stream to the producer back, the read port of the
+         payload buffer cannot change the memory, and the probe drives nothing but its own bus.
 
 Tools: ``sby``, ``yosys`` and ``yosys-smtbmc`` if they are on the path, else the YoWASP builds
 (``pip install yowasp-yosys z3-solver``).
@@ -38,13 +38,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-RTL = ["accord_axis_fifo.v", "accord_tdp_ram.v", "accord_probe.v", "accord_deadline_timer.v", "accord_pl_shell.v"]
+RTL = ["accord_axis_fifo.v", "accord_tdp_ram.v", "accord_probe.v", "accord_deadline_timer.v", "accord_frame_tap.v", "accord_pl_shell.v"]
 
 # block, {task: the instances of the design it proves (None: covers on a small instance)}, what is proved
 PROOFS = [
-    ("axis_fifo", {"base": ["base_fifo", "out_fifo"], "witness": ["witness_fifo"], "evidence": ["evidence_fifo"],
-                   "read": ["dma.base.queue", "dma.frame.queue"], "write": ["dma.out.queue"], "cover": None},
+    ("axis_fifo", {"base": ["base_fifo", "out_fifo"], "witness": ["witness_fifo"], "evidence": ["evidence_fifo", "frame_tap.words"],
+                   "numbers": ["frame_tap.numbers"], "read": ["dma.img.queue"], "write": ["dma.out.queue"], "cover": None},
      "capacity; one arbitrary word comes out unchanged, once and in order; master side stable"),
+    ("frame_tap", {"prove": ["frame_tap"], "cover": None},
+     "the base engine is never held back; a frame is taken whole or passed over whole, and every word of a taken one has its place"),
     ("tdp_ram", {"prove": ["payload_buffer"]}, "the read port returns what the write port wrote last and changes nothing"),
     ("deadline_timer", {"prove": ["deadline_timer"], "cover": None},
      "one arbitrary frame keeps its counter; elapsed and expired are its age; overflow stays"),
@@ -54,12 +56,12 @@ PROOFS = [
      "AXI4-Lite responses; every call of an IP was asked for, and none is begun twice; one arbitrary register byte and counter"),
     ("axil_decoder", {"prove": ["control"], "cover": None},
      "one answer per request, one at a time, from the block that was addressed; nothing reaches another block"),
-    # around the path on a Zynq (hw/rtl/accord_zynq.v)
-    ("dma_mm2s", {"prove": ["dma.base", "dma.frame"], "cover": None},
-     "exactly the beats that hold a transfer's words, in bursts AXI3 allows; the queue takes every beat that comes; requests and words keep still"),
+    # around the accelerator on the Ultra96-V2 (hw/rtl/accord_ultra96.v)
+    ("dma_mm2s", {"prove": ["dma.img"], "cover": None},
+     "exactly the beats that hold a transfer's words, in bursts AXI allows; the queue takes every beat that comes; requests and words keep still"),
     ("dma_s2mm", {"prove": ["dma.out"], "cover": None},
-     "every word at its place and none beyond the buffer, in bursts AXI3 allows whose beats are all there; requests and beats keep still"),
-    ("gp_bridge", {"prove": ["bridge"], "cover": None},
+     "every word at its place and none beyond the buffer, in bursts AXI allows whose beats are all there; requests and beats keep still"),
+    ("reg_bridge", {"prove": ["bridge"], "cover": None},
      "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error; "
      "nothing is taken in reset"),
 ]
@@ -71,14 +73,18 @@ WIT_IN = ["s_witness_tdata", "s_witness_tlast", "s_witness_tvalid", "m_witness_t
 PA_IN = ["pa_addr", "pa_en", "pa_we", "pa_din"]
 PB_IN = ["pb_addr", "pb_en"]
 AXI_IN = ["s_axi_awaddr", "s_axi_awvalid", "s_axi_wvalid", "s_axi_bready", "s_axi_araddr", "s_axi_arvalid", "s_axi_rready"]
-HANDSHAKES = ["s_base_tvalid", "m_base_tready", "s_out_tvalid", "m_out_tready", "s_evidence_tvalid", "m_evidence_tready",
+ENTER = ["enter_tvalid", "enter_tready"]
+FRAME_IN = ["s_frame_tdata", "s_frame_tlast", "s_frame_tvalid", "m_frame_tready"]
+HANDSHAKES = [*ENTER, "s_frame_tvalid", "m_frame_tready", "s_base_tvalid", "m_base_tready", "s_out_tvalid", "m_out_tready", "s_evidence_tvalid", "m_evidence_tready",
               "s_witness_tvalid", "m_witness_tready", "pa_en", "pa_we", "pb_en"]
 
 # group of outputs: (outputs, inputs the group may depend on besides clk and rst_n)
 CONES = {
     "base path": (["s_base_tready", "m_base_tdata", "m_base_tlast", "m_base_tvalid"], BASE_IN),
     "output path": (["s_out_tready", "m_out_tdata", "m_out_tlast", "m_out_tvalid"], OUT_IN),
-    "deadline timer": (["expired", "retired"], ["s_base_tvalid", "m_base_tready", "s_out_tvalid", "m_out_tready"]),
+    "deadline timer": (["expired", "retired"], [*ENTER, "s_out_tvalid", "m_out_tready"]),
+    "stream of the base engine": (["s_frame_tready"], []),
+    "frame tap": (["m_frame_tdata", "m_frame_tlast", "m_frame_tvalid"], FRAME_IN),
     "evidence queue": (["s_evidence_tready", "m_evidence_tdata", "m_evidence_tlast", "m_evidence_tvalid"], EVID_IN),
     "witness queue": (["s_witness_tready", "m_witness_tdata", "m_witness_tlast", "m_witness_tvalid"], WIT_IN),
     "payload write port": (["pa_dout"], PA_IN),
@@ -87,7 +93,7 @@ CONES = {
                "s_axi_rvalid"], HANDSHAKES + AXI_IN),
 }
 # an input that must be in the cone: the check would be empty if the netlist had lost the logic
-MUST_REACH = {"base path": "s_base_tdata", "output path": "s_out_tdata", "deadline timer": "s_out_tvalid",
+MUST_REACH = {"frame tap": "s_frame_tdata", "base path": "s_base_tdata", "output path": "s_out_tdata", "deadline timer": "s_out_tvalid",
               "evidence queue": "s_evidence_tdata", "witness queue": "s_witness_tdata", "payload write port": "pa_din",
               "payload read port": "pa_din", "probe": "pb_en"}
 
@@ -154,7 +160,9 @@ def run_cones(build: Path) -> dict:
     """Input cones of every output group of the shell at its default (anchor) parameters."""
     t = tools()
     rel = build.relative_to(ROOT)
-    lines = ["read_verilog -sv " + " ".join(f"hw/rtl/{f}" for f in RTL), "prep -flatten -top accord_pl_shell",
+    lines = ["read_verilog -sv " + " ".join(f"hw/rtl/{f}" for f in RTL),
+             "chparam -set FRAME_DROP 1 accord_pl_shell",         # as behind the base engine (hw/rtl/accord_system.v)
+             "prep -flatten -top accord_pl_shell",
              # the payload memory as registers and multiplexers, so that its two ports have separate cones;
              # the other memories stay cells (a cell is taken to pass every input to every output)
              "memory_map t:$mem_v2 n:*payload_buffer* %i"]
@@ -173,12 +181,12 @@ def run_cones(build: Path) -> dict:
         inputs = [x for x in got if x not in ("clk", "rst_n")]
         extra = sorted(set(inputs) - set(allowed))
         res[group] = {"outputs": outs, "inputs": inputs, "clock_reset": [x for x in got if x in ("clk", "rst_n")],
-                      "not_allowed": extra, "status": "pass" if not extra and MUST_REACH[group] in inputs else "fail"}
+                      "not_allowed": extra, "status": "pass" if not extra and (group not in MUST_REACH or MUST_REACH[group] in inputs) else "fail"}
     return res
 
 
 def all_inputs() -> list[str]:
-    return BASE_IN + OUT_IN + EVID_IN + WIT_IN + PA_IN + PB_IN + AXI_IN + ["s_axi_wdata", "s_axi_wstrb"]
+    return ENTER + FRAME_IN + BASE_IN + OUT_IN + EVID_IN + WIT_IN + PA_IN + PB_IN + AXI_IN + ["s_axi_wdata", "s_axi_wstrb"]
 
 
 def comparable(summary: dict) -> dict:

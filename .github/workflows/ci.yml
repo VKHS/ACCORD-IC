@@ -1,5 +1,6 @@
-# Everything that runs without vendor tools: the first commands of the README, the test suite with C simulation, the whole
-# relation path as RTL, the RTL of the shell (lint, timer testbench, co-simulation, proofs, cell estimate), and the figures.
+# Everything that runs without vendor tools: the first commands of the README, the test suite with C simulation, the complete
+# accelerator as RTL from an image to the visible logits, the overlay of the Ultra96-V2 from port to port, and the hand-written
+# RTL (lint, timer testbench, proofs, cell estimate).
 name: ci
 on:
   push:
@@ -31,14 +32,14 @@ jobs:
         with:
           python-version: "3.12"
       - name: system tools
-        run: sudo apt-get update && sudo apt-get install -y iverilog tcl librsvg2-bin
+        run: sudo apt-get update && sudo apt-get install -y iverilog verilator tcl librsvg2-bin
       - name: python packages
         run: pip install -e ".[dev,plots,hw,notebook]"
       - name: ap_int headers (for the ap_int builds of the C simulation)
         run: git clone --depth 1 https://github.com/Xilinx/HLS_arbitrary_Precision_Types.git "$RUNNER_TEMP/hls_ap"
       - name: test suite
         run: ACCORD_AP_INCLUDE="$RUNNER_TEMP/hls_ap/include" GNNACC_AP_INCLUDE="$RUNNER_TEMP/hls_ap/include" python -m pytest
-  whole-path:
+  accelerator:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -49,16 +50,18 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y verilator
       - name: python packages
         run: pip install -e ".[dev]"
-      - name: both IPs as RTL under the PS driver, every scenario against its record
+      - name: base engine and both IPs as RTL under the PS driver, every scenario against its record
         run: make path
-      - name: the PYNQ-Z2 overlay as RTL, from the processor's ports to the path
-        run: make zynq
-      - name: one frame in the terminal, the bring-up script, the tests of the path
+      - name: the base engine alone, with 10 and with 100 classes
+        run: make engine
+      - name: the overlay of the Ultra96-V2 as RTL, from the ports of the PS
+        run: make ultra96
+      - name: one digit in the terminal, the bring-up script, the tests of the hardware
         run: |
-          python examples/frame_on_rtl.py
-          python hw/ps/bringup.py --rtl --test-contract --synthetic 24
-          python -m pytest tests/test_path.py tests/test_zynq.py tests/test_examples.py
-  shell:
+          python examples/digit_on_rtl.py
+          python hw/ultra96/bringup.py --overlay --n 40
+          python -m pytest tests/test_path.py tests/test_ultra96.py tests/test_sbe.py tests/test_examples.py
+  blocks:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -66,13 +69,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: system tools
-        run: sudo apt-get update && sudo apt-get install -y iverilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog verilator
       - name: python packages
         run: pip install -e ".[dev,hw]"
       - name: RTL lint and timer testbench
         run: make rtl
-      - name: co-simulation of the relation path on the RTL shell
-        run: make cosim
       - name: proofs and cone check
         run: make formal
       - name: cell estimate

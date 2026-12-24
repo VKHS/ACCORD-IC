@@ -1,19 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="704" viewBox="0 0 960 704" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="775" viewBox="0 0 960 775" role="img" aria-labelledby="t d">
 <title id="t">Repository map</title>
 <desc id="d">The directories of the repository, what each holds, and how they feed each other: the contract and the reference model feed the kernels and their golden vectors; the ledger feeds the derived numbers and the figures. gnnacc/ is a separate accelerator with its own flow.</desc>
 <defs></defs>
-<rect width="960" height="704" fill="#FFFFFF"/>
-<rect x="10.0" y="10.0" width="632.0" height="684.0" rx="10" fill="#F7F7F7" stroke="#4D4D4D" stroke-width="1.8"/>
+<rect width="960" height="775" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="632.0" height="755.0" rx="10" fill="#F7F7F7" stroke="#4D4D4D" stroke-width="1.8"/>
 <text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre" font-weight="bold">ACCORD-IC</text>
-<text x="630.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Python, C++17, scripts</text>
+<text x="630.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Python, C++17, Verilog</text>
 <rect x="24.0" y="46.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="36.0" y="82.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord/</text>
 <text x="282.0" y="72.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">integer reference: arith, contract, certify, checker,</text>
 <text x="282.0" y="91.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">gate, rescue, policy, pipeline, theory</text>
 <rect x="24.0" y="117.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="36.0" y="153.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord/model, train, export</text>
-<text x="282.0" y="143.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">SBE + relation path, QAT recipe, bit</text>
-<text x="282.0" y="162.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">allocation; contract from a model</text>
+<text x="282.0" y="143.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">SBE + relation path, QAT recipe; contract</text>
+<text x="282.0" y="162.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">and tables of the engine from a model</text>
 <rect x="24.0" y="188.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="36.0" y="224.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord/stats, measure</text>
 <text x="282.0" y="214.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">McNemar, TOST, Clopper–Pearson,</text>
@@ -27,46 +27,50 @@
 <text x="282.0" y="356.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">kernels and two IP top levels, C++17; scripts</text>
 <text x="282.0" y="375.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">for Vitis HLS and an open HLS tool</text>
 <rect x="24.0" y="401.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="36.0" y="437.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">scripts/, examples/</text>
-<text x="282.0" y="427.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">golden vectors, derived numbers, figures;</text>
-<text x="282.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">short programs to start from</text>
+<text x="36.0" y="437.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">scripts/, examples/, slurm/</text>
+<text x="282.0" y="427.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">golden vectors, numbers, figures; short</text>
+<text x="282.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">programs to start from; cluster jobs</text>
 <rect x="24.0" y="472.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="36.0" y="508.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">ledger/</text>
 <text x="282.0" y="498.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">values of the paper; records of campaigns,</text>
 <text x="282.0" y="517.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">RTL runs and proofs; board runs (empty)</text>
 <rect x="24.0" y="543.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="36.0" y="579.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">hw/, slurm/</text>
-<text x="282.0" y="569.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">RTL, generated Verilog, simulations, proofs,</text>
-<text x="282.0" y="588.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">estimate; block design, bring-up; jobs</text>
+<text x="36.0" y="579.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">hw/</text>
+<text x="282.0" y="569.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">RTL and generated Verilog; the Ultra96-V2</text>
+<text x="282.0" y="588.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">overlay; simulations, proofs, estimate</text>
 <rect x="24.0" y="614.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="36.0" y="650.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">tests/, docs/, notebooks/</text>
-<text x="282.0" y="640.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">pytest suites; method, hardware, simulation,</text>
-<text x="282.0" y="659.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">figures, a page to try it; the PS notebook</text>
-<rect x="656.0" y="10.0" width="294.0" height="684.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="36.0" y="650.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">models/digits/</text>
+<text x="282.0" y="640.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">the demonstration network: tables, contract,</text>
+<text x="282.0" y="659.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">test images, Verilog of its two IPs</text>
+<rect x="24.0" y="685.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="36.0" y="721.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">tests/, docs/, notebooks/</text>
+<text x="282.0" y="711.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">pytest suites; method, hardware, simulation,</text>
+<text x="282.0" y="730.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">figures, a page to try it; the PS notebook</text>
+<rect x="656.0" y="10.0" width="294.0" height="755.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
 <text x="668.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">gnnacc/</text>
 <text x="938.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">separate IP</text>
-<rect x="670.0" y="46.0" width="266.0" height="92.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="803.0" y="80.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">hls/</text>
-<text x="803.0" y="97.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">kernel, 3 testbenches,</text>
-<text x="803.0" y="114.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">21 configs, mutants</text>
-<rect x="670.0" y="152.0" width="266.0" height="92.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="803.0" y="186.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pynq/</text>
-<text x="803.0" y="203.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">driver, bit-exact model,</text>
-<text x="803.0" y="220.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">emulated IP, GAT helper</text>
-<rect x="670.0" y="258.0" width="266.0" height="92.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="803.0" y="292.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">notebooks/</text>
-<text x="803.0" y="309.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">CIFAR-100 GAT notebook,</text>
-<text x="803.0" y="326.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">recorded PL-18 log</text>
-<rect x="670.0" y="364.0" width="266.0" height="92.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="803.0" y="398.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">ultra96_overlay/</text>
-<text x="803.0" y="415.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Vivado Tcl, build scripts,</text>
-<text x="803.0" y="432.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">timing gate</text>
-<rect x="670.0" y="470.0" width="266.0" height="92.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="803.0" y="504.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">tools/</text>
-<text x="803.0" y="521.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">resource model, exports,</text>
-<text x="803.0" y="538.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">report parsers, copy</text>
-<rect x="670.0" y="576.0" width="266.0" height="92.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="803.0" y="610.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">docs/</text>
-<text x="803.0" y="627.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">architecture, interface,</text>
-<text x="803.0" y="644.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">notebook, revision notes</text>
+<rect x="670.0" y="46.0" width="266.0" height="104.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="803.0" y="86.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">hls/</text>
+<text x="803.0" y="103.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">kernel, 3 testbenches,</text>
+<text x="803.0" y="120.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">21 configs, mutants</text>
+<rect x="670.0" y="164.0" width="266.0" height="104.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="803.0" y="204.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">pynq/</text>
+<text x="803.0" y="221.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">driver, bit-exact model,</text>
+<text x="803.0" y="238.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">emulated IP, GAT helper</text>
+<rect x="670.0" y="282.0" width="266.0" height="104.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="803.0" y="322.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">notebooks/</text>
+<text x="803.0" y="339.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">CIFAR-100 GAT notebook,</text>
+<text x="803.0" y="356.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">recorded PL-18 log</text>
+<rect x="670.0" y="400.0" width="266.0" height="104.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="803.0" y="440.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">ultra96_overlay/</text>
+<text x="803.0" y="457.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Vivado Tcl, build scripts,</text>
+<text x="803.0" y="474.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">timing gate</text>
+<rect x="670.0" y="518.0" width="266.0" height="104.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="803.0" y="558.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">tools/</text>
+<text x="803.0" y="575.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">resource model, exports,</text>
+<text x="803.0" y="592.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">report parsers, copy</text>
+<rect x="670.0" y="636.0" width="266.0" height="104.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="803.0" y="676.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">docs/</text>
+<text x="803.0" y="693.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">architecture, interface,</text>
+<text x="803.0" y="710.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">notebook, revision notes</text>
 </svg>

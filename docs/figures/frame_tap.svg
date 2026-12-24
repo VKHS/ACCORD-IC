@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="560" viewBox="0 0 960 560" role="img" aria-labelledby="t d">
+<title id="t">The frame tap: how the speculative layer listens to the base engine (hw/rtl/accord_frame_tap.v)</title>
+<desc id="d">The base engine puts the lattice of a frame on a stream while it computes. The tap is always ready. With the header word it decides once whether all words of the frame fit into its queue; then it takes the frame whole, or passes it over whole and counts it. Behind the header the producer gets the number of the frame, those passed over included, so that it stays in step. A frame that was passed over leaves the gate with its base logits.</desc>
+<defs><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="ah8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="at8F4A00" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8F4A00"/></marker><marker id="ahB3122E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B3122E"/></marker><marker id="atB3122E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B3122E"/></marker></defs>
+<rect width="960" height="560" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="940.0" height="300.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">accord_frame_tap</text>
+<text x="938.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">2,049 words, 3 frames</text>
+<rect x="24.0" y="92.0" width="150.0" height="108.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="99.0" y="127.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">base engine</text>
+<text x="99.0" y="143.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">header, 512 words of</text>
+<text x="99.0" y="159.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">lattice, the logits;</text>
+<text x="99.0" y="174.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">it never looks at ready</text>
+<polygon points="232.0,86.0 412.0,86.0 430.0,146.0 412.0,206.0 232.0,206.0 214.0,146.0" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="322.0" y="125.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">room for all?</text>
+<text x="322.0" y="142.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">at the header, once:</text>
+<text x="322.0" y="159.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">no more than 1,526</text>
+<text x="322.0" y="177.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">words waiting</text>
+<rect x="482.0" y="60.0" width="200.0" height="76.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="582.0" y="87.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">words</text>
+<text x="582.0" y="103.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">queue of 2,049 words</text>
+<text x="582.0" y="118.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">nothing of a taken frame is lost</text>
+<rect x="482.0" y="156.0" width="200.0" height="62.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="582.0" y="184.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">numbers</text>
+<text x="582.0" y="199.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">how many frames came before</text>
+<rect x="760.0" y="92.0" width="176.0" height="108.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
+<text x="848.0" y="126.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">producer IP</text>
+<text x="848.0" y="143.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">header, number, lattice,</text>
+<text x="848.0" y="158.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">logits; takes them when</text>
+<text x="848.0" y="174.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">it has time</text>
+<path d="M174.0,146.0 L214.0,146.0" fill="none" stroke="#4D4D4D" stroke-width="1.8" marker-end="url(#ah4D4D4D)"/>
+<rect x="158.3" y="68.6" width="71.3" height="15.0" fill="#FFF8F0" fill-opacity="0.94" stroke="none"/>
+<text x="194.0" y="80.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">ready = 1</text>
+<path d="M430.0,146.0 L456.0,146.0 L456.0,98.0 L482.0,98.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M456.0,146.0 L456.0,187.0 L482.0,187.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<rect x="429.4" y="78.1" width="27.6" height="15.6" fill="#FFF8F0" fill-opacity="0.94" stroke="none"/>
+<text x="454.0" y="90.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="end" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">yes</text>
+<path d="M682.0,98.0 L716.0,98.0 L716.0,130.0 L760.0,130.0" fill="none" stroke="#8F4A00" stroke-width="1.8" marker-end="url(#ah8F4A00)"/>
+<path d="M682.0,187.0 L716.0,187.0 L716.0,162.0 L760.0,162.0" fill="none" stroke="#8F4A00" stroke-width="1.4" marker-end="url(#ah8F4A00)"/>
+<rect x="214.0" y="246.0" width="468.0" height="50.0" rx="6" fill="#FBE6EA" stroke="#B3122E" stroke-width="1.4"/>
+<text x="448.0" y="275.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">no: passed over as a whole and counted; the probe shows the count</text>
+<path d="M322.0,206.0 L322.0,246.0" fill="none" stroke="#B3122E" stroke-width="1.4" marker-end="url(#ahB3122E)"/>
+<rect x="10.0" y="326.0" width="306.0" height="124.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="163.0" y="361.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Proved for every input</text>
+<text x="163.0" y="377.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the stream of the engine is never held back;</text>
+<text x="163.0" y="393.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">a frame is taken whole or not at all; the</text>
+<text x="163.0" y="408.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">header goes out first, then the number</text>
+<text x="163.0" y="424.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">(3-induction; hw/formal)</text>
+<rect x="327.0" y="326.0" width="306.0" height="124.0" rx="6" fill="#D8EFEA" stroke="#0B6155" stroke-width="1.4"/>
+<text x="480.0" y="361.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Read from the netlist</text>
+<text x="480.0" y="377.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the output that says ready to the base</text>
+<text x="480.0" y="393.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">engine depends on no input at all: there is</text>
+<text x="480.0" y="408.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">no path from the speculative layer to the</text>
+<text x="480.0" y="424.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">base path (the cone check of hw/formal)</text>
+<rect x="644.0" y="326.0" width="306.0" height="124.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="797.0" y="361.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Tried on the RTL</text>
+<text x="797.0" y="377.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">8 images before the producer was started: all</text>
+<text x="797.0" y="392.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">left with their base logits, the last after 78,019</text>
+<text x="797.0" y="408.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">of 80,000 cycles; 5 lattices passed over. Then</text>
+<text x="797.0" y="424.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">it was in step at once</text>
+<rect x="10.0" y="464.0" width="940.0" height="86.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<text x="20.0" y="492.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Theorem 1 of the paper needs a base engine that is never back-pressured. A queue in front of the producer is not enough for that: a producer that</text>
+<text x="20.0" y="508.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">stops fills any queue. The tap makes the choice explicit: a producer that is too slow loses its own work and nothing else.</text>
+<text x="20.0" y="516.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre"></text>
+<text x="20.0" y="530.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">When the PS plays the base engine (hw/rtl/accord_path.v alone) it has a DMA channel of its own for these packets, and the tap holds it back instead.</text>
+</svg>

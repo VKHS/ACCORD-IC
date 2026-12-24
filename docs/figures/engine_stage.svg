@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="636" viewBox="0 0 960 636" role="img" aria-labelledby="t d">
+<title id="t">One stage of the base engine (hw/rtl/accord_sbe_stage.v), with the numbers of stage 2</title>
+<desc id="d">The datapath of a convolution stage from left to right: activations of the stage before are gathered into words and written into a memory of four lines of the input map; a window controller waits until the last position of a 3 by 3 window is there and reads its nine positions word by word; for every kept weight a selector takes one of four neighbouring input channels; multipliers, an adder tree and an accumulator per output channel give the sums; a multiplication, an addition and a shift turn each sum into an activation, which waits in the output queue. A fold begins only when the queue has a place for its results.</desc>
+<defs><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="ah5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker><marker id="at5B3A8E" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5B3A8E"/></marker></defs>
+<rect width="960" height="636" fill="#FFFFFF"/>
+<rect x="10.0" y="10.0" width="940.0" height="394.0" rx="10" fill="#F7F7F7" stroke="#4D4D4D" stroke-width="1.8"/>
+<text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre" font-weight="bold">accord_sbe_stage · stage 2: 48 × 16 × 16 in, 96 × 16 × 16 out</text>
+<rect x="24.0" y="60.0" width="150.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="99.0" y="82.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">gather</text>
+<text x="99.0" y="99.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">an activation of</text>
+<text x="99.0" y="114.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">5 bits a beat into</text>
+<text x="99.0" y="130.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">words of 16</text>
+<rect x="204.0" y="60.0" width="168.0" height="84.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="288.0" y="82.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">four lines</text>
+<text x="288.0" y="99.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">of the input map;</text>
+<text x="288.0" y="114.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">block RAM, 256 × 80</text>
+<text x="288.0" y="130.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">a line is free early</text>
+<rect x="204.0" y="176.0" width="168.0" height="96.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="288.0" y="197.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">window</text>
+<text x="288.0" y="213.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">waits for the last input</text>
+<text x="288.0" y="229.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">position it needs, then</text>
+<text x="288.0" y="244.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">3 folds of 27 steps</text>
+<text x="288.0" y="260.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">zeros outside the map</text>
+<rect x="204.0" y="304.0" width="168.0" height="80.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.4"/>
+<text x="288.0" y="324.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">weights</text>
+<text x="288.0" y="341.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">block RAM, 81 × 768</text>
+<text x="288.0" y="356.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">4 bits and a position</text>
+<text x="288.0" y="372.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">of 2 bits each</text>
+<path d="M0.0,102.0 L24.0,102.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<path d="M174.0,102.0 L204.0,102.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<path d="M270.0,176.0 L270.0,144.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<rect x="213.8" y="153.1" width="51.2" height="14.4" fill="#F7F7F7" fill-opacity="0.94" stroke="none"/>
+<text x="262.0" y="164.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">address</text>
+<path d="M306.0,144.0 L306.0,176.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ah4D4D4D)"/>
+<rect x="311.0" y="153.1" width="66.7" height="14.4" fill="#F7F7F7" fill-opacity="0.94" stroke="none"/>
+<text x="314.0" y="164.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">is it there?</text>
+<path d="M288.0,272.0 L288.0,304.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<rect x="404.0" y="52.0" width="300.0" height="336.0" rx="8" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<rect x="404.0" y="52.0" width="300.0" height="336.0" rx="8" fill="none" stroke="#BDBDBD" stroke-width="1.0"/>
+<rect x="404.0" y="52.0" width="300.0" height="336.0" rx="8" fill="none" stroke="#BDBDBD" stroke-width="1.0"/>
+<text x="416.0" y="74.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">one of 32 output channels</text>
+<rect x="418.0" y="88.0" width="74.0" height="42.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="455.0" y="113.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">1 of 4</text>
+<rect x="516.0" y="88.0" width="48.0" height="42.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="540.0" y="114.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">×</text>
+<path d="M372.0,110.0 L396.0,110.0 L396.0,102.0 L418.0,102.0" fill="none" stroke="#4D4D4D" stroke-width="1.1" marker-end="url(#ah4D4D4D)"/>
+<path d="M372.0,344.0 L388.0,344.0 L388.0,118.0 L418.0,118.0" fill="none" stroke="#5B3A8E" stroke-width="1.1" marker-end="url(#ah5B3A8E)"/>
+<path d="M492.0,109.0 L516.0,109.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<path d="M564.0,109.0 L590.0,109.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<rect x="418.0" y="140.0" width="74.0" height="42.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="455.0" y="165.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">1 of 4</text>
+<rect x="516.0" y="140.0" width="48.0" height="42.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="540.0" y="166.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">×</text>
+<path d="M372.0,110.0 L396.0,110.0 L396.0,154.0 L418.0,154.0" fill="none" stroke="#4D4D4D" stroke-width="1.1" marker-end="url(#ah4D4D4D)"/>
+<path d="M372.0,344.0 L388.0,344.0 L388.0,170.0 L418.0,170.0" fill="none" stroke="#5B3A8E" stroke-width="1.1" marker-end="url(#ah5B3A8E)"/>
+<path d="M492.0,161.0 L516.0,161.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<path d="M564.0,161.0 L590.0,161.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<rect x="418.0" y="192.0" width="74.0" height="42.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="455.0" y="217.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">1 of 4</text>
+<rect x="516.0" y="192.0" width="48.0" height="42.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="540.0" y="218.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">×</text>
+<path d="M372.0,110.0 L396.0,110.0 L396.0,206.0 L418.0,206.0" fill="none" stroke="#4D4D4D" stroke-width="1.1" marker-end="url(#ah4D4D4D)"/>
+<path d="M372.0,344.0 L388.0,344.0 L388.0,222.0 L418.0,222.0" fill="none" stroke="#5B3A8E" stroke-width="1.1" marker-end="url(#ah5B3A8E)"/>
+<path d="M492.0,213.0 L516.0,213.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<path d="M564.0,213.0 L590.0,213.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<rect x="418.0" y="244.0" width="74.0" height="42.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="455.0" y="269.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">1 of 4</text>
+<rect x="516.0" y="244.0" width="48.0" height="42.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="540.0" y="270.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">×</text>
+<path d="M372.0,110.0 L396.0,110.0 L396.0,258.0 L418.0,258.0" fill="none" stroke="#4D4D4D" stroke-width="1.1" marker-end="url(#ah4D4D4D)"/>
+<path d="M372.0,344.0 L388.0,344.0 L388.0,274.0 L418.0,274.0" fill="none" stroke="#5B3A8E" stroke-width="1.1" marker-end="url(#ah5B3A8E)"/>
+<path d="M492.0,265.0 L516.0,265.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<path d="M564.0,265.0 L590.0,265.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<rect x="590.0" y="88.0" width="34.0" height="198.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="607.0" y="193.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="18" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">+</text>
+<rect x="642.0" y="160.0" width="52.0" height="54.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="668.0" y="185.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Σ</text>
+<text x="668.0" y="201.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="10.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">18 bits</text>
+<path d="M624.0,187.0 L642.0,187.0" fill="none" stroke="#4D4D4D" stroke-width="1.2" marker-end="url(#ah4D4D4D)"/>
+<text x="418.0" y="318.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">4 weights a cycle, each stands for four</text>
+<text x="418.0" y="335.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">neighbouring input channels and names</text>
+<text x="418.0" y="352.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the one it takes: 128 products a cycle, in</text>
+<text x="418.0" y="369.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">DSP blocks or in LUTs, stage by stage</text>
+<rect x="730.0" y="90.0" width="206.0" height="118.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="833.0" y="122.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">to activations</text>
+<text x="833.0" y="138.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">(sum · M + B) &gt;&gt; S, clamped,</text>
+<text x="833.0" y="154.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">M 26, B 47 bits a channel;</text>
+<text x="833.0" y="169.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the batch normalisation and</text>
+<text x="833.0" y="185.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the scales are in M and B</text>
+<rect x="730.0" y="240.0" width="206.0" height="84.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="833.0" y="262.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">output queue</text>
+<text x="833.0" y="279.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">128 activations of 4 bits;</text>
+<text x="833.0" y="294.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">a fold begins only when its</text>
+<text x="833.0" y="310.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">results have a place here</text>
+<path d="M694.0,187.0 L712.0,187.0 L712.0,149.0 L730.0,149.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<path d="M833.0,208.0 L833.0,240.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<path d="M936.0,282.0 L958.0,282.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" marker-end="url(#ah4D4D4D)"/>
+<text x="730.0" y="350.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">to the next stage</text>
+<path d="M730.0,306.0 L716.0,306.0 L716.0,396.0 L190.0,396.0 L190.0,224.0 L204.0,224.0" fill="none" stroke="#4D4D4D" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ah4D4D4D)"/>
+<rect x="240.4" y="389.1" width="119.3" height="14.4" fill="#F7F7F7" fill-opacity="0.94" stroke="none"/>
+<text x="300.0" y="400.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">places in the queue</text>
+<rect x="10.0" y="412.0" width="462.0" height="214.0" rx="10" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.8"/>
+<text x="22.0" y="434.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#9A9A9A" xml:space="preserve" style="white-space:pre" font-weight="bold">Why one of four</text>
+<rect x="24.0" y="448.0" width="434.0" height="78.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="34.0" y="467.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">The paper&#x27;s engine has 0.84M dense-equivalent parameters at 1.44</text>
+<text x="34.0" y="483.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">stored bits, less than any of its q3–q6 weights has. Here a group of</text>
+<text x="34.0" y="499.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">four input channels shares one weight: b bits and two for its</text>
+<text x="34.0" y="515.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">position make (b + 2) / 4 bits per parameter, 1.44 on average.</text>
+<rect x="44.0" y="544.0" width="40.0" height="28.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.2"/>
+<text x="64.0" y="563.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">a₀</text>
+<rect x="90.0" y="544.0" width="40.0" height="28.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.2"/>
+<text x="110.0" y="563.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">a₁</text>
+<rect x="136.0" y="544.0" width="40.0" height="28.0" rx="3" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="1.2"/>
+<text x="156.0" y="563.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">a₂</text>
+<rect x="182.0" y="544.0" width="40.0" height="28.0" rx="3" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.2"/>
+<text x="202.0" y="563.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">a₃</text>
+<text x="44.0" y="596.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">four activations; the weight says 2</text>
+<path d="M156.0,544.0 L156.0,536.0 L262.0,536.0 L262.0,558.0 L276.0,558.0" fill="none" stroke="#5B3A8E" stroke-width="1.2" marker-end="url(#ah5B3A8E)"/>
+<rect x="276.0" y="542.0" width="172.0" height="32.0" rx="6" fill="#EDEDED" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="362.0" y="562.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">a₂ × w, one product</text>
+<rect x="484.0" y="412.0" width="466.0" height="214.0" rx="10" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.8"/>
+<text x="496.0" y="434.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#9A9A9A" xml:space="preserve" style="white-space:pre" font-weight="bold">How the stages keep step</text>
+<rect x="498.0" y="448.0" width="438.0" height="166.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
+<text x="508.0" y="481.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Nothing stops a fold once it has begun; there is no enable to route</text>
+<text x="508.0" y="497.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">through the datapath. A stage holds back only the stage before it,</text>
+<text x="508.0" y="513.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">by not taking its activations.</text>
+<text x="508.0" y="521.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre"></text>
+<text x="508.0" y="535.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">A position begins as soon as the lower right corner of its window</text>
+<text x="508.0" y="551.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">has come, so all seven stages work on an image at once, and the</text>
+<text x="508.0" y="567.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">first token of the lattice leaves while stage 2 still computes.</text>
+<text x="508.0" y="576.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre"></text>
+<text x="508.0" y="589.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="11.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Cycles per image: 16² positions × 3 folds × 27 steps = 20,736</text>
+</svg>

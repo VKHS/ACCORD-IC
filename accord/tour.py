@@ -2,7 +2,7 @@
 
     python -m accord                 the tour
     python -m accord --seed 5        with another frame
-    python -m accord --rtl           and then the same frame through the RTL of the whole accelerator (needs verilator, g++)
+    python -m accord --rtl           and then the same frame through the RTL of the relation path (needs verilator, g++)
 
 Everything printed is computed while it runs: the integer reference of this package proposes a neighbour set from
 6-bit codes, discloses further bits where they are needed, and hands the claim to the independent checker; then a
@@ -86,7 +86,7 @@ def lies(c: Contract, w: Witness, zB) -> list[tuple[str, Witness]]:
     base = dict(r_claim=w.r_claim, members=w.members, qmask=w.qmask, cmask=w.cmask, tie_claim=w.tie_claim, rescue=w.rescue)
 
     def forged(frame=w.frame, epoch=w.epoch, dest=w.dest, r_req=w.r_req, **kw) -> Witness:
-        return make_witness(frame, epoch, dest, r_req, rmax=c.a.RMAX, **dict(base, **kw))
+        return make_witness(frame, epoch, dest, r_req, **dict(base, **kw))
     other = next(s for s in range(c.a.NCAND) if s not in w.members)
     quiet = next(int(i) for i in np.flatnonzero(policy.requests(c, zB) == 0)) if (policy.requests(c, zB) == 0).any() else None
     out = [("another neighbour in place of one of the two", forged(members=(w.members[0], other))),
@@ -135,7 +135,7 @@ def tour(seed: int = 7, ink: Ink | None = None, say=print) -> dict:
     say(f"     Certain now, whatever the {planes - read} planes hold that were not read: tokens {', '.join(str(int(cand[m])) for m in members)}.")
     say(ink.dim(f"     (the full {a.BR}-bit scores give {'the same two' if same else 'something else, which must not happen'})"))
     say("")
-    w = to_witness(ev.frame, ev.epoch, i, 2, r, a.DB, a.RMAX)
+    w = to_witness(ev.frame, ev.epoch, i, 2, r, a.DB)
 
     def verdict(x: Witness) -> str:
         chk = Checker(c)
@@ -176,7 +176,7 @@ def _scores(c: Contract, ev: Evidence, i: int):
 
 
 def on_rtl(found: dict, ink: Ink, say=print) -> int:
-    """The frame of the tour through the generated Verilog of the whole path; returns its cycles."""
+    """The frame of the tour through the generated Verilog of the relation path; returns its cycles."""
     from .rtl import RtlBoard, missing
     if missing():
         say(f"  The RTL needs {', '.join(missing())}: apt install verilator g++ make")
@@ -187,7 +187,7 @@ def on_rtl(found: dict, ink: Ink, say=print) -> int:
     r = drv.infer(found["zB"][None], found["H"][None])[0]
     cycles = drv.probe()["last_age"]
     equal = list(r["z"]) == [int(v) for v in found["z"]]
-    say(f"  {ink.bold('6')}  The same frame through the RTL of the whole accelerator, sent by the PS driver: {cycles:,} clock cycles,")
+    say(f"  {ink.bold('6')}  The same frame through the RTL of the relation path, sent by the PS driver: {cycles:,} clock cycles,")
     say(f"     {ink.good('every logit equal') if equal else ink.bad('the logits differ')}.")
     say("")
     return cycles if equal else -1
@@ -196,7 +196,7 @@ def on_rtl(found: dict, ink: Ink, say=print) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m accord", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seed", type=int, default=7, help="seed of the synthetic frames")
-    ap.add_argument("--rtl", action="store_true", help="also run the frame on the RTL of the whole path")
+    ap.add_argument("--rtl", action="store_true", help="also run the frame on the RTL of the relation path")
     args = ap.parse_args(argv)
     ink = Ink(sys.stdout.isatty() and "NO_COLOR" not in os.environ)
     if hasattr(sys.stdout, "reconfigure") and (sys.stdout.encoding or "").lower() not in ("utf-8", "utf8"):
@@ -206,8 +206,8 @@ def main(argv=None) -> int:
     if args.rtl:
         ok = on_rtl(found, ink) > 0 and ok
     else:
-        print(ink.dim("     Next:  python -m accord --rtl        the same frame on the RTL of the whole accelerator"))
-        print(ink.dim("            make demo-rtl                 24 frames, with the cycles of each"))
+        print(ink.dim("     Next:  python -m accord --rtl              the same frame on the RTL of the relation path"))
+        print(ink.dim("            python examples/digit_on_rtl.py     a handwritten digit on the RTL of the whole accelerator"))
         print("")
     return 0 if ok else 1
 

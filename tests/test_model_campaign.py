@@ -31,13 +31,10 @@ KERNELS = ("src/accord_checker.cpp", "src/accord_gate.cpp", "src/accord_frame.cp
 # (mutant, file, original, replacement, campaign mode, frames): each removes one safety obligation
 SAFETY_MUTANTS = [
     ("score rounding ties flipped", "include/accord_arith.h", "(rem == half && (q & 1) == 1)", "(rem == half && (q & 1) == 0)", "honest", 6000),
-    ("checker skips closure", "src/accord_checker.cpp",
-     "if (!closure(L, U, i, w.members, w.nmem, tie_needed)) return R_CLOSURE;", "closure(L, U, i, w.members, w.nmem, tie_needed);",
-     "attack", 4000),
-    ("checker skips the omission predicate", "src/accord_checker.cpp", "if (rescue && !budget_.admit(i)) return R_RESCUE_PREDICATE;", "",
+    ("checker skips closure", "src/accord_checker.cpp", "if (!f.closed) return R_CLOSURE;", "", "attack", 4000),
+    ("checker skips the omission predicate", "src/accord_checker.cpp", "if (rescue && !budget_.admit(w.dest)) return R_RESCUE_PREDICATE;", "",
      "attack", 6000),
-    ("checker accepts the wrong tie order", "src/accord_checker.cpp", " < tk;", " != tk;",
-     "attack", 40000),
+    ("checker accepts the wrong tie order", "src/accord_checker.cpp", " < t);", " != t);", "attack", 40000),
     ("gate skips the payload CRC", "src/accord_gate.cpp", "if (ev.row_crc[j] != static_cast<i32>(payload_crc(ev.P[j]))) return 3;", "", "attack", 4000),
     ("gate skips payload ownership", "src/accord_gate.cpp", "if (ev.row_id[j] != j) return 2;", "", "attack", 4000),
     ("gate skips the payload epoch", "src/accord_gate.cpp", "if (ev.row_epoch[j] != epoch) return 1;", "", "attack", 4000),

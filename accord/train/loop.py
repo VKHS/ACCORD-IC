@@ -5,12 +5,13 @@ rate 1e-3 -> 1e-5, weight decay 1e-4, penalties with weights (0.4, 0.2, 0.3, 0.1
 paper leaves open (penalty definitions, the exact objective, selection of checkpoints) are listed in
 docs/ASSUMPTIONS.md.
 
-Objective: CE(z_B) + CE(z_B + dz_G) + sum_k w_k penalty_k, where z = z_B + dz_G is the output with every
-destination served at the maximum degree (all requests granted). The exit test and the degree LUT are fitted
-afterwards on the held-out split (accord.export.calibrate).
+Objective: CE(z_B) + CE(z) + sum_k w_k penalty_k, where z is what the hardware will show: z_B for a frame whose margin passes the
+exit test, z_B + dz_G for the others, with as many destinations served as at run time (``TrainSpec.served_shares``, the rates of the
+paper's Fig. 3, drawn anew for every image). A graph head that is trained with every destination served and then gets a fifth of
+them corrects a fifth as much as it should. The exit threshold and the request rule are fitted afterwards on the held-out split
+(accord.export.calibrate).
 
-Not executed in the environment this file was written in (no torch / Brevitas there); see
-docs/VERIFICATION.md.
+The demonstration network of this repository (models/digits) comes from this loop; the paper's runs on CIFAR images do not.
 """
 from __future__ import annotations
 
@@ -57,15 +58,34 @@ def seed_everything(seed: int) -> None:
     torch.backends.cudnn.deterministic = True      # not a guarantee of bitwise equality across hardware
 
 
-def penalty_terms(net: AccordNet, out: dict, y) -> dict:
+def draw_degrees(images: int, tokens: int, shares: tuple, device, generator=None):
+    """Neighbours per destination (images, tokens): 1 with probability shares[0], 2 with probability shares[1], otherwise 0."""
+    u = torch.rand(images, tokens, device=device, generator=generator)
+    return (u < shares[0] + shares[1]).long() + (u < shares[1]).long()
+
+
+def base_margin(out: dict):
+    top2 = out["zB"].topk(2, dim=-1).values
+    return top2[:, 0] - top2[:, 1]
+
+
+def visible(net: AccordNet, out: dict):
+    """The logits the hardware shows, at the exit threshold of the training."""
+    live = (base_margin(out).detach() < net.rel.spec.theta_train).to(out["zB"].dtype)
+    return out["zB"] + live[:, None] * out["dz"].to(out["zB"].dtype)
+
+
+def penalty_terms(net: AccordNet, out: dict, y, served: tuple) -> dict:
     """The six penalties of Sec. 7 on one batch (definitions: accord/train/penalties.py)."""
     s = net.rel.spec
     a = s.anchor
-    top2 = out["zB"].topk(2, dim=-1).values
-    margin = top2[:, 0] - top2[:, 1]
+    margin = base_margin(out)
     correct = (out["zB"].detach().argmax(-1) == y).float()
+    # the gap that counts is the one the image makes: a graph that is the same for every image would close at once and be worth
+    # little (the paper's control with a static context loses 5.3 points)
+    own = out["scores"] - out["scores"].mean(0, keepdim=True)
     return dict(
-        certifiability=P.certifiability(out["scores"], topr=s.topr, anchor=a, sigma=s.sigma),
+        certifiability=P.certifiability(own, out["q"], out["k"], degrees=tuple(enumerate(served, 1)), anchor=a, sigma=s.sigma),
         mode=P.mode(margin, theta=s.theta_train, temperature=s.exit_temperature),
         envelope=P.envelope(out["q_pre"], out["k_pre"], out["m_pre"], out["dz_pre"], q_lim=float(a.XBAR),
                             m_lim=float(1 << (a.SHADOW_BITS - 1)), dz_lim=s.dz_lim),
@@ -75,32 +95,34 @@ def penalty_terms(net: AccordNet, out: dict, y) -> dict:
     )
 
 
-def objective(net: AccordNet, out: dict, y, weights: dict, with_parts: bool = False):
+def objective(net: AccordNet, out: dict, y, weights: dict, with_parts: bool = False, served: tuple = PAPER_TRAINING.served_shares):
     """(loss, parts): the training loss and, if asked, its terms as floats (reading them synchronizes the device)."""
     unit = net.unit
     ce_base = F.cross_entropy(out["zB"] / unit, y)
-    ce_full = F.cross_entropy(out["z"] / unit, y)
-    pen = penalty_terms(net, out, y)
-    loss = ce_base + ce_full + P.total(pen, weights)
+    ce_visible = F.cross_entropy(visible(net, out) / unit, y)
+    pen = penalty_terms(net, out, y, served)
+    loss = ce_base + ce_visible + P.total(pen, weights)
     if not with_parts:
         return loss, {}
-    return loss, dict(ce_base=float(ce_base.detach()), ce_full=float(ce_full.detach()),
+    return loss, dict(ce_base=float(ce_base.detach()), ce_visible=float(ce_visible.detach()),
                       **{k: float(v.detach()) if torch.is_tensor(v) else float(v) for k, v in pen.items()})
 
 
 @torch.no_grad()
-def evaluate(net: AccordNet, loader, device) -> dict:
-    """Accuracy of the base logits and of the all-granted output on a loader (not the deployed policy:
-    that needs the calibrated contract)."""
+def evaluate(net: AccordNet, loader, device, served: tuple = PAPER_TRAINING.served_shares) -> dict:
+    """Accuracy of the base logits and of the visible ones on a loader, and the share of the images that exit. The served
+    destinations are drawn as in training, by a fixed seed: the deployed policy needs the calibrated contract."""
     net.eval()
-    n = ok_base = ok_full = 0
+    gen = torch.Generator(device=device).manual_seed(0)
+    n = ok_base = ok_visible = left = 0
     for x, y in loader:
         x, y = x.to(device), y.to(device)
-        out = net(x)
+        out = net(x, draw_degrees(len(y), net.rel.spec.anchor.N, served, device, gen))
         n += len(y)
         ok_base += int((out["zB"].argmax(-1) == y).sum())
-        ok_full += int((out["z"].argmax(-1) == y).sum())
-    return dict(base_acc=ok_base / n, graph_acc=ok_full / n, n=n)
+        ok_visible += int((visible(net, out).argmax(-1) == y).sum())
+        left += int((base_margin(out) >= net.rel.spec.theta_train).sum())
+    return dict(base_acc=ok_base / n, visible_acc=ok_visible / n, exits=left / n, n=n)
 
 
 def save_checkpoint(path, net, opt, epoch: int, cfg: RunConfig) -> None:
@@ -131,7 +153,7 @@ def train(cfg: RunConfig, train_loader, heldout_loader, resume: bool = False) ->
         net.load_state_dict(ck["model"])
         opt.load_state_dict(ck["opt"])
         start = ck["epoch"] + 1
-    weights = cfg.train_spec.weights()
+    weights, served = cfg.train_spec.weights(), cfg.train_spec.served_shares
     steps = len(train_loader)
     log = (out_dir / "log.jsonl").open("a")
     hist = {}
@@ -145,18 +167,19 @@ def train(cfg: RunConfig, train_loader, heldout_loader, resume: bool = False) ->
                 g["lr"] = lr
             x, y = x.to(dev, non_blocking=True), y.to(dev, non_blocking=True)
             logging = it % cfg.log_every == 0
-            loss, parts = objective(net, net(x), y, weights, with_parts=logging)
+            out = net(x, draw_degrees(len(y), net.rel.spec.anchor.N, served, dev))
+            loss, parts = objective(net, out, y, weights, with_parts=logging, served=served)
             if logging:
                 if not torch.isfinite(loss):
                     raise FloatingPointError(f"non-finite loss at epoch {epoch}, step {it}: {parts}")
-                log.write(json.dumps(dict(kind="step", epoch=epoch, step=it, lr=lr, loss=float(loss),
+                log.write(json.dumps(dict(kind="step", epoch=epoch, step=it, lr=lr, loss=float(loss.detach()),
                                           **parts)) + "\n")
             opt.zero_grad(set_to_none=True)
             loss.backward()
             if cfg.grad_clip > 0:
                 torch.nn.utils.clip_grad_norm_(net.parameters(), cfg.grad_clip)
             opt.step()
-        hist = evaluate(net, heldout_loader, dev)
+        hist = evaluate(net, heldout_loader, dev, served)
         log.write(json.dumps(dict(kind="epoch", epoch=epoch, seconds=time.time() - t0, split="heldout",
                                   **hist)) + "\n")
         log.flush()

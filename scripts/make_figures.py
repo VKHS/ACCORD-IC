@@ -38,7 +38,6 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-import cosim_figures                                                     # noqa: E402
 import path_figures                                                      # noqa: E402
 import figstyle as fs                                                    # noqa: E402
 from accord import theory                                                # noqa: E402
@@ -1488,13 +1487,13 @@ def _recorded(fn):
     def draw(out: pathlib.Path, name: str, ext: str = ".png") -> None:
         import shutil
         for f in fn(out, name=name, ext=ext):
-            src, dst = cosim_figures.DATA / f, csv_path(out, f)
+            src, dst = path_figures.DATA / f, csv_path(out, f)
             if src.resolve() != dst.resolve():
                 shutil.copyfile(src, dst)
     return draw
 
 
-DOCS_FIGURES.update({name: _recorded(fn) for name, fn in {**path_figures.FIGURES, **cosim_figures.FIGURES}.items()})
+DOCS_FIGURES.update({name: _recorded(fn) for name, fn in path_figures.FIGURES.items()})
 
 
 def main() -> int:

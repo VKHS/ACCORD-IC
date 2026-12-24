@@ -4,6 +4,7 @@
 *.csv -text
 # written by scripts; GitHub folds them in diffs and leaves them out of the language statistics
 hw/gen/** linguist-generated=true
+models/digits/rtl/** linguist-generated=true
 ledger/*.json linguist-generated=true
 docs/figures/*.svg linguist-generated=true
 docs/figures/data/** linguist-generated=true

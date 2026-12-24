@@ -16,10 +16,10 @@
 <text x="406.0" y="109.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">fits exit threshold, degree LUT and</text>
 <text x="406.0" y="126.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">output range on the held-out split</text>
 <rect x="592.0" y="46.0" width="344.0" height="100.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="764.0" y="74.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord.demo contracts</text>
-<text x="764.0" y="92.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hls_test_contract, stress contract,</text>
-<text x="764.0" y="109.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Contract.random: self-consistent</text>
-<text x="764.0" y="126.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">contracts for tests (not trained)</text>
+<text x="764.0" y="75.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">accord.demo contracts</text>
+<text x="764.0" y="92.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">random tables: a test point, a stress point,</text>
+<text x="764.0" y="109.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the paper&#x27;s sizes under its load; and the one</text>
+<text x="764.0" y="125.6" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="12.5" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">of the digits in models/digits (trained)</text>
 <path d="M220.0,96.0 L246.0,96.0" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#ah1A1A1A)"/>
 <rect x="300.0" y="196.0" width="360.0" height="74.0" rx="6" fill="#ECE4F4" stroke="#5B3A8E" stroke-width="2.2"/>
 <text x="480.0" y="221.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">C_q10 manifest  ·  contract.json</text>
@@ -38,9 +38,9 @@
 <text x="480.0" y="380.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">producer and checker IPs (hls/)</text>
 <path d="M480.0,270.0 L480.0,292.0 L480.0,292.0 L480.0,316.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
 <rect x="646.0" y="316.0" width="290.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="791.0" y="346.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">3  Block design and the board</text>
-<text x="791.0" y="363.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">overlay parameters from the manifest;</text>
-<text x="791.0" y="380.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/ scripts take contract.json</text>
+<text x="791.0" y="346.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="14.5" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">3  Overlay and driver</text>
+<text x="791.0" y="363.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">queue sizes, timer (accord/shell.py);</text>
+<text x="791.0" y="380.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">hw/ultra96, accord/driver.py</text>
 <path d="M480.0,270.0 L480.0,292.0 L791.0,292.0 L791.0,316.0" fill="none" stroke="#5B3A8E" stroke-width="1.4" marker-end="url(#ah5B3A8E)"/>
 <rect x="10.0" y="424.0" width="940.0" height="122.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
 <text x="22.0" y="446.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">Kept equal by tests</text>

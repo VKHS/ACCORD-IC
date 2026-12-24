@@ -59,6 +59,15 @@ class Overflow(ValueError):
     pass
 
 
+LAX = False                                      # print what does not fit instead of stopping there, while drawing
+
+
+def _overflow(what: str) -> None:
+    if not LAX:
+        raise Overflow(what)
+    print("does not fit:", what)
+
+
 class SVG:
     def __init__(self, width: int, height: int, title: str, desc: str):
         self.w, self.h = width, height
@@ -81,9 +90,9 @@ class SVG:
         w = text_width(s, size, mono, bold)
         x0 = {"start": x, "middle": x - w / 2, "end": x - w}[anchor]
         if within is not None and (x0 < within[0] - 0.5 or x0 + w > within[1] + 0.5):
-            raise Overflow(f"text '{s}' ({x0:.0f}..{x0 + w:.0f}) leaves {within}")
+            _overflow(f"text '{s}' ({x0:.0f}..{x0 + w:.0f}) leaves {within}")
         if x0 < -0.5 or x0 + w > self.w + 0.5:
-            raise Overflow(f"text '{s}' ({x0:.0f}..{x0 + w:.0f}) leaves the canvas")
+            _overflow(f"text '{s}' ({x0:.0f}..{x0 + w:.0f}) leaves the canvas")
         st = (' font-weight="bold"' if bold else "") + (' font-style="italic"' if italic else "")
         self.items.append(f'<text x="{x:.1f}" y="{y:.1f}" font-family="{fam}" font-size="{size}" '
                           f'text-anchor="{anchor}" fill="{color}" xml:space="preserve" '
@@ -129,12 +138,12 @@ class SVG:
         heights = [r[1]["size"] * leading for r in rows]
         total = sum(heights)
         if total > h - 4 + 1e-6:
-            raise Overflow(f"box '{title or lines[:1]}' too short: {total:.0f} > {h}")
+            _overflow(f"box '{title or lines[:1]}' too short: {total:.0f} > {h}")
         cy = y + (h - total) / 2 if valign == "middle" else y + pad * 0.6
         for (s, o), hh in zip(rows, heights):
             width = text_width(s, o["size"], o.get("mono", False), o.get("bold", False))
             if width > w - 2 * pad + 0.5:
-                raise Overflow(f"text '{s}' ({width:.0f}px) wider than box ({w - 2 * pad:.0f}px)")
+                _overflow(f"text '{s}' ({width:.0f}px) wider than box ({w - 2 * pad:.0f}px)")
             base = cy + hh * 0.5 + o["size"] * 0.36
             tx = {"center": x + w / 2, "left": x + pad, "right": x + w - pad}[align]
             anc = {"center": "middle", "left": "start", "right": "end"}[align]
@@ -182,7 +191,7 @@ class SVG:
         cy = y + (h - sum(hh)) / 2
         for (s, o), hgt in zip(rows, hh):
             if text_width(s, o["size"], bold=o["bold"] if "bold" in o else False) > w - 2 * k + 4:
-                raise Overflow(f"decision text '{s}' wider than {w - 2 * k:.0f}px")
+                _overflow(f"decision text '{s}' wider than {w - 2 * k:.0f}px")
             self.text(x + w / 2, cy + hgt * 0.5 + o["size"] * 0.36, s, size=o["size"], anchor="middle",
                       bold=o.get("bold", False))
             cy += hgt
@@ -223,4 +232,4 @@ def legend(s: SVG, x, y, entries, size=F_SMALL, gap=26, right=None):
         s.text(x, y, lab, size=size, color=INK)
         x += text_width(lab, size) + gap
     if x - gap > right + 0.5:
-        raise Overflow(f"legend too wide ({x - gap:.0f}px > {right})")
+        _overflow(f"legend too wide ({x - gap:.0f}px > {right})")

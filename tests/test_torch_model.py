@@ -1,5 +1,4 @@
-"""Torch / Brevitas side. Skipped where those packages are not installed (they were not in the
-environment this repository was written in, so none of these tests has been run there)."""
+"""Torch / Brevitas side: the model, its integer path and a training step. Skipped where those packages are not installed."""
 import numpy as np
 import pytest
 
@@ -31,6 +30,11 @@ def test_torch_backend_equals_numpy_backend_exactly():
     got = relation_forward(ops, {k: torch.as_tensor(v) for k, v in W.items()}, torch.as_tensor(H), spec, tie)
     for key in ("q", "k", "P", "scores", "sel", "msg", "m", "pooled", "dz"):
         np.testing.assert_array_equal(got[key].detach().numpy(), ref[key], err_msg=key)
+    R = np.random.default_rng(2).integers(0, 3, H.shape[:2])
+    ref = relation_forward(NumpyOps(), W, H, spec, tie, degrees=R)
+    got = relation_forward(ops, {k: torch.as_tensor(v) for k, v in W.items()}, torch.as_tensor(H), spec, tie, degrees=torch.as_tensor(R))
+    np.testing.assert_array_equal(got["sel"].numpy().sum(-1), R)
+    np.testing.assert_array_equal(got["dz"].numpy(), ref["dz"])
 
 
 def test_selection_is_hard_in_the_forward_pass_and_soft_in_the_backward_pass():
@@ -111,8 +115,65 @@ def test_sbe_weight_count_matches_the_spec():
     from accord.model.sbe import SBE
     spec = SBESpec()
     sbe = SBE(spec)
-    n = sum(p.numel() for n_, p in sbe.named_parameters() if n_.endswith("weight") and p.dim() > 1)
+    n = sum(p.numel() for n_, p in sbe.named_parameters() if n_.endswith(("weight", "weight.original")) and p.dim() > 1)
     assert n == spec.param_count()
+    # of four neighbouring input channels one weight is kept, in the model as in the tables of the hardware
+    convs = [m for m in sbe.features.body if hasattr(m, "weight_quant")]
+    assert len(convs) == len(spec.stages)
+    for conv, st in zip(convs, spec.stages):
+        w = conv.weight.detach()
+        kept = (w.unflatten(1, (-1, 4)) != 0).sum(2) if st.sparse else (w != 0)
+        assert bool((kept == 1).all()) if st.sparse else float(kept.float().mean()) > 0.99
+
+
+def test_the_training_sees_the_logits_the_hardware_shows():
+    """A frame whose margin passes the exit threshold shows its base logits; the others are corrected, by as many relations as
+    at run time."""
+    from accord.model.network import AccordNet
+    from accord.train import loop
+    torch.manual_seed(5)
+    net = AccordNet(SBESpec(num_classes=10)).train()               # normalised over the batch, so that the images differ
+    R = loop.draw_degrees(4000, 16, (0.17, 0.05), "cpu", torch.Generator().manual_seed(1))
+    assert abs(float((R == 1).float().mean()) - 0.17) < 0.01 and abs(float((R == 2).float().mean()) - 0.05) < 0.005
+    x = torch.randn(6, 3, 32, 32) * torch.tensor([0.1, 0.3, 0.5, 1.0, 1.5, 2.0])[:, None, None, None]
+    with torch.no_grad():
+        out = net(x, R[:6])
+        margin = loop.base_margin(out)
+        object.__setattr__(net.rel.spec, "theta_train", float(margin.sort().values[3]))          # three images exit
+        z = loop.visible(net, out)
+    leaves = margin >= net.rel.spec.theta_train
+    assert int(leaves.sum()) == 3
+    assert torch.equal(z[leaves], out["zB"][leaves]) and torch.equal(z[~leaves], out["z"][~leaves])
+    assert (out["dz"][R[:6].sum(1) == 0] == 0).all()
+
+
+def test_certifiability_counts_the_gap_the_image_makes():
+    """A graph that is the same for every image of the batch earns nothing, however far its scores lie apart."""
+    from accord.model.network import AccordNet
+    from accord.model.spec import PAPER_TRAINING
+    from accord.train import loop
+    torch.manual_seed(6)
+    net = AccordNet(SBESpec(num_classes=10)).eval()
+    x, y = torch.randn(1, 3, 32, 32).expand(4, -1, -1, -1), torch.zeros(4, dtype=torch.long)
+    with torch.no_grad():
+        net.rel.latents["bias"].copy_(torch.randn(16, 16) * 100)                  # gaps far beyond every width
+        out = net(x)
+        static = loop.penalty_terms(net, out, y, PAPER_TRAINING.served_shares)["certifiability"]
+        out["scores"] = out["scores"] * torch.tensor([1.0, -1.0, 2.0, -2.0], dtype=torch.float64)[:, None, None]
+        dynamic = loop.penalty_terms(net, out, y, PAPER_TRAINING.served_shares)["certifiability"]
+    assert float(static) == pytest.approx(1.0) and float(dynamic) < 0.05
+
+
+def test_the_tables_move_with_the_steps_of_the_optimizer():
+    """An entry at the end of its range is about 0.25 for the optimizer, whatever the range is."""
+    head = RelationHead(RelationSpec(), ncls=10)
+    a, s = head.spec.anchor, head.spec
+    tables, top = head.tables(), dict(Wq=8, Wk=8, Wp=8, Bmat=32, Wg=32, gate=16, kappa=3)
+    for k, v in head.latents.items():
+        assert torch.equal(tables[k], v * dict(s.units)[k])
+        if k in top:
+            assert top[k] / dict(s.units)[k] == pytest.approx(0.25) and float(v.detach().abs().max()) <= 0.25
+    assert a.GATE_BITS == 5 and a.BASIS_BITS == 6 and s.wg_bits == 6 and s.trunk_bits == 4 and s.kappa_max == 3
 
 
 def test_one_training_step_is_finite():

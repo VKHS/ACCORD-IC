@@ -40,15 +40,15 @@ def numbers() -> list[tuple[str, str, str]]:
     """What the picture says in figures, from the ledgers: (number, what it is, where it comes from)."""
     def ledger(name: str) -> dict:
         return json.loads((ROOT / "ledger" / f"{name}.json").read_text(encoding="utf-8"))
-    paper, runs, path = ledger("paper_reported")["headline"], ledger("model_campaign")["full"], ledger("rtl_path")["contracts"]
+    paper, runs, path = ledger("paper_reported")["headline"], ledger("model_campaign")["full"], ledger("ultra96_overlay")["scenarios"]
     honest = [r for r in runs.values() if r["campaign"] == "honest"]
     assert all(r["events"]["identity"] == 0 for r in runs.values())
     neighbours = sum(r["rank_decisions"] for r in honest)
-    load = path["load"]["load"]["back_to_back"]["mean"]
+    image = path["burst"]["cycles_per_frame"]
     return [(f"{paper['q6_closure_pct']} %", "of the neighbour selections certified from 6 of 10 bits", "paper, measured"),
             (f"−{paper['edp_reduction_vs_matched_q10_pct']:.0f} %", "energy–delay product against 10-bit service at equal accuracy", "paper, measured"),
             ("0", f"wrong neighbours among {neighbours / 1e6:.0f} million the checker let through", "this repository, C++ model"),
-            (f"{load / 1000:.1f}k", "clock cycles per frame at the paper's load, on generated RTL", "this repository, simulated")]
+            (f"{image / 1000:.1f}k", "clock cycles per image through the whole Ultra96-V2 overlay as RTL", "this repository, simulated")]
 
 
 class Picture:
@@ -237,7 +237,7 @@ def social_preview() -> Picture:
             else:
                 row = f"{row} {word}".strip()
     P.line(86, 556, 1194, 556)
-    P.text(86, 596, "Python reference · C++ for HLS · RTL of the whole path on your laptop · proofs", size=22, color=INK, weight=500)
+    P.text(86, 596, "Python reference · C++ for HLS · RTL for the Ultra96-V2 on your laptop · proofs", size=22, color=INK, weight=500)
     P.text(1194, 596, "ASP-DAC 2027 · MIT", size=22, color=MUTED, anchor="end")
     return P
 

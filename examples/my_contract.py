@@ -42,8 +42,9 @@ def main() -> int:
     print(f"  widest accumulator: {max(w['bits'] for w in signal_widths(c).values())} bits; guard band of the deadline: {shell.guard(c):,} cycles")
     print("\nNext:")
     print(f"  python3 hls/bambu/build.py --contract {args.out}                 Verilog of both IPs (open HLS tool)")
-    print(f"  python3 hw/ps/bringup.py --rtl --gen build/bambu/{args.out.stem}/verilog --contract {args.out} --synthetic 24")
-    print(f"  hw/pl/build_overlay.sh --open-hls {args.out} build/overlay       an overlay for the Ultra96-V2 (Vivado)")
+    print(f"  python3 hw/path/run.py --contract {args.out} --gen build/bambu/{args.out.stem}/verilog --only smoke     the relation path as RTL")
+    print(f"  python3 hw/synth/run.py --all --rtl build/bambu/{args.out.stem}/verilog      its cells (Yosys)")
+    print("The base engine of this repository delivers 16 tokens of 128 entries; the complete accelerator needs a contract for these.")
     if args.csim:
         print("\nC simulation of the kernels and both IPs against the reference:")
         r = subprocess.run(["make", "-C", str(ROOT / "hls"), "csim-manifest", f"MANIFEST={args.out.resolve()}"], capture_output=True, text=True)

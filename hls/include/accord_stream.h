@@ -1,14 +1,17 @@
 // Stream formats of the two IPs and the layout of the payload buffer (paper Fig. 1 and Table 4).
 //
 //   base      z_B of a frame from the Base FIFO to the checker IP: header, then NCLS logit words
-//   frame     what the producer IP works on: a copy of the base packet, then the lattice H of the frame from
-//             the tokenizer, N x D entries, four per word. The copy comes on the producer's own stream, so
-//             no element of the base path waits for the producer
+//   frame     what the producer IP works on, in the order in which the base engine finishes it: header, the lattice H of
+//             the frame, N x D entries, four per word, then a copy of the logits. The copy comes on the
+//             producer's own stream, so no element of the base path waits for the producer. The tap in front of
+//             the producer (hw/rtl/accord_frame_tap.v) puts one word behind the header: how many frames came before
+//             this one
 //   evidence  the score words of the canonical evidence of a frame (assumption A5) from the trunk to the
 //             checker IP: header; the q10 words of q and k, two per word
 //   witness   one record per requested destination from CA-ARCS to the checker, then an end record;
 //             every record is a packet of its own and carries the frame ID and the epoch, so the checker
-//             can drop records of a frame it has already retired
+//             can drop records of a frame it has already retired. The evidence of a frame is sent as soon as the trunk
+//             is through, before anyone knows whether the frame exits; that of a frame that does is dropped
 //   output    the visible logits of a frame, written once by Commit: header, flag word, NCLS words
 //
 //   payload buffer   a memory of the speculative layer with NONREUSE frame slots. The trunk writes the N
@@ -23,6 +26,7 @@
 // header also carries the 16-bit replay epoch.
 #pragma once
 #include "accord_hls.h"
+#include "accord_policy.h"
 #include "accord_types.h"
 #include "accord_witness.h"
 
@@ -77,12 +81,12 @@ static_assert((1 << ID_BITS) % NONREUSE == 0, "the slot of a frame follows its I
 constexpr int ID_MASK = (1 << ID_BITS) - 1;
 constexpr int BASE_WORDS = 1 + NCLS;
 constexpr int LATTICE_WORDS = N * D / 4;
-constexpr int FRAME_WORDS = BASE_WORDS + LATTICE_WORDS;  // the producer's packet: base copy, then the lattice
+constexpr int FRAME_WORDS = BASE_WORDS + LATTICE_WORDS;  // the producer's packet: header, lattice, copy of the logits
+constexpr int TAPPED_WORDS = FRAME_WORDS + 1;            // ... with the number of the frame behind its header
 constexpr int EVID_WORDS = 1 + N * DS;                 // header; DS/2 words of q and DS/2 words of k per token
 constexpr int PROW_WORDS = DC / 4 + 2;                 // payload bytes; CRC and owner; row epoch and frame ID
 constexpr int SLOT_WORDS = N * PROW_WORDS;             // the payload rows of one frame
 constexpr int PAYLOAD_WORDS = NONREUSE * SLOT_WORDS;   // the payload buffer: one slot per frame of the window
-constexpr int WIT_WORDS = 4 + (NCAND + 3) / 4;
 constexpr int OUT_WORDS = 2 + NCLS;
 constexpr int MAX_RECORDS = 4 * N;                     // witness records the checker takes for one frame
 
@@ -115,32 +119,36 @@ inline void read_base(axis_stream& s, i64& id, i64& epoch, i64 zB[NCLS]) {
     for (int c = 0; c < NCLS; ++c) zB[c] = static_cast<i32>(axis_word(s.read()));
 }
 
-// ---------------------------------------------------------------------------------------- lattice
-inline void write_lattice(axis_stream& s, const u64 H[N][LAT_WORDS]) {
-    for (int i = 0; i < N; ++i)
-        for (int d = 0; d < 2 * LAT_WORDS; ++d) s.write(axis_make(half(H[i][d / 2], d % 2), i == N - 1 && d == 2 * LAT_WORDS - 1));
-}
-inline void read_lattice(axis_stream& s, u64 H[N][LAT_WORDS]) {
-    int i = 0, d = 0;
+// ---------------------------------------------------------------------------------------- frame packet
+inline void read_token(axis_stream& s, u64 h[LAT_WORDS]) {
     u32 first = 0;
 words:
-    for (int n = 0; n < LATTICE_WORDS; ++n) {
+    for (int n = 0; n < 2 * LAT_WORDS; ++n) {
         ACCORD_PIPELINE
         const u32 w = axis_word(s.read());
-        const bool second = n % 2 == 1;
-        H[i][d] = second ? (static_cast<u64>(w) << 32) | first : static_cast<u64>(w);      // the second store completes the word
+        h[n / 2] = n % 2 == 1 ? (static_cast<u64>(w) << 32) | first : static_cast<u64>(w);     // the second store completes the word
         first = w;
-        const bool row = second && d == LAT_WORDS - 1;
-        d = row ? 0 : (second ? d + 1 : d);
-        i = row ? i + 1 : i;
     }
 }
-
-// ---------------------------------------------------------------------------------------- frame packet
-// The producer's packet: the base packet without its TLAST, then the lattice.
-inline void write_frame(axis_stream& s, i64 id, i64 epoch, const i64 zB[NCLS], const u64 H[N][LAT_WORDS]) {
-    write_base(s, id, epoch, zB, false);
-    write_lattice(s, H);
+// The base logits, ranked as they come: with the last one the winner, its rival and the margin are known.
+inline Ranking read_logits(axis_stream& s, i64 zB[NCLS]) {
+    Ranking r;
+classes:
+    for (int c = 0; c < NCLS; ++c) {
+        ACCORD_PIPELINE
+        const i64 z = static_cast<i32>(axis_word(s.read()));
+        zB[c] = z;
+        r.offer(c, z);
+    }
+    return r;
+}
+// The packet as the producer gets it: header, number of the frame, lattice, logits.
+inline void write_frame(axis_stream& s, i64 id, i64 epoch, u32 number, const i64 zB[NCLS], const u64 H[N][LAT_WORDS]) {
+    s.write(axis_make(head_word(id, epoch, 0), false));
+    s.write(axis_make(number, false));
+    for (int i = 0; i < N; ++i)
+        for (int d = 0; d < 2 * LAT_WORDS; ++d) s.write(axis_make(half(H[i][d / 2], d % 2), false));
+    for (int c = 0; c < NCLS; ++c) s.write(axis_make(static_cast<u32>(static_cast<i32>(zB[c])), c == NCLS - 1));
 }
 
 // ---------------------------------------------------------------------------------------- payload buffer
@@ -153,22 +161,11 @@ inline int payload_at(i64 id, int j) {
 inline void pack_payload_row(const Evidence& ev, int j, u32 out[PROW_WORDS]) {
     for (int n = 0; n < DC / LANES; ++n) {
         ACCORD_PIPELINE
-        out[n] = ev.P[j][n];
+        out[n] = half(ev.P[j][n / 2], n % 2);
     }
     out[DC / 4] = (static_cast<u32>(ev.row_crc[j]) & 0xFFFFu) | ((static_cast<u32>(ev.row_id[j]) & 0xFFFu) << 16);
     out[DC / 4 + 1] = (static_cast<u32>(ev.row_epoch[j]) & 0xFFFFu) | ((static_cast<u32>(ev.row_frame[j]) & 0xFFFu) << 16);
 }
-inline void unpack_payload_row(const u32 in[PROW_WORDS], Evidence& ev, int j) {
-    for (int n = 0; n < DC / LANES; ++n) {
-        ACCORD_PIPELINE
-        ev.P[j][n] = in[n];
-    }
-    ev.row_crc[j] = static_cast<i32>(in[DC / 4] & 0xFFFFu);
-    ev.row_id[j] = static_cast<i32>((in[DC / 4] >> 16) & 0xFFFu);
-    ev.row_epoch[j] = static_cast<i32>(in[DC / 4 + 1] & 0xFFFFu);
-    ev.row_frame[j] = static_cast<i32>((in[DC / 4 + 1] >> 16) & 0xFFFu);
-}
-
 // The rows of a frame into its slot of the payload buffer (the write port).
 inline void write_payload(u32 payload[PAYLOAD_WORDS], const Evidence& ev, i64 id) {
     for (int j = 0; j < N; ++j) {
@@ -182,16 +179,28 @@ inline void write_payload(u32 payload[PAYLOAD_WORDS], const Evidence& ev, i64 id
         }
     }
 }
-// Row j of the frame with this ID out of the payload buffer (the guarded read port).
-inline void read_payload_row(const u32 payload[PAYLOAD_WORDS], i64 id, int j, Evidence& ev) {
-    u32 row[PROW_WORDS];
+// Row j of the frame out of the payload buffer (the guarded read port), copied to rows[j]. True iff the row carries this frame
+// ID and epoch, j owns it and its CRC is right. What is checked is the copy, and the copy is what the messages use.
+inline bool read_payload_row(const u32 payload[PAYLOAD_WORDS], i64 id, i64 epoch, int j, u64 rows[N][PROW_WORDS / 2]) {
+    static_assert(PROW_WORDS % 2 == 0, "two words of the buffer make one of the copy");
     const int at = payload_at(id, j);
+    const u32 tag = (static_cast<u32>(epoch) & 0xFFFFu) | (static_cast<u32>(id) << 16);
+    u16 crc = 0xFFFF;
+    u32 low = 0;
+    bool sound = true;
 words:
     for (int w = 0; w < PROW_WORDS; ++w) {
         ACCORD_PIPELINE
-        row[w] = payload[at + w];
+        const u32 x = payload[at + w];
+        const bool data = w < DC / LANES;
+        const u32 want = w == DC / LANES ? static_cast<u32>(crc) | (static_cast<u32>(j) << 16) : tag;
+        const u16 next = crc16_word(crc, x);
+        rows[j][w / 2] = w % 2 == 1 ? (static_cast<u64>(x) << 32) | low : static_cast<u64>(x);     // the second store completes the word
+        sound = sound & (data | (x == want));
+        crc = data ? next : crc;
+        low = x;
     }
-    unpack_payload_row(row, ev, j);
+    return sound;
 }
 
 // ---------------------------------------------------------------------------------------- evidence packet
@@ -210,37 +219,14 @@ words:
         part = last ? 1 - part : part;
     }
 }
-// The score words of an evidence packet. Returns false when a field holds a value outside the q10 format:
-// such a packet is not canonical evidence, and the words stored from it are not to be used.
-inline bool unpack_evidence(const u32 in[EVID_WORDS], Evidence& ev) {
-    ev.frame = head_id(in[0]);
-    ev.epoch = head_epoch(in[0]);
-    bool ok = true;
-tokens:
-    for (int i = 0; i < N; ++i) {
-    pairs:
-        for (int c = 0; c < DS; c += 2) {                   // a word of q and a word of k per cycle
-            ACCORD_PIPELINE
-            const u32 wq = in[1 + i * DS + c / 2], wk = in[1 + i * DS + DS / 2 + c / 2];
-            const i32 q0 = sext(wq & 0xFFFFu, 16), q1 = sext(wq >> 16, 16);
-            const i32 k0 = sext(wk & 0xFFFFu, 16), k1 = sext(wk >> 16, 16);
-            if (!(in_format(q0, BR) && in_format(q1, BR) && in_format(k0, BR) && in_format(k1, BR))) ok = false;
-            ev.q[i][c] = q0; ev.q[i][c + 1] = q1;
-            ev.k[i][c] = k0; ev.k[i][c + 1] = k1;
-        }
-    }
-    return ok;
-}
-
 // ---------------------------------------------------------------------------------------- witness records
+// A record: header; destination, degrees, number of members, flags and the planes of q; members; the planes of every
+// candidate key; and last the digest over all words before it (accord_witness.h), which so is computed while the words go
+// out.
 inline void pack_witness(const Witness& w, u32 out[WIT_WORDS]) {
-    for (int n = 0; n < WIT_WORDS; ++n) out[n] = 0;
+    witness_words(w, out);
     out[0] = head_word(w.frame, w.epoch, WK_WITNESS);
-    out[1] = (static_cast<u32>(w.dest) & 0xFFu) | ((static_cast<u32>(w.r_req) & 3u) << 8) | ((static_cast<u32>(w.r_claim) & 3u) << 10)
-             | ((static_cast<u32>(w.nmem) & 7u) << 12) | (w.tie_claim ? 1u << 15 : 0u) | (w.rescue ? 1u << 16 : 0u);
-    out[2] = static_cast<u32>(w.digest) | ((static_cast<u32>(w.qmask) & 0xFFu) << 16);
-    for (int m = 0; m < MAXMEM; ++m) out[3] |= (static_cast<u32>(w.members[m]) & 0xFFu) << (8 * m);
-    for (int j = 0; j < NCAND; ++j) out[4 + j / 4] |= (static_cast<u32>(w.cmask[j]) & 0xFFu) << (8 * (j % 4));
+    out[WIT_WORDS - 1] = w.digest;
 }
 inline void unpack_witness(const u32 in[WIT_WORDS], Witness& w) {
     w.frame = head_id(in[0]);
@@ -251,13 +237,36 @@ inline void unpack_witness(const u32 in[WIT_WORDS], Witness& w) {
     w.nmem = static_cast<int>((in[1] >> 12) & 7u);
     w.tie_claim = ((in[1] >> 15) & 1u) != 0;
     w.rescue = ((in[1] >> 16) & 1u) != 0;
-    w.digest = static_cast<u16>(in[2] & 0xFFFFu);
-    w.qmask = static_cast<int>((in[2] >> 16) & 0xFFu);
-    for (int m = 0; m < MAXMEM; ++m) w.members[m] = static_cast<int>((in[3] >> (8 * m)) & 0xFFu);
-    for (int j = 0; j < NCAND; ++j) w.cmask[j] = static_cast<int>((in[4 + j / 4] >> (8 * (j % 4))) & 0xFFu);
+    w.qmask = static_cast<int>(in[1] >> 24);
+    ACCORD_LANES
+    for (int m = 0; m < MAXMEM; ++m) {
+        ACCORD_UNROLL
+        w.members[m] = static_cast<int>((in[2] >> (8 * m)) & 0xFFu);
+    }
+    ACCORD_LANES
+    for (int j = 0; j < NCAND; ++j) {
+        ACCORD_UNROLL
+        w.cmask[j] = static_cast<int>((in[3 + j / 4] >> (8 * (j % 4))) & 0xFFu);
+    }
+    w.digest = static_cast<u16>(in[WIT_WORDS - 1] & 0xFFFFu);
 }
 inline void write_record(axis_stream& s, const u32 words[WIT_WORDS]) {
-    for (int n = 0; n < WIT_WORDS; ++n) s.write(axis_make(words[n], n == WIT_WORDS - 1));
+    for (int n = 0; n < WIT_WORDS; ++n) {
+        ACCORD_PIPELINE
+        s.write(axis_make(words[n], n == WIT_WORDS - 1));
+    }
+}
+// The record whose words are given except for the last one, which is the digest over them.
+inline void write_sealed(axis_stream& s, const u32 words[WIT_WORDS]) {
+    u16 crc = 0xFFFF;
+words:
+    for (int n = 0; n < WIT_WORDS; ++n) {
+        ACCORD_PIPELINE
+        const u32 x = words[n];
+        const bool end = n == WIT_WORDS - 1;
+        s.write(axis_make(end ? static_cast<u32>(crc) : x, end));
+        crc = crc16_word(crc, x);
+    }
 }
 inline void write_end_record(axis_stream& s, i64 id, i64 epoch) {
     u32 words[WIT_WORDS] = {0};

@@ -28,7 +28,7 @@ for i in np.flatnonzero(requests):
     pool = c.cand(i)
     problem = DestProblem(evidence.q[i], evidence.k[pool], c.bias[i, pool], c.tie_rank[pool])
     result = ca_arcs(problem, int(requests[i]), db=c.a.DB, sigma=c.sigma)          # untrusted: reads bits until it is sure
-    witness = to_witness(frame, epoch, int(i), int(requests[i]), result, c.a.DB, c.a.RMAX)
+    witness = to_witness(frame, epoch, int(i), int(requests[i]), result, c.a.DB)
     verdict = checker.check(evidence, witness)                                      # trusted: computes everything again
     if verdict.grant is not None:
         table.allocate(verdict.grant)

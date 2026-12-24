@@ -1,4 +1,4 @@
-# accord_dma_s2mm: every word that comes goes into a beat at its place, no word beyond the buffer; bursts AXI3 allows, and all
+# accord_dma_s2mm: every word that comes goes into a beat at its place, no word beyond the buffer; bursts AXI allows, and all
 # beats of a burst are in the queue before it is announced; requests and beats keep still until they are taken.
 [tasks]
 prove

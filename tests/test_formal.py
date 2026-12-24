@@ -1,4 +1,4 @@
-"""Formal checks of the relation-path shell: SymbiYosys proofs of its blocks and the cone check of its layers.
+"""Formal checks of the hand-written RTL: SymbiYosys proofs of its blocks and the cone check of the shell's layers.
 
 hw/formal/run.py runs the checks; these tests run it, compare with the recorded result (ledger/rtl_formal.json),
 and show that the checks have teeth: a block with a defect fails its proof, and a shell in which one layer
@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def _load(name: str, path: Path):
-    """A script of hw/ as a module, under a name of its own (hw/sim and hw/formal both have a run.py)."""
+    """A script of hw/ as a module, under a name of its own (hw/path and hw/formal both have a run.py)."""
     import importlib.util
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -57,26 +57,26 @@ def test_every_proof_and_every_cone_check_passes_and_equals_the_ledger(tmp_path)
             assert p["covers_reached"] == p["covers"] >= 1
     # every instance of the shell is proved, and every block with a cover has it reached
     instances = [i for p in proofs.values() if p["kind"] == "prove" for i in p["instances"]]
-    src = (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
-    in_shell = re.findall(r"^\s+accord_\w+ #\((?:[^;]*?)\)\s*(\w+) \($", src, re.M)
-    around = ["producer.regs", "checker_ip.regs", "control"]           # the hand-written logic of accord_path.v around the IPs
-    zynq = ["bridge", "dma.base", "dma.frame", "dma.out", *(f"dma.{k}.queue" for k in ("base", "frame", "out"))]      # and of accord_zynq.v
-    assert sorted(instances) == sorted(in_shell + around + zynq) and len(in_shell) == 7
-    top = (ROOT / "hw" / "rtl" / "accord_path.v").read_text()
-    assert set(re.findall(r"^\s+accord_\w+ (?:#\([^;]*?\)\s*)?(\w+) \(", top, re.M)) == {"control", "shell", "producer", "checker_ip"}
-    parts = {f: set(re.findall(r"^\s+accord_\w+ (?:#\([^;]*?\)\s*)?(\w+) \(", (ROOT / "hw" / "rtl" / f"accord_{f}.v").read_text(), re.M))
-             for f in ("zynq", "dma", "dma_mm2s", "dma_s2mm")}
-    assert parts == {"zynq": {"bridge", "dma", "path"}, "dma": {"base", "frame", "out"}, "dma_mm2s": {"queue"}, "dma_s2mm": {"queue"}}
+    parts = {f: re.findall(r"^\s+accord_\w+ (?:#\([^;]*?\)\s*)?(\w+) \(", (ROOT / "hw" / "rtl" / f"accord_{f}.v").read_text(), re.M)
+             for f in ("pl_shell", "frame_tap", "path", "system", "ultra96", "dma", "dma_mm2s", "dma_s2mm")}
+    assert parts["path"] == ["control", "shell", "producer", "checker_ip"] and parts["system"] == ["base_engine", "relation_path"]
+    assert parts["ultra96"] == ["bridge", "dma", "accelerator"] and parts["dma"] == ["img", "out"] and parts["dma_mm2s"] == parts["dma_s2mm"] == ["queue"]
+    assert len(parts["pl_shell"]) == 8 and parts["frame_tap"] == ["words", "numbers"]
+    want = [*parts["pl_shell"], *(f"frame_tap.{k}" for k in parts["frame_tap"]),          # the shell with the queues of its tap
+            "control", "producer.regs", "checker_ip.regs",                                 # the control logic around the IPs
+            "bridge", *(f"dma.{k}" for k in parts["dma"]), *(f"dma.{k}.queue" for k in parts["dma"])]          # and around the accelerator
+    assert sorted(instances) == sorted(want)
     for ip in ("producer", "checker"):
         text = (ROOT / "hw" / "rtl" / f"accord_{ip}_ip.v").read_text()
         assert set(re.findall(r"^\s+accord_\w+ (\w+) \($", text, re.M)) == {"hls", "regs"}
     cones = got["cones"]
     assert set(cones) == set(formal.CONES) and all(c["status"] == "pass" for c in cones.values())
     producer_side = set(formal.EVID_IN + formal.WIT_IN + formal.PA_IN) - {"m_evidence_tready", "m_witness_tready"}
+    assert cones["stream of the base engine"]["inputs"] == []          # nothing at all holds the base engine's stream back
     for group in ("base path", "output path", "deadline timer"):
         seen = set(cones[group]["inputs"])
         assert not seen & producer_side                      # nothing the producer drives reaches the base path or the timer
-        assert not seen & set(formal.PB_IN + formal.AXI_IN + ["m_evidence_tready", "m_witness_tready"])
+        assert not seen & set(formal.PB_IN + formal.AXI_IN + ["m_evidence_tready", "m_witness_tready", "m_frame_tready"])
     assert not set(cones["payload write port"]["inputs"]) & set(formal.PB_IN)   # the read port cannot change the memory
     # the probe sees handshakes and enables, never a data word
     assert not any(x.endswith(("tdata", "_din", "_addr")) and not x.startswith("s_axi") for x in cones["probe"]["inputs"])
@@ -87,16 +87,19 @@ def test_every_proof_and_every_cone_check_passes_and_equals_the_ledger(tmp_path)
 
 def test_the_proofs_are_for_the_parameters_the_shell_has_at_the_anchor():
     """The .sby files name literal parameters; they are those of the design (accord.shell.parameters)."""
-    P = shell.parameters(hls_test_contract())
+    P = shell.parameters(hls_test_contract(), engine=True)
     age_bits = P["T_MAX"].bit_length() + 1                                       # AGE_BITS of the shell: $clog2(T_MAX + 1) + 1
     assert "localparam integer AGE_BITS = $clog2(T_MAX + 1) + 1;" in (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
     want = {("axis_fifo", "base"): {"AW": P["AW_BASE"], "DW": 32}, ("axis_fifo", "witness"): {"AW": P["AW_WITNESS"], "DW": 32},
-            ("axis_fifo", "evidence"): {"AW": P["AW_EVIDENCE"], "DW": 32}, ("axis_fifo", "read"): {"AW": 5, "DW": 64},
-            ("axis_fifo", "write"): {"AW": 5, "DW": 66}, ("dma_mm2s", "prove"): {"AW": 5}, ("dma_s2mm", "prove"): {"AW": 5}, ("tdp_ram", "prove"): {"AW": P["AW_PAYLOAD"]},
-            ("deadline_timer", "prove"): {"T_MAX": P["T_MAX"] - P["T_GUARD"], "BASE_WORDS": P["BASE_WORDS"], "OUT_WORDS": P["OUT_WORDS"],
+            ("axis_fifo", "evidence"): {"AW": P["AW_EVIDENCE"], "DW": 32}, ("axis_fifo", "numbers"): {"AW": 3, "DW": 32},
+            ("axis_fifo", "read"): {"AW": 5, "DW": 64}, ("axis_fifo", "write"): {"AW": 5, "DW": 66}, ("dma_mm2s", "prove"): {"AW": 5},
+            ("dma_s2mm", "prove"): {"AW": 5}, ("tdp_ram", "prove"): {"AW": P["AW_PAYLOAD"]},
+            ("frame_tap", "prove"): {"AW": P["AW_FRAME"], "WORDS": P["FRAME_WORDS"], "DROP": 1},
+            ("deadline_timer", "prove"): {"T_MAX": P["T_MAX"] - P["T_GUARD"], "IN_WORDS": P["IMAGE_WORDS"], "OUT_WORDS": P["OUT_WORDS"],
                                           "DEPTH": P["TIMER_DEPTH"], "AGE_BITS": age_bits},
             ("probe", "prove"): {"OW": 13, "HIST_SHIFT": P["HIST_SHIFT"]}}
-    assert P["AW_OUT"] == P["AW_BASE"]                                           # one proof covers both small queues
+    assert P["AW_OUT"] == P["AW_BASE"] and P["AW_FRAME"] == P["AW_EVIDENCE"]      # one proof covers two queues of a size
+    assert "accord_axis_fifo #(.AW(3), .DW(32)) numbers" in (ROOT / "hw" / "rtl" / "accord_frame_tap.v").read_text()
     dma = {f: (ROOT / "hw" / "rtl" / f"accord_{f}.v").read_text() for f in ("dma", "dma_mm2s", "dma_s2mm")}
     assert "parameter integer AW = 5 " in dma["dma"] and "accord_axis_fifo #(.AW(AW), .DW(64))" in dma["dma_mm2s"]
     assert "accord_axis_fifo #(.AW(AW), .DW(66))" in dma["dma_s2mm"]
@@ -134,8 +137,9 @@ PROOF_MUTANTS = [
     ("probe", "the read response is withdrawn before it is taken", "end else if (s_axi_rready) s_axi_rvalid <= 1'b0;", "end else s_axi_rvalid <= 1'b0;"),
     ("probe", "the slowest frame is forgotten", "if (elapsed > max_age) max_age <= elapsed;", ""),
     ("probe", "a queue's highest occupancy is not kept", "if (now_evidence > max_evidence) max_evidence <= now_evidence;", ""),
-    ("ip_regs", "a start is taken by the idle output of the IP, which start itself lowers", "start_q & (~busy | done);", "start_q & idle;"),
-    ("ip_regs", "an IP that restarts itself runs once", "else if (done & restart)       start_q <= 1'b1;", ""),
+    ("ip_regs", "a start is given in the cycle of done, before the IP is back in its first state", "wire give    = owed & idle;", "wire give    = owed & (idle | done);"),
+    ("ip_regs", "an IP that restarts itself runs once", "(wr_ctrl & s_axi_wdata[0]) | (done & restart)", "(wr_ctrl & s_axi_wdata[0])"),
+    ("ip_regs", "a start that is shown is still owed", "if (give)                                                       owed <= 1'b0;", "if (give & done)                                                owed <= 1'b0;"),
     ("ip_regs", "done is forgotten before anybody reads it", "else if (rd_ctrl)              done_q  <= 1'b0;", "else                           done_q  <= 1'b0;"),
     ("ip_regs", "a counter is written to the element next to it", "counters[count_addr] <= count_data;", "counters[count_addr ^ 5'd1] <= count_data;"),
     ("ip_regs", "a byte strobe is ignored", "if (s_axi_wstrb[b]) word", "word"),
@@ -151,15 +155,21 @@ PROOF_MUTANTS = [
     ("dma_s2mm", "every write burst goes to the same place", "else if (state == ANSWER & answer_valid) beat <= beat + {24'd0, size};", ""),
     ("dma_s2mm", "a transfer ends with beats in the queue", "wire        over  = state == WAIT & active & closing & ~some;",
      "wire        over  = state == WAIT & active & closing;"),
-    ("gp_bridge", "the last beat of a read is marked too early", "assign s_rlast   = rleft == 4'd0;", "assign s_rlast   = rleft <= 4'd1;"),
-    ("gp_bridge", "an address beside the blocks reaches the DMA", "block = {a[29:9] == 21'h8, a[29:10] == 20'h0};", "block = {a[12], a[29:10] == 20'h0};"),
-    ("gp_bridge", "an error in the middle of a write burst is forgotten", "if (resp > worst) worst <= resp;", "worst <= resp;"),
-    ("gp_bridge", "an address is taken in reset and never answered", "assign s_awready = wstate == IDLE & rst_n;", "assign s_awready = wstate == IDLE;"),
+    ("reg_bridge", "the last beat of a read is marked too early", "assign s_rlast   = rleft == 8'd0;", "assign s_rlast   = rleft <= 8'd1;"),
+    ("reg_bridge", "an address beside the blocks reaches the DMA", "block = {a[27:9] == 19'h8, a[27:10] == 18'h0};", "block = {a[12], a[27:10] == 18'h0};"),
+    ("reg_bridge", "an error in the middle of a write burst is forgotten", "if (resp > worst) worst <= resp;", "worst <= resp;"),
+    ("reg_bridge", "an address is taken in reset and never answered", "assign s_awready = wstate == IDLE & rst_n;", "assign s_awready = wstate == IDLE;"),
+    ("frame_tap", "a frame is taken without room for all of it", "wire          fits    = occupancy <= ROOM & n_ready;", "wire          fits    = n_ready;"),
+    ("frame_tap", "a full queue holds the base engine back", "assign s_tready = DROP != 0 ? 1'b1 :", "assign s_tready = DROP != 0 ? q_ready :"),
+    ("frame_tap", "the rest of a frame that was passed over is taken", "wire          chosen  = heading ? (DROP == 0 | fits) : keep;",
+     "wire          chosen  = heading ? (DROP == 0 | fits) : 1'b1;"),
+    ("frame_tap", "the number of a frame goes out again and again", "told <= second;", "told <= 1'b0;"),
 ] + [("deadline_timer", name, old, new) for name, old, new in TIMER_MUTANTS]
 PROOF_SAMPLE = {"a full queue takes a word", "the read port reads at the write port's address", "a retirement counts twice",
                 "starts at the second word of a packet", "a stalled output word counts as retired",
-                "a start is taken by the idle output of the IP, which start itself lowers", "the empty quarter never answers",
-                "a read burst runs over its 128 bytes", "a transfer ends with beats in the queue", "an address beside the blocks reaches the DMA"}
+                "a start is given in the cycle of done, before the IP is back in its first state", "the empty quarter never answers",
+                "a read burst runs over its 128 bytes", "a transfer ends with beats in the queue", "an address beside the blocks reaches the DMA",
+                "a full queue holds the base engine back"}
 
 
 @pytest.mark.parametrize("block,name,old,new", [m for m in PROOF_MUTANTS if FULL or m[1] in PROOF_SAMPLE], ids=lambda v: v if " " in str(v) else None)
@@ -174,7 +184,8 @@ CONE_MUTANTS = [
     ("the producer can stall the base path", "base path", ".m_axis_tready(m_base_tready)", ".m_axis_tready(m_base_tready & ~s_evidence_tvalid)"),
     ("the read port can write the payload buffer", "payload write port", ".a_we(pa_we)", ".a_we(pa_we | {4{pb_en}})"),
     ("the probe's bus reaches the output path", "output path", ".s_axis_tvalid(s_out_tvalid)", ".s_axis_tvalid(s_out_tvalid & ~s_axi_arvalid)"),
-    ("the timer listens to the producer", "deadline timer", ".in_tvalid(s_base_tvalid)", ".in_tvalid(s_base_tvalid | s_witness_tvalid)"),
+    ("the timer listens to the producer", "deadline timer", ".in_tvalid(enter_tvalid)", ".in_tvalid(enter_tvalid | s_witness_tvalid)"),
+    ("the tap holds the base engine back", "stream of the base engine", ".DROP(FRAME_DROP)", ".DROP(0)"),
     ("witness records can change the evidence queue", "evidence queue", ".s_axis_tdata(s_evidence_tdata)", ".s_axis_tdata(s_evidence_tdata ^ s_witness_tdata)"),
 ]
 

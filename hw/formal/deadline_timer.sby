@@ -16,8 +16,8 @@ smtbmc z3
 
 [script]
 read -formal accord_deadline_timer.v
-prove: chparam -set T_MAX 77968 -set BASE_WORDS 11 -set OUT_WORDS 12 -set DEPTH 8 -set AGE_BITS 18 accord_deadline_timer
-cover: chparam -set T_MAX 6 -set BASE_WORDS 2 -set OUT_WORDS 3 -set DEPTH 4 -set AGE_BITS 4 accord_deadline_timer
+prove: chparam -set T_MAX 77968 -set IN_WORDS 769 -set OUT_WORDS 12 -set DEPTH 16 -set AGE_BITS 18 accord_deadline_timer
+cover: chparam -set T_MAX 6 -set IN_WORDS 2 -set OUT_WORDS 3 -set DEPTH 4 -set AGE_BITS 4 accord_deadline_timer
 prep -top accord_deadline_timer
 memory_map
 

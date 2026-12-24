@@ -1,13 +1,15 @@
-"""The complete relation path as RTL (hw/path, accord/rtl.py): the shell and both generated IPs under Verilator.
+"""The accelerator as RTL (hw/path, accord/rtl.py): the base engine, the shell and both generated IPs under Verilator, and the
+relation path on its own.
 
-* the PS driver, unmodified, serves frames on the RTL of the whole programmable logic; every visible word, flag and
-  counter is the one of the integer reference, and the run reproduces ledger/rtl_path.json;
-* the fault line, memory upsets, an overrun and a lying producer lead to base logits or to nothing at all;
-* the ledger holds what the documents say about the path, and its numbers fit each other;
+* images go in and logits come out under the PS driver, alone, back to back, with pauses and with a producer that starts late:
+  every visible word, flag and counter is the one of the integer reference, and the runs reproduce ledger/rtl_path.json;
+* on the relation path alone the fault line, memory upsets, an overrun and a lying producer lead to base logits or to nothing
+  at all;
+* the ledger holds what the documents say, and its numbers fit each other and the paper's;
 * the design without the correction of hls/bambu/build.py fails: the bench would notice.
 
-The tests build two simulations (a minute together); they are skipped without Verilator and a C++ compiler.
-ACCORD_FULL_COSIM=1 also runs the scenarios that take longer.
+The tests build three simulations (two minutes together); they are skipped without Verilator and a C++ compiler.
+ACCORD_FULL_RTL=1 also runs the scenarios that take longer, and those of the contract "load" if its Verilog is there.
 """
 import json
 import os
@@ -24,8 +26,9 @@ from accord.virtual import VirtualBoard, synthetic_frames
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = json.loads((ROOT / "ledger" / "rtl_path.json").read_text(encoding="utf-8"))
-RUN = LEDGER["contracts"]["test"]
-FULL = os.environ.get("ACCORD_FULL_COSIM") == "1"
+RUN, SYSTEM = LEDGER["contracts"]["test"], LEDGER["complete_accelerator"]
+PAPER = json.loads((ROOT / "ledger" / "paper_reported.json").read_text(encoding="utf-8"))
+FULL = os.environ.get("ACCORD_FULL_RTL") == "1"
 needs_sim = pytest.mark.skipif(bool(rtl.missing()), reason="needs verilator, g++ and make")
 
 
@@ -53,8 +56,14 @@ def setup():
 
 # ----------------------------------------------------------------------------------------- on the RTL
 @needs_sim
+@pytest.mark.parametrize("name", path.SYSTEM)
+def test_images_through_the_complete_accelerator_reproduce_the_ledger(setup, name):
+    assert ledger_form(path.SCENARIOS[name](setup)) == SYSTEM[name]
+
+
+@needs_sim
 @pytest.mark.parametrize("name", ["smoke", "traffic", "pipeline", "overload", "fault"])
-def test_the_scenarios_on_the_whole_path_reproduce_the_ledger(setup, name):
+def test_the_scenarios_on_the_relation_path_reproduce_the_ledger(setup, name):
     assert ledger_form(path.SCENARIOS[name](setup)) == RUN[name]
 
 
@@ -118,8 +127,10 @@ def test_verilog_for_another_contract_is_refused():
 
 
 @needs_sim
-def test_without_the_correction_of_the_stream_reads_the_path_fails(setup, tmp_path):
-    """The Verilog as the HLS tool wrote it, with the pending read of an empty stream (hls/bambu/axis_read.cpp)."""
+def test_without_the_correction_of_the_stream_reads_the_gate_loses_words(setup, tmp_path):
+    """The Verilog as the HLS tool wrote it, with the pending read of an empty stream (hls/bambu/axis_read.cpp), on the two
+    streams of the producer. The gate misses words of its claims and fails closed. (On the third, the Base FIFO, a lost word
+    means that no result leaves at all.)"""
     gen = tmp_path / "gen"
     shutil.copytree(rtl.GEN, gen)
     f = gen / "accord_checker_hls.v"
@@ -129,7 +140,8 @@ def test_without_the_correction_of_the_stream_reads_the_path_fails(setup, tmp_pa
     # the ports of the three modules carry their stream's name; put the generated condition back
     parts = text.split(cancelled)
     names = [p[p.rindex("_TVALID;\n", 0, len(p) - 1) - 40:].split("input ")[-1].split("_TVALID;")[0] for p in parts[:-1]]
-    f.write_text("".join(p + f"assign started_0 = active & ~{n}_TVALID;" for p, n in zip(parts, names)) + parts[-1])
+    assert sorted(names) == ["p_s_base", "p_s_evidence", "p_s_witness"]
+    f.write_text("".join(p + (cancelled if n == "p_s_base" else f"assign started_0 = active & ~{n}_TVALID;") for p, n in zip(parts, names)) + parts[-1])
     c = hls_test_contract()
     board = rtl.RtlBoard(c, gen=gen, quiet=True)
     drv = board.driver()
@@ -144,27 +156,44 @@ def test_without_the_correction_of_the_stream_reads_the_path_fails(setup, tmp_pa
 
 # ----------------------------------------------------------------------------------------- the record
 def test_the_ledger_holds_every_scenario():
-    every = set(path.SCENARIOS)
-    assert {name: set(runs) for name, runs in LEDGER["contracts"].items()} == {"test": every - {"load"}, "stress": every - {"load"}, "load": {"load"}}
-    assert "no measurement" in LEDGER["cycles"]
+    alone = set(path.SCENARIOS) - set(path.SYSTEM) - set(path.OF_THE_PAPER)
+    assert {name: set(runs) for name, runs in LEDGER["contracts"].items()} == {"test": alone, "stress": alone, "load": set(path.OF_THE_PAPER)}
+    assert set(SYSTEM) == set(path.SYSTEM) and "no measurement" in LEDGER["cycles"]
     s = RUN["smoke"]
     assert s["frames"] == 24 and s["outcomes"] == {"commit": 23, "base logits": 0, "exit": 1} and s["equals_reference"]
     assert s["granted_destinations"] == s["requested_destinations"] and s["probe"]["expired_events"] == 0
+    # the trunk: sixteen multipliers, two products each; the rest is words in and words out
+    a, stages = hls_test_contract().a, s["stages"]
+    products = a.N * (2 * a.DS + a.DC) * a.D
+    assert products // 32 <= stages["trunk"]["min"] < 2 * products // 32
     # a frame served alone is the sum of its stages, which follow one another without a gap
-    st_ = s["stages"]
-    a = hls_test_contract().a
-    assert a.N * (2 * a.DS + a.DC) * a.D // 8 <= st_["trunk"]["median"] <= 1.05 * a.N * (2 * a.DS + a.DC) * a.D // 8
-    total = sum(st_[k]["median"] for k in path.STAGES)
-    assert abs(total - s["relation_frames"]["median"]) < 0.02 * s["relation_frames"]["median"]
+    total = sum(stages[k]["mean"] for k in ("trunk", "certification", "after the end record"))
+    assert s["relation_frames"]["min"] < total < s["relation_frames"]["max"] and abs(total - s["relation_frames"]["median"]) < 0.05 * total
     # the interval of back-to-back frames is shorter than the time a frame spends in the system
     assert RUN["pipeline"]["interval"]["median"] < s["relation_frames"]["max"]
+
+
+def test_the_base_engine_sets_the_pace_and_waits_for_nobody():
+    engine = json.loads((ROOT / "ledger" / "base_engine.json").read_text(encoding="utf-8"))["classes"]
+    one, many, late = SYSTEM["images"], SYSTEM["stream"], SYSTEM["catch_up"]
+    assert one["base_logits_ready"] == {"min": engine["10"]["logits_ready"], "median": engine["10"]["logits_ready"], "max": engine["10"]["logits_ready"]}
+    # the trunk works along with the engine, and an exit leaves at once
+    assert one["first_lattice_word"]["max"] < 0.6 * one["base_logits_ready"]["min"] and one["stages"]["trunk"]["max"] < 300
+    assert one["exit_frames"]["max"] - one["base_logits_ready"]["min"] < 100
+    # the images of a burst leave at the interval of the engine, whatever relation work some of them need
+    assert abs(many["mean_interval"] - engine["10"]["interval"][0]) < 0.02 * many["mean_interval"] and many["frames_passed_over"] == 0
+    assert many["outcomes"]["commit"] > 0 and many["max_frames_in_system"] >= 2
+    # without a producer the interval is the same, and nobody misses the deadline
+    assert late["interval_without_a_producer"]["max"] == engine["10"]["interval"][0] and late["lattices_passed_over"] > 0
+    assert late["largest_age"] <= late["t_max"] == hls_test_contract().t_max and late["equals_reference_after_the_start"]
 
 
 @pytest.mark.parametrize("name,c", [("test", hls_test_contract()), ("stress", hls_stress_contract())])
 def test_late_frames_and_faults_never_show_a_correction(name, c):
     o, d, f, h = (LEDGER["contracts"][name][k] for k in ("overload", "deadline", "fault", "hostile"))
-    assert o["late_frames"] and o["largest_age"] <= o["t_max"] == c.t_max and o["next_frame_commits"]
-    assert (o["skipped_by_producer"] > 0) == (name == "test")            # the second contract is served faster: nobody is overtaken
+    assert o["largest_age"] <= o["t_max"] == c.t_max and o["next_frame_commits"]
+    # the smaller contract is served so fast that nobody is late, although the burst is longer than the frames the gate holds
+    assert bool(o["late_frames"]) == (o["skipped_by_producer"] > 0) == (name == "test")
     assert d["longest_reaction"] < d["guard"] == shell.guard(c) and d["deadlines_tried"] == d["late"] + d["in_time"]
     # the two parts of the guard band: one frame on its own, and the frames that waited behind it
     behind = (shell.frames_in_system(c) - 1) * 2 * shell.checker_steps(c)["late"]
@@ -176,25 +205,40 @@ def test_late_frames_and_faults_never_show_a_correction(name, c):
 
 
 def test_the_record_at_the_papers_load_is_the_papers_load():
-    """Requested destinations per frame and closure shares are the paper's; the interval of the RTL is below the paper's."""
-    r = LEDGER["contracts"]["load"]["load"]
-    paper = json.loads((ROOT / "ledger" / "paper_reported.json").read_text())
-    rates, want = paper["fig3_rates"], r["paper"]
+    """Requested destinations per frame and closure shares are the paper's."""
+    r, full = LEDGER["contracts"]["load"]["load"], LEDGER["contracts"]["load"]["full_size"]
+    rates, want = PAPER["fig3_rates"], r["paper"]
     r1, r2 = (rates[f"requested_R{k}_pct_of_post_exit_dest"]["optimized"] for k in (1, 2))
-    assert want["interval"] == paper["config"]["ii_cycles"]["optimized"]
+    assert want["interval"] == PAPER["config"]["ii_cycles"]["optimized"]
     assert want["requested_per_frame"] == round(hls_test_contract().a.N * (r1 + r2) / 100, 2) and want["degree_2_share"] == round(100 * r2 / (r1 + r2), 1)
     assert list(want["closed_at"].values()) == rates["stop_depth_pct_of_requested"]["optimized"]
     assert r["equals_reference"] and r["commits"] == r["frames"] and r["at_the_papers_interval"]["late"] == 0
     assert r["requested_per_frame"] == want["requested_per_frame"] and r["degree_2_share"] == want["degree_2_share"]
-    assert abs(r["closed_at"]["q6"] - want["closed_at"]["q6"]) < 1 and abs(sum(r["closed_at"].values()) - 100) < 0.2
-    assert r["back_to_back"]["interval"]["max"] < want["interval"] and r["at_the_papers_interval"]["max_frames_in_system"] == 1
+    for run in (r, full):
+        assert abs(run["requested_per_frame"] - want["requested_per_frame"]) < 0.1 and abs(run["degree_2_share"] - want["degree_2_share"]) < 1
+        assert abs(run["closed_at"]["q6"] - want["closed_at"]["q6"]) <= 1 and abs(sum(run["closed_at"].values()) - 100) < 0.2
+    assert r["at_the_papers_interval"]["max_frames_in_system"] == 1
 
 
-@pytest.mark.skipif(not FULL, reason="another simulation to build: ACCORD_FULL_COSIM=1")
+def test_the_accelerator_with_the_papers_sizes_keeps_the_papers_time():
+    """100 classes, simulated, beside the board of the paper: base logits, results and frame interval in cycles."""
+    full, lat = LEDGER["contracts"]["load"]["full_size"], PAPER["config"]["latency_budget_kcycles"]["optimized"]
+    engine = json.loads((ROOT / "ledger" / "base_engine.json").read_text(encoding="utf-8"))["classes"]["100"]
+    one, many = full["one_at_a_time"], full["back_to_back"]
+    assert full["classes"] == 100 and full["equals_reference"] and full["commits"] == full["images"] == one["images"] + many["images"]
+    assert one["base_logits_ready"] == engine["logits_ready"] < 1000 * lat["base_ready"]
+    assert one["in_system"]["max"] < 1000 * lat["p999"] and many["in_system"]["max"] < 1000 * lat["p999"]
+    assert many["mean_interval"] < PAPER["config"]["ii_cycles"]["optimized"] and many["frames_passed_over"] == 0
+    # the relation path alone would keep up with an engine twice as fast
+    assert 2 * LEDGER["contracts"]["load"]["load"]["back_to_back"]["mean"] < many["mean_interval"]
+
+
+@pytest.mark.skipif(not FULL, reason="another simulation to build: ACCORD_FULL_RTL=1")
 @needs_sim
-def test_the_paper_load_reproduces_its_record(tmp_path):
+@pytest.mark.parametrize("name", path.OF_THE_PAPER)
+def test_the_runs_with_the_papers_sizes_reproduce_their_record(name):
     """Needs the Verilog of the load contract, which ``hls/bambu/build.py --contract load`` leaves in build/bambu/load."""
     gen = ROOT / "build" / "bambu" / "load" / "verilog"
     if not gen.is_dir():
         pytest.skip("build it first: python3 hls/bambu/build.py --contract load")
-    assert ledger_form(path.SCENARIOS["load"](path.Setup("load", gen, None))) == LEDGER["contracts"]["load"]["load"]
+    assert ledger_form(path.SCENARIOS[name](path.Setup("load", gen, None))) == LEDGER["contracts"]["load"][name]
