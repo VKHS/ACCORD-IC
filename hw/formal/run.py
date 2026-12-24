@@ -60,7 +60,8 @@ PROOFS = [
     ("dma_s2mm", {"prove": ["dma.out"], "cover": None},
      "every word at its place and none beyond the buffer, in bursts AXI3 allows whose beats are all there; requests and beats keep still"),
     ("gp_bridge", {"prove": ["bridge"], "cover": None},
-     "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error"),
+     "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error; "
+     "nothing is taken in reset"),
 ]
 
 BASE_IN = ["s_base_tdata", "s_base_tlast", "s_base_tvalid", "m_base_tready"]

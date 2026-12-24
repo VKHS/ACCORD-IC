@@ -7,6 +7,9 @@
 //
 // One read and one write transaction at a time, word by word: a burst becomes one access per beat. The register blocks take
 // the address and the data of a write in the same cycle, which AXI4-Lite allows and which all of them here do.
+//
+// The PS is not in the reset of the logic and does not know when it ends. An address taken in reset would be lost and the PS
+// would wait for its answer for ever, so in reset none is taken: the access waits until the logic is there.
 `timescale 1ns / 1ps
 module accord_gp_bridge #(
     parameter integer IDW = 12
@@ -71,7 +74,7 @@ module accord_gp_bridge #(
     reg  [IDW-1:0] rid;
     wire [1:0]     rto   = block(raddr);
     wire           rgap = rto == 2'b00;
-    assign s_arready = rstate == IDLE;
+    assign s_arready = rstate == IDLE & rst_n;
     assign m_araddr  = raddr[9:0];
     assign m_arvalid = rto & {2{rstate == ASK}};
     assign m_rready  = rstate == ANSWER & s_rready;
@@ -111,7 +114,7 @@ module accord_gp_bridge #(
     wire           taken = wstate == ASK & s_wvalid & (wgap | |(m_awvalid & m_awready));
     wire           back  = wstate == ANSWER & (wgap | |(m_bvalid & wto));
     wire [1:0]     resp  = wto[1] ? m_bresp[3:2] : wto[0] ? m_bresp[1:0] : 2'b11;
-    assign s_awready = wstate == IDLE;
+    assign s_awready = wstate == IDLE & rst_n;
     assign m_awaddr  = waddr[9:0];
     assign m_awvalid = wto & {2{wstate == ASK & s_wvalid}};
     assign m_wdata   = s_wdata;
@@ -164,6 +167,11 @@ module accord_gp_bridge #(
     end
     always @(posedge clk) if (f_past && $past(rst_n) && rst_n && $past(|m_rvalid && !m_rready))
         assume (m_rvalid == $past(m_rvalid) && $stable(m_rdata) && $stable(m_rresp));
+    // in reset nothing is taken and nothing is answered
+    always @(posedge clk) if (f_past && !rst_n) begin
+        assert (!s_arready && !s_awready);
+        if (!$past(rst_n)) assert (!s_wready && !s_rvalid && !s_bvalid && m_arvalid == 0 && m_awvalid == 0);
+    end
     // a transaction: how many beats it has, and how many have been answered
     reg [4:0] f_rbeats, f_rgiven, f_wbeats, f_wtaken;
     reg [31:0] f_raddr, f_waddr;

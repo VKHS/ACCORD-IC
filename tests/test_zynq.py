@@ -10,6 +10,7 @@
 import importlib.util
 import json
 import random
+import shutil
 import sys
 import types
 from pathlib import Path
@@ -85,11 +86,11 @@ def test_the_class_for_the_board_makes_the_calls_of_pynq(monkeypatch, tmp_path):
 
         def read(self, offset=0):
             assert 0 <= offset < self.length
-            return afi[offset] if self.base == 0xF8008000 else sim.read(self.base + offset)[0]
+            return afi[offset] if self.base == 0xF800B000 else sim.read(self.base + offset)[0]
 
         def write(self, offset, data):
             assert 0 <= offset < self.length
-            if self.base == 0xF8008000:
+            if self.base == 0xF800B000:
                 afi[offset] = data
             else:
                 sim.write(self.base + offset, [data])
@@ -220,6 +221,18 @@ def test_registers_answer_bursts_word_by_word(loop):
         b.read(at + 0x1F8, 4)                                                   # the burst leaves the block after two words
     assert b.read(at + 0x34)[0] & (CUT | DECERR) == 0 and b.read(at + 0x30 + LENGTH) == [0]
     assert b.check() == []
+
+
+@needs_sim
+def test_a_bridge_that_takes_an_address_in_reset_is_found_out(tmp_path, monkeypatch):
+    """The PS is not in the reset of the logic. An address taken then is never answered, and the PS waits for ever."""
+    shutil.copytree(rtl.RTL, tmp_path / "rtl")
+    bridge = tmp_path / "rtl" / "accord_gp_bridge.v"
+    text, line = bridge.read_text(encoding="utf-8"), "assign s_awready = wstate == IDLE & rst_n;"
+    assert text.count(line) == 1
+    bridge.write_text(text.replace(line, "assign s_awready = wstate == IDLE;"), encoding="utf-8")
+    monkeypatch.setattr(rtl, "RTL", tmp_path / "rtl")
+    assert any("not at rest in reset" in said for said in SimulatedZynq(loop=True, quiet=True).check())
 
 
 @needs_sim

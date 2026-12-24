@@ -27,9 +27,9 @@
 <text x="282.0" y="356.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">kernels and two IP top levels, C++17; scripts</text>
 <text x="282.0" y="375.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">for Vitis HLS and an open HLS tool</text>
 <rect x="24.0" y="401.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
-<text x="36.0" y="437.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">scripts/</text>
-<text x="282.0" y="427.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">golden vectors, derived numbers,</text>
-<text x="282.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">paper figures</text>
+<text x="36.0" y="437.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">scripts/, examples/</text>
+<text x="282.0" y="427.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">golden vectors, derived numbers, figures;</text>
+<text x="282.0" y="446.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">short programs to start from</text>
 <rect x="24.0" y="472.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="36.0" y="508.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">ledger/</text>
 <text x="282.0" y="498.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">values of the paper; records of campaigns,</text>
@@ -41,7 +41,7 @@
 <rect x="24.0" y="614.0" width="604.0" height="62.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="36.0" y="650.0" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.5" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">tests/, docs/, notebooks/</text>
 <text x="282.0" y="640.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">pytest suites; method, hardware, simulation,</text>
-<text x="282.0" y="659.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">verification, figures; the PS notebook</text>
+<text x="282.0" y="659.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">figures, a page to try it; the PS notebook</text>
 <rect x="656.0" y="10.0" width="294.0" height="684.0" rx="10" fill="#FFF8F0" stroke="#8F4A00" stroke-width="1.8"/>
 <text x="668.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#8F4A00" xml:space="preserve" style="white-space:pre" font-weight="bold">gnnacc/</text>
 <text x="938.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">separate IP</text>

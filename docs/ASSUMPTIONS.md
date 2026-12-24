@@ -110,8 +110,8 @@ Every number in the calibration report is a held-out statistic and is labelled `
   mirror the paper's statements.
 * `hls/scripts/run_hls.tcl`, `hw/pl/accord_overlay.tcl` and the interface pragmas have run under recording
   stand-ins only, not in Vitis HLS or Vivado. The Verilog of the two IPs in `hw/gen` comes from another HLS tool
-  (`docs/OPEN_HLS.md`): its cycles are counted, its cells estimated with Yosys, and no place and route has confirmed
-  its clock.
+  (`docs/OPEN_HLS.md`): its cycles are counted and its cells estimated with Yosys, and no place and route has confirmed
+  200 MHz for it. On the Zynq-7020 of a PYNQ-Z2 open tools place and route it (`docs/PYNQ_Z2.md`).
 * The generated IPs do not reset the state the C++ keeps between calls. After `ap_rst_n` the shell starts over and the
   IPs do not, so a reset of the path means loading the bitstream again.
 * The PL model (`accord/pl.py`) has no clock. The co-simulation (`hw/sim`) gives it one against the RTL of the

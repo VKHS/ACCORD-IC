@@ -5,6 +5,9 @@
     python3 hw/pynq_z2/run.py --only smoke    a table with the frames
     python3 hw/pynq_z2/run.py --check         ... compared with ledger/zynq_overlay.json
     python3 hw/pynq_z2/run.py --write         ... which is written again
+    python3 hw/pynq_z2/run.py --netlist build/pynq_z2/accord_pynq_z2.json
+                                              smoke on the synthesised netlist (hw/pynq_z2/build.py) in place of the RTL: it has to
+                                              repeat the record cycle for cycle; with --write the result goes to ledger/pynq_z2.json
 
 The driver writes registers through the general-purpose port, the DMA of the design fetches and stores packets through the
 high-performance port, and a model of the memory answers (hw/pynq_z2/model.cpp). Every scenario compares what comes out
@@ -22,6 +25,7 @@ from __future__ import annotations
 import argparse
 import json
 import random
+import shutil
 import sys
 import time
 from pathlib import Path
@@ -51,10 +55,10 @@ def spread(v) -> dict:
     return {"min": v[0], "median": float(np.median(v)), "max": v[-1]}
 
 
-def serve(c, frames: int, manner: str, seed: int) -> tuple[list[dict], dict]:
+def serve(c, frames: int, manner: str, seed: int, netlist: list[Path] | None = None) -> tuple[list[dict], dict]:
     """Frames one at a time on the simulated overlay, compared with the reference; times as the PS and as the path see them."""
     delay, jitter, refuse = MANNERS[manner]
-    board = SimulatedZynq(c, seed=seed, delay=delay, jitter=jitter, refuse=refuse)
+    board = SimulatedZynq(c, seed=seed, delay=delay, jitter=jitter, refuse=refuse, netlist=netlist)
     a, b = board.driver(epoch=1), VirtualBoard(c).driver(epoch=1)
     a.start()
     b.start()
@@ -71,8 +75,8 @@ def serve(c, frames: int, manner: str, seed: int) -> tuple[list[dict], dict]:
     return rows, board.traffic()
 
 
-def smoke(c) -> dict:
-    rows, traffic = serve(c, 24, "ordinary", 7)
+def smoke(c, netlist: list[Path] | None = None) -> dict:
+    rows, traffic = serve(c, 24, "ordinary", 7, netlist)
     worked = [r for r in rows if r["outcome"] != "exit"]
     n = traffic
     return {"frames": len(rows), "equals_reference": True, "outcomes": {k: sum(r["outcome"] == k for r in rows) for k in ("commit", "base logits", "exit")},
@@ -169,16 +173,50 @@ def headline(name: str, r: dict) -> str:
     return f"{r['copies']} copies of {r['words']:,} words at random addresses and lengths, no byte wrong; 4,096 words in {r['cycles_for_4096_words']:,} cycles"
 
 
+def table(r: dict) -> None:
+    print("frame  outcome       cycles in the path    from call to result  equal to the reference")
+    for f, row in enumerate(r["table"]):
+        print(f"{f:5}  {row['outcome']:11} {row['in_system']:14,} {row['for_the_ps']:20,}      yes")
+
+
+def on_the_netlist(c, path: Path, write: bool) -> int:
+    """The frames of the scenario smoke on the design as synthesised. It has to repeat what the RTL did, cycle for cycle."""
+    sys.path.insert(0, str(HERE))
+    from netlist import simulated
+    t0 = time.time()
+    r = smoke(c, simulated(path, ROOT / "build" / "netlist", shutil.which("yosys") or "yosys"))
+    table(r)
+
+    def shown(x: dict) -> dict:                                              # the words per stream drive LEDs in the chip and have no pin here
+        return {**{k: v for k, v in x.items() if k not in BULK | {"traffic"}}, "traffic": {k: {n: m for n, m in v.items() if n != "words"} for k, v in x["traffic"].items()}}
+    same = json.loads(json.dumps(shown(r))) == shown(json.loads(LEDGER.read_text(encoding="utf-8"))["scenarios"]["smoke"])
+    print(f"{'PASS' if same else 'FAIL'} netlist  {r['frames']} frames on the synthesised netlist, every word equal to the reference; "
+          + ("cycles, bursts and beats as in the record of the RTL" if same else "but cycles or bursts are not those of the RTL (ledger/zynq_overlay.json)") + f"  [{time.time() - t0:.0f} s]")
+    if write and same:
+        made = json.loads((ROOT / "ledger" / "pynq_z2.json").read_text(encoding="utf-8"))
+        made["netlist"] = {"frames": r["frames"], "equals_reference": True, "cycles_as_the_rtl": True}
+        (ROOT / "ledger" / "pynq_z2.json").write_text(json.dumps(made, indent=1) + "\n", encoding="utf-8")
+        print("wrote ledger/pynq_z2.json")
+    return int(not same)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", nargs="*", default=None, choices=list(SCENARIOS))
     ap.add_argument("--check", action="store_true", help="compare with ledger/zynq_overlay.json")
     ap.add_argument("--write", action="store_true", help="rewrite ledger/zynq_overlay.json")
+    ap.add_argument("--netlist", type=Path, default=None, help="the synthesised design in place of the RTL, for the scenario smoke")
     args = ap.parse_args(argv)
     if missing():
         print("missing: " + ", ".join(missing()) + " (apt install verilator g++ make)", file=sys.stderr)
         return 2
     c, results = hls_test_contract(), {}
+    if args.netlist:
+        try:
+            return on_the_netlist(c, args.netlist, args.write)
+        except AssertionError as e:
+            print(f"FAIL netlist  {e}")
+            return 1
     for name in args.only or SCENARIOS:
         t0 = time.time()
         try:
@@ -187,9 +225,7 @@ def main(argv=None) -> int:
             print(f"FAIL {name:8} {e}")
             return 1
         if name == "smoke":
-            print("frame  outcome       cycles in the path    from call to result  equal to the reference")
-            for f, row in enumerate(r["table"]):
-                print(f"{f:5}  {row['outcome']:11} {row['in_system']:14,} {row['for_the_ps']:20,}      yes")
+            table(r)
         print(f"PASS {name:8} {headline(name, r)}  [{time.time() - t0:.0f} s]")
         results[name] = json.loads(json.dumps({k: v for k, v in r.items() if k not in BULK}))
     book = json.loads(LEDGER.read_text(encoding="utf-8")) if LEDGER.is_file() else {}

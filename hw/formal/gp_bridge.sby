@@ -1,5 +1,6 @@
 # accord_gp_bridge: a burst of the PS gets one answer per beat, from the block and the address it names, the last one marked;
-# an address outside both blocks reaches neither and is an error; what is shown keeps still until it is taken.
+# an address outside both blocks reaches neither and is an error; what is shown keeps still until it is taken; nothing is taken
+# in reset.
 [tasks]
 prove
 cover

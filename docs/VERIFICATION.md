@@ -3,7 +3,7 @@
 This file says what has been run for this repository, what each check establishes, and what has not been run.
 Everything below was run in a Linux container with Python 3.13, NumPy, SciPy, PyTorch (CPU) with Brevitas and
 QONNX, g++ 13, the open-source `ap_int` headers, tclsh, Icarus Verilog with cocotb, Verilator, Yosys with SymbiYosys
-and Z3, and the open HLS tool Bambu. There was no GPU, no Vitis HLS or Vivado, no FINN and no board.
+and Z3, the open HLS tool Bambu, and nextpnr with Project X-Ray. There was no GPU, no Vitis HLS or Vivado, no FINN and no board.
 
 ![what checks each claim](figures/verification_map.svg)
 
@@ -11,7 +11,7 @@ and Z3, and the open HLS tool Bambu. There was no GPU, no Vitis HLS or Vivado, n
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 556 tests pass, 2 are skipped because they build further simulations (`ACCORD_FULL_COSIM=1`) | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`, and `BAMBU` the HLS tool) |
+| Test suite | 605 tests pass, 2 are skipped because they build further simulations (`ACCORD_FULL_COSIM=1`) | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`, and `BAMBU` the HLS tool) |
 | C simulation, anchor design point | 233,560 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 6,115 top-level checks, 0 failures | `make -C hls csim` |
 | C simulation, second design point | 151,253 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,929 top-level checks, 0 failures | `make -C hls csim` |
 | The same with every narrowed signal range-checked, and with `ap_int` storage and datapaths | the same counts, 0 mismatches, no signal outside its derived width | `make -C hls csim-range`, `make -C hls csim-apint AP_INCLUDE=…` |
@@ -20,10 +20,12 @@ and Z3, and the open HLS tool Bambu. There was no GPU, no Vitis HLS or Vivado, n
 | Co-simulation of the relation path on the RTL shell | 15 scenario runs pass and reproduce `ledger/rtl_cosim.json` number for number | `make cosim`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
 | **The whole path as RTL**: both IPs as generated Verilog, the shell and the control blocks under the PS driver | 7 scenarios on the test contract, 7 on the second and 1 at the paper's load reproduce `ledger/rtl_path.json` number for number; every output word, flag and counter equals the integer reference | `make path` |
 | **The overlay of the PYNQ-Z2 as RTL**, from the ports of the processor to the relation path, DMA included | 4 scenarios reproduce `ledger/zynq_overlay.json` number for number; every output word, flag and counter equals the integer reference, no AXI3 rule broken, no byte misplaced in 400 copies | `make zynq` |
+| **Its netlist** (Yosys), on LUTs, flip-flops, DSPs and block memories | 24 frames under the PS driver: every word equals the reference, every cycle, burst and beat is that of the RTL | `python3 hw/pynq_z2/run.py --netlist …`, part of `make bitstream` |
+| **Its bitstream** (nextpnr, Project X-Ray), read back | 45,056 points proved equal to the netlist, 0 differ, 0 unknown, among them 510 pins of the processor; 15,977 registers with their first value | `hw/pynq_z2/readback.py`, part of `make bitstream` |
 | The generated Verilog in the repository | what the flow makes of the sources, file by file | `make hls-open` (needs Bambu) |
-| Proofs of the shell, the control blocks of the IPs, the address decoder, and the DMA and the bridge of the PYNQ-Z2 overlay | all 17 instances proved at the anchor parameters (122 assertions in 9 blocks), 25 of 25 covers reached | `make formal` |
+| Proofs of the shell, the control blocks of the IPs, the address decoder, and the DMA and the bridge of the PYNQ-Z2 overlay | all 17 instances proved at the anchor parameters (124 assertions in 9 blocks), 25 of 25 covers reached | `make formal` |
 | Separation of the shell's layers, from its netlist | 8 of 8 output groups depend on allowed inputs only | `python3 hw/formal/run.py --only cones` |
-| Defects injected into the RTL | 57 of 57 caught: 46 fail a proof, 5 the cone check, 6 the co-simulation | `ACCORD_FULL_MUTATION=1 pytest tests/test_formal.py`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
+| Defects injected into the RTL | 58 of 58 caught: 47 fail a proof, 5 the cone check, 6 the co-simulation | `ACCORD_FULL_MUTATION=1 pytest tests/test_formal.py`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
 | Cell estimate of the shell and of the whole path | both map to UltraScale+ with Yosys; the whole path takes about 40 % of the LUTs of the ZU3EG | `make synth-estimate`, `make synth-path` |
 | Seeded campaigns of the C++ kernels | 8.2 million honest frames (113.7 million rank decisions) and 2.63 million injected faults: no identity, visibility, admission or liveness event; no fault escaped | `python scripts/run_campaign.py --full` |
 | Campaign mutants | all 11 kernels with one safety obligation removed produce events | `ACCORD_FULL_MUTATION=1 pytest tests/test_model_campaign.py` |
@@ -259,7 +261,7 @@ fills a queue or lets a frame expire; all are reached, so the properties are not
 | `accord_axil_decoder` | one answer per request, one at a time, from the block that was addressed; no request reaches another block |
 | `accord_dma_mm2s` | exactly the beats that hold the words of a transfer are asked for, in bursts AXI3 allows; the queue has a place for every beat that comes, so none waits; requests and words keep still until they are taken |
 | `accord_dma_s2mm` | every word that comes is counted and goes into a beat at its place, none beyond the buffer; all beats of a burst are there before it is announced; requests and beats keep still until they are taken |
-| `accord_gp_bridge` | a burst gets one answer per beat, each from the address it names, the last one marked; an address beside the register blocks reaches none of them and is an error; an error of any beat of a write burst is reported |
+| `accord_gp_bridge` | a burst gets one answer per beat, each from the address it names, the last one marked; an address beside the register blocks reaches none of them and is an error; an error of any beat of a write burst is reported; in reset nothing is taken |
 
 **Cones** (`hw/formal/run.py --only cones`, Yosys). For every group of outputs of the shell at the anchor
 parameters, the inputs in its cone of influence are read from the flattened netlist, through registers and
@@ -271,14 +273,22 @@ separation of the paper's Fig. 1 for the part of the design that is RTL here; th
 it between the shell and the IPs.
 
 **Defects.** A check that cannot fail shows nothing, so the tests break the RTL and require a failure:
-46 edits of a block must fail its proof (among them the fourteen timer edits of the testbench), 5 leaks
-between layers must fail the cone check, and 6 edits must fail the co-simulation. All 57 are caught.
+47 edits of a block must fail its proof (among them the fourteen timer edits of the testbench), 5 leaks
+between layers must fail the cone check, and 6 edits must fail the co-simulation. All 58 are caught.
 
 **Cell estimate** (`hw/synth`, Yosys `synth_xilinx` for UltraScale+; `ledger/rtl_synth.json`). The shell maps
 to 794 LUTs, 665 flip-flops, 3 RAMB36 and 1 RAMB18; the evidence queue, the witness queue and the payload
 buffer become block RAM, the two small queues LUT-RAM. With both generated IPs the whole path takes 28,314 LUTs,
 20,240 flip-flops, 38 RAMB36 and 71 DSP blocks, 40 % of the LUTs of the ZU3EG. These are estimates without
 placement, routing or timing, and not Vivado results.
+
+**From the netlist to the bitstream** (`hw/pynq_z2`). For the PYNQ-Z2 the chain does not end at an estimate. Yosys maps the overlay to
+the cells of the Zynq-7020, and the PS driver runs on those cells in a simulation: the models of LUTs and carry chains are proved
+equal to Yosys' own, the block memories have a model of their own that refuses every mode it does not cover. nextpnr places and
+routes them, and the bitstream is read back and compared with the netlist: what every flip-flop takes next, every pin, setting and
+content of a memory or a DSP, the pins of the processor, and the first value of every register. The comparison is one that can
+fail; a test changes a table, a wire and a pin, and each is found. [PYNQ_Z2.md](PYNQ_Z2.md#is-the-bitstream-the-design) has the
+steps and what the netlist run found.
 
 ## Mutation testing
 
@@ -400,7 +410,8 @@ Table 3 of the paper states what each guarantee rests on. This is how much of th
 * Vitis HLS and Vivado: the scripts and the interface pragmas have run under recording stand-ins only. The RTL that is
   simulated here comes from another HLS tool. No synthesis, timing, area or power figure of the vendor tools exists for
   these IPs or this block design.
-* Place and route of any kind: the cycle counts are counts, and 200 MHz is the target the HLS tool scheduled for.
+* Place and route for the Ultra96-V2: 200 MHz is the target the HLS tool scheduled for, and nothing here has confirmed it. The overlay
+  for the PYNQ-Z2 is placed and routed with open tools and reaches 45.8 MHz by their timing model, which is not the vendor's.
 * The FINN build of the Stable Base Engine, and training to convergence.
 * Board bring-up and rail measurements.
 * The formal proofs on generated RTL (the paper uses SVA with PDR and BMC) and the queue and arrival proofs of

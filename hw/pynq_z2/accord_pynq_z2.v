@@ -1,8 +1,9 @@
 // The relation path on a PYNQ-Z2 (Zynq-7020): the processor and the open programmable logic beside it.
 //
 // The only vendor primitives are the processor itself (PS7) and a clock buffer. The PS gives the clock (FCLK0), reaches the
-// registers through M_AXI_GP0, and shares its DDR memory through S_AXI_HP0. Its own pins, to the DDR and to the peripherals,
-// are set up by the boot loader of the board and do not appear here.
+// registers through M_AXI_GP0, and shares its DDR memory through S_AXI_HP3, the memory port whose pins enter the logic closest
+// to those of M_AXI_GP0 (those of S_AXI_HP0 lie farthest away). Its own pins, to the DDR and to the peripherals, are set up by
+// the boot loader of the board and do not appear here.
 //
 // The logic is reset once after configuration and whenever the PS pulls FCLK_RESET0.
 //
@@ -49,18 +50,18 @@ module accord_pynq_z2 (
         .MAXIGP0WDATA(gp_wdata), .MAXIGP0WSTRB(gp_wstrb), .MAXIGP0WVALID(gp_wvalid), .MAXIGP0WREADY(gp_wready),
         .MAXIGP0BRESP(gp_bresp), .MAXIGP0BID(gp_bid), .MAXIGP0BVALID(gp_bvalid), .MAXIGP0BREADY(gp_bready),
         // packets: 8 bytes per beat, incrementing addresses, bufferable
-        .SAXIHP0ACLK(clk),
-        .SAXIHP0ARADDR(hp_araddr), .SAXIHP0ARLEN(hp_arlen), .SAXIHP0ARID({4'd0, hp_arid}), .SAXIHP0ARQOS(hp_arqos),
-        .SAXIHP0ARSIZE(2'b11), .SAXIHP0ARBURST(2'b01), .SAXIHP0ARCACHE(4'b0011), .SAXIHP0ARLOCK(2'b00), .SAXIHP0ARPROT(3'b000),
-        .SAXIHP0ARVALID(hp_arvalid), .SAXIHP0ARREADY(hp_arready),
-        .SAXIHP0RDATA(hp_rdata), .SAXIHP0RRESP(hp_rresp), .SAXIHP0RID(hp_rid), .SAXIHP0RVALID(hp_rvalid), .SAXIHP0RREADY(hp_rready),
-        .SAXIHP0AWADDR(hp_awaddr), .SAXIHP0AWLEN(hp_awlen), .SAXIHP0AWID({4'd0, hp_awid}), .SAXIHP0AWQOS(4'd0),
-        .SAXIHP0AWSIZE(2'b11), .SAXIHP0AWBURST(2'b01), .SAXIHP0AWCACHE(4'b0011), .SAXIHP0AWLOCK(2'b00), .SAXIHP0AWPROT(3'b000),
-        .SAXIHP0AWVALID(hp_awvalid), .SAXIHP0AWREADY(hp_awready),
-        .SAXIHP0WDATA(hp_wdata), .SAXIHP0WSTRB(hp_wstrb), .SAXIHP0WLAST(hp_wlast), .SAXIHP0WID({4'd0, hp_awid}),
-        .SAXIHP0WVALID(hp_wvalid), .SAXIHP0WREADY(hp_wready),
-        .SAXIHP0BRESP(hp_bresp), .SAXIHP0BID(unused_hp_bid), .SAXIHP0BVALID(hp_bvalid), .SAXIHP0BREADY(hp_bready),
-        .SAXIHP0RDISSUECAP1EN(1'b0), .SAXIHP0WRISSUECAP1EN(1'b0));
+        .SAXIHP3ACLK(clk),
+        .SAXIHP3ARADDR(hp_araddr), .SAXIHP3ARLEN(hp_arlen), .SAXIHP3ARID({4'd0, hp_arid}), .SAXIHP3ARQOS(hp_arqos),
+        .SAXIHP3ARSIZE(2'b11), .SAXIHP3ARBURST(2'b01), .SAXIHP3ARCACHE(4'b0011), .SAXIHP3ARLOCK(2'b00), .SAXIHP3ARPROT(3'b000),
+        .SAXIHP3ARVALID(hp_arvalid), .SAXIHP3ARREADY(hp_arready),
+        .SAXIHP3RDATA(hp_rdata), .SAXIHP3RRESP(hp_rresp), .SAXIHP3RID(hp_rid), .SAXIHP3RVALID(hp_rvalid), .SAXIHP3RREADY(hp_rready),
+        .SAXIHP3AWADDR(hp_awaddr), .SAXIHP3AWLEN(hp_awlen), .SAXIHP3AWID({4'd0, hp_awid}), .SAXIHP3AWQOS(4'd0),
+        .SAXIHP3AWSIZE(2'b11), .SAXIHP3AWBURST(2'b01), .SAXIHP3AWCACHE(4'b0011), .SAXIHP3AWLOCK(2'b00), .SAXIHP3AWPROT(3'b000),
+        .SAXIHP3AWVALID(hp_awvalid), .SAXIHP3AWREADY(hp_awready),
+        .SAXIHP3WDATA(hp_wdata), .SAXIHP3WSTRB(hp_wstrb), .SAXIHP3WLAST(hp_wlast), .SAXIHP3WID({4'd0, hp_awid}),
+        .SAXIHP3WVALID(hp_wvalid), .SAXIHP3WREADY(hp_wready),
+        .SAXIHP3BRESP(hp_bresp), .SAXIHP3BID(unused_hp_bid), .SAXIHP3BVALID(hp_bvalid), .SAXIHP3BREADY(hp_bready),
+        .SAXIHP3RDISSUECAP1EN(1'b0), .SAXIHP3WRISSUECAP1EN(1'b0));
 
     accord_zynq logic_ (
         .clk(clk), .rst_n(rst_n),

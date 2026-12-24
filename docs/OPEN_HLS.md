@@ -124,7 +124,7 @@ optimised design: 3.52 requested destinations per admitted frame, 23 % of them a
 So this RTL keeps the paper's frame interval with 38 % to spare, counted in cycles. The two columns do not describe the
 same hardware: the paper's design was built with Vitis HLS and measured on the board with the base engine in front of
 it; the left column is a simulation of the relation path alone, on synthetic frames, and no place and route has
-confirmed 200 MHz for it.
+confirmed 200 MHz for it on that device.
 
 ### The guard band, measured
 
@@ -166,7 +166,8 @@ hw/pl/build_overlay.sh --open-hls my.json build/overlay                         
 ```
 
 The last line builds the overlay without Vitis HLS. It has been run under a recording stand-in for Vivado, not with
-Vivado itself. For a PYNQ-Z2 the way to a bitstream needs no vendor tool at all ([PYNQ_Z2.md](PYNQ_Z2.md)).
+Vivado itself. For a PYNQ-Z2 the way to a bitstream needs no vendor tool, and it has been gone
+([PYNQ_Z2.md](PYNQ_Z2.md#the-bitstream)).
 
 ## Limits
 

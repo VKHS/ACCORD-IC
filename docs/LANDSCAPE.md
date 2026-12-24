@@ -35,10 +35,11 @@ testbench of its own. The design as a whole had no clock, and the PS driver coul
 | a cocotb testbench around the RTL, run by a script and in CI | verilog-axi | `hw/sim`: the shell with timed models of both IPs and the PS; fifteen scenario runs, recorded and reproduced, two of them with random timing ([SIMULATION.md](SIMULATION.md)) |
 | RTL from an open HLS tool | hls4ml (XLS backend, Bambu backend in development) | `hls/bambu`, `hw/gen`, `hw/path`: both IPs through Bambu, committed as Verilog, and the complete path simulated with Verilator under the PS driver, word for word equal to the reference ([OPEN_HLS.md](OPEN_HLS.md)) |
 | properties beside the RTL, proved with SymbiYosys | wb2axip | `hw/formal`: every instance of the shell proved by k-induction at the parameters it is built with; covers show the properties are not vacuous |
-| simulation and formal verification side by side, with a statement of what each covers | OpenTitan | [VERIFICATION.md](VERIFICATION.md): the claim, the check, the command; 57 injected RTL defects, each caught by a proof, the cone check or the co-simulation |
+| simulation and formal verification side by side, with a statement of what each covers | OpenTitan | [VERIFICATION.md](VERIFICATION.md): the claim, the check, the command; 58 injected RTL defects, each caught by a proof, the cone check or the co-simulation |
 | what is built is what was verified | wb2axip, verilog-axi | the block design instantiates the shell that is simulated and proved, in place of vendor FIFOs and a vendor memory |
 | a driver that runs without the hardware | finn-examples (drivers and notebooks) | `accord.virtual`: the PS driver on a virtual board; `notebooks/relation_path.ipynb`, which runs on it and, with one line changed, on the overlay; `hw/ps/bringup.py --virtual`; the same driver on the simulated board and on the RTL of the whole path (`--rtl`) |
 | numbers a user can read on the board | finn-examples, FlowGNN | the probe: queue occupancies, frame latencies with a histogram, payload-port activity, over AXI4-Lite |
+| a bitstream to download, rebuildable from source | finn-examples | `hw/pynq_z2/overlay`, built with Yosys, nextpnr and Project X-Ray and proved equal to its netlist; the workflow that builds it also runs in a fork ([PYNQ_Z2.md](PYNQ_Z2.md)) |
 | a cost model before synthesis | GNNBuilder | `hw/synth`: Yosys cells per block of the shell and of the whole path, labelled as an estimate; cycles per frame and per requested destination from the RTL |
 | continuous integration | hls4ml, verilog-axi, OpenTitan | `.github/workflows/ci.yml`: tests, C simulation, RTL simulation of the whole path, co-simulation, proofs |
 
@@ -69,14 +70,13 @@ The work also changed the design, in most places because a run or an estimate sh
 
 In order of what each item unlocks:
 
-1. **A place-and-route run.** With `hw/pl/build_overlay.sh --open-hls` this needs Vivado alone. It gives the clock the
-   design reaches, the utilisation by layer that the paper's Table 4 has, and a bitstream. With Vitis HLS the same script
+1. **A board run with a recorded result.** The overlay for the PYNQ-Z2 is placed and routed with open tools, its
+   bitstream is in the repository, and a proof compares the file with the netlist ([PYNQ_Z2.md](PYNQ_Z2.md)). Missing is a board. `hw/ps/bringup.py` compares it with the model frame by frame and reports the
+   probe; it has done so on the RTL. That takes an evening, and it is the step with the greatest effect.
+2. **Place and route for the paper's board.** With `hw/pl/build_overlay.sh --open-hls` this needs Vivado alone. It gives the clock the
+   design reaches on the ZU3EG and the utilisation by layer that the paper's Table 4 has. With Vitis HLS the same script
    builds the IPs with the paper's tool, and its latency reports can be put next to the cycles of
    [OPEN_HLS.md](OPEN_HLS.md). `ledger/measured.json` is the place for measured numbers.
-2. **A board run with a recorded result.** `hw/ps/bringup.py` compares the board with the model frame by frame and
-   reports the probe; it has done so on the RTL. The build collects the bitstream, the hardware handoff file, the contract
-   and the register maps in one folder. A release that carries that folder is what finn-examples offers for its designs, and
-   what lets someone else rerun the measurement.
 3. **The paper's proofs on the generated RTL.** The paper states properties of the generated RTL (the Graph Commit Table
    is written only on the checker's token; replay is current; shadow state is isolated). `hw/formal` has the flow and
    the style, and `hw/gen` now has an RTL to bind them to.
@@ -109,7 +109,8 @@ What follows from this for the present repository:
 | Practice | Here |
 |---|---|
 | one sentence, one picture, one command | the first screen of the README; `python -m accord` runs in seconds with nothing but NumPy |
-| something moves without special hardware | `make demo-rtl`: the whole accelerator as RTL on a laptop |
+| something moves without special hardware | `make demo-rtl`: the whole accelerator as RTL on a laptop; a page in which a lie meets the checker |
+| a reason to fork | a fork builds the bitstream of its own version on GitHub, with nothing to install ([PYNQ_Z2.md](PYNQ_Z2.md#building-it-again)) |
 | small programs to start from | [`examples/`](../examples/) |
 | parts that can be taken away | the RTL blocks of [`hw/rtl`](../hw/README.md), each one file with its proof |
 | a way in for others | [CONTRIBUTING.md](../CONTRIBUTING.md) with open tasks of different sizes, a development container, issue forms |
@@ -120,7 +121,8 @@ What follows from this for the present repository:
 The repository's strength is that every claim has a check a reader can rerun, and that this now holds from the statement
 in the paper down to the RTL of the complete relation path, with open tools only. Its hardware can be watched at work
 without a vendor licence and without a board, and its RTL blocks come with the kind of evidence the infrastructure
-repositories have. What it lacks is what the accelerator repositories have: a bitstream and numbers from a board. The best way to take it to its highest level is therefore, in this order: one
-Vivado run of the generated Verilog (item 1), a board run published with its bitstream and notebook (item 2), the paper's
-proofs bound to the generated RTL (item 3), and then the full overlay and the campaign (items 4 and 5). Each of these
-steps has its script, its reference and its place for the result here already.
+repositories have. It now also has what the accelerator repositories have, a bitstream to load, and something neither kind
+usually has: a proof that the file is the design. What it lacks are numbers from a board. The best way to take it to its highest
+level is therefore, in this order: a run of the overlay on a PYNQ-Z2, published with its report (item 1), one Vivado run of the
+generated Verilog for the paper's board (item 2), the paper's proofs bound to the generated RTL (item 3), and then the full overlay
+and the campaign (items 4 and 5). Each of these steps has its script, its reference and its place for the result here already.

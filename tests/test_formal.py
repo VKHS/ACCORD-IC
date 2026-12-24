@@ -154,6 +154,7 @@ PROOF_MUTANTS = [
     ("gp_bridge", "the last beat of a read is marked too early", "assign s_rlast   = rleft == 4'd0;", "assign s_rlast   = rleft <= 4'd1;"),
     ("gp_bridge", "an address beside the blocks reaches the DMA", "block = {a[29:9] == 21'h8, a[29:10] == 20'h0};", "block = {a[12], a[29:10] == 20'h0};"),
     ("gp_bridge", "an error in the middle of a write burst is forgotten", "if (resp > worst) worst <= resp;", "worst <= resp;"),
+    ("gp_bridge", "an address is taken in reset and never answered", "assign s_awready = wstate == IDLE & rst_n;", "assign s_awready = wstate == IDLE;"),
 ] + [("deadline_timer", name, old, new) for name, old, new in TIMER_MUTANTS]
 PROOF_SAMPLE = {"a full queue takes a word", "the read port reads at the write port's address", "a retirement counts twice",
                 "starts at the second word of a packet", "a stalled output word counts as retired",

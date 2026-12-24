@@ -95,9 +95,10 @@ def build(c: Contract, top: str = "path", gen: Path = GEN, *, params: dict | Non
 
 
 def verilate(name: str, module: str, sources: list[Path], model: Path, gen: Path, params: dict, defines: list[str], waves: bool,
-             quiet: bool, what: str, prefix: str | None = None) -> Path:
+             quiet: bool, what: str, prefix: str | None = None, netlist: bool = False) -> Path:
     """Verilog and the C++ that plays its surroundings, as a library in build/path. Built once per contents. ``prefix``
-    is the class name of the model, ``V<module>`` if it is not given."""
+    is the class name of the model, ``V<module>`` if it is not given. A netlist has no variables whose value at the start
+    could matter but its registers and memories, so its wires need none."""
     prefix = prefix or f"V{module}"
     key = hashlib.sha256(json.dumps([name, params, waves and WAVE_DEPTH, _verilator_version()], sort_keys=True).encode())
     for f in [*sources, model, *sorted(gen.glob("*.mem"))]:
@@ -116,8 +117,9 @@ def verilate(name: str, module: str, sources: list[Path], model: Path, gen: Path
             shutil.copy(m, tmp)
         jobs = str(os.cpu_count() or 1)
         flags = ["--trace-fst", "--trace-structs", "--trace-depth", str(WAVE_DEPTH)] if waves else []
-        cmd = ["verilator", "--cc", "-O3", "--x-assign", "unique", "--x-initial", "unique", "-Wno-fatal", "-Wno-lint", "-Wno-style",
-               "--top-module", module, "--prefix", prefix, "-j", jobs, "--build", "-CFLAGS", "-fPIC -O1", "--Mdir", str(tmp / "obj"), *flags,
+        cmd = ["verilator", "--cc", "-O3", "--x-assign", "unique", "--x-initial", "fast" if netlist else "unique", "-Wno-fatal", "-Wno-lint",
+               "-Wno-style", "--top-module", module, "--prefix", prefix, "-j", jobs, "--build", "-CFLAGS", "-fPIC",
+               "-MAKEFLAGS", "OPT_FAST=-O1 OPT_GLOBAL=-O1 OPT_SLOW=-O0", "--Mdir", str(tmp / "obj"), *flags,
                *[f"-G{k}={v}" for k, v in params.items()], *map(str, sources)]
         r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True)
         if r.returncode != 0:

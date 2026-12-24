@@ -1,0 +1,50 @@
+diff --git a/common/place/placer_static.cc b/common/place/placer_static.cc
+index bf92dc94..5bf2f9c5 100644
+--- a/common/place/placer_static.cc
++++ b/common/place/placer_static.cc
+@@ -701,7 +701,9 @@ class StaticPlacer
+     void insert_dark()
+     {
+         log_info("⌁ inserting dark nodes...\n");
+-        for (int group = cfg.logic_groups; group < int(groups.size()); group++) {
++        // Logic too: a Zynq has no slices where its processor is. Unmarked, that part of the die looks free, the solver
++        // puts logic there, and legalisation carries it across the chip.
++        for (int group = 0; group < int(groups.size()); group++) {
+             array2d<float> bin_area;
+             bin_area.reset(m, m);
+             // convert loc_area to bins
+diff --git a/himbaechel/uarch/xilinx/xilinx.cc b/himbaechel/uarch/xilinx/xilinx.cc
+index 3a4b9dea..78194bf0 100644
+--- a/himbaechel/uarch/xilinx/xilinx.cc
++++ b/himbaechel/uarch/xilinx/xilinx.cc
+@@ -2215,6 +2215,12 @@ bool XilinxImpl::is_general_routing(WireId wire) const
+ 
+ void XilinxImpl::find_source_sink_locs()
+ {
++    // The wires of the processor's tiles (PSS*) count as general routing by their type, but the fabric begins where they
++    // end, up to fifty rows from the PS7. With such a wire taken for the place where a pin enters the fabric, every net
++    // at the PS gets a bounding box that no route fits, and the router searches it in vain for every arc in every pass.
++    auto in_processor_tile = [&](WireId wire) {
++        return IdString(chip_tile_info(ctx->chip_info, wire.tile).type_name).str(ctx).compare(0, 3, "PSS") == 0;
++    };
+     for (auto &net : ctx->nets) {
+         NetInfo *ni = net.second.get();
+         for (auto &usr : ni->users) {
+@@ -2235,7 +2241,7 @@ void XilinxImpl::find_source_sink_locs()
+                 ++iter;
+                 WireId cursor = visit.front();
+                 visit.pop();
+-                if (is_general_routing(cursor)) {
++                if (is_general_routing(cursor) && !in_processor_tile(cursor)) {
+                     Loc loc(0, 0, 0);
+                     tile_xy(ctx->chip_info, cursor.tile, loc.x, loc.y);
+                     sink_locs[sink] = loc;
+@@ -2280,7 +2286,7 @@ void XilinxImpl::find_source_sink_locs()
+                 ++iter;
+                 WireId cursor = visit.front();
+                 visit.pop();
+-                if (is_general_routing(cursor)) {
++                if (is_general_routing(cursor) && !in_processor_tile(cursor)) {
+                     Loc loc(0, 0, 0);
+                     tile_xy(ctx->chip_info, cursor.tile, loc.x, loc.y);
+                     source_locs[source] = loc;

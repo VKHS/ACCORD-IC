@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you fool the checker? ACCORD-IC</title>
+<meta name="description" content="A fast circuit picks the best neighbours from a few bits. A small checker lets a claim through only if the bits prove it. Write a lie in Python and see whether it gets past, in your browser.">
+<meta property="og:title" content="Can you fool the checker?">
+<meta property="og:description" content="Write a lie in Python and see whether it gets past the checker of an FPGA accelerator, in your browser.">
+<meta property="og:image" content="https://raw.githubusercontent.com/VKHS/ACCORD-IC/main/.github/social_preview.png">
+<style>
+:root {
+  --bg: #ffffff; --panel: #f6f7f7; --ink: #161b1d; --soft: #586266; --line: #d9dedf;
+  --fast: #c4501b; --fast-fill: #eb6834; --check: #0b6b5d; --check-soft: #e3f2ef; --bad: #b3122e; --bad-soft: #fbe9ec; --bar: #b9c0c6;
+  --code: #fbfaf8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #101415; --panel: #181e20; --ink: #eef2f2; --soft: #a3aeb1; --line: #2d3639;
+    --fast: #f59a6c; --fast-fill: #d9622f; --check: #63cbb7; --check-soft: #14302b; --bad: #ff8d9d; --bad-soft: #3a1a20; --bar: #57626a;
+    --code: #151a1c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 1060px; margin: 0 auto; padding: 0 22px 72px; }
+a { color: var(--check); text-underline-offset: 3px; }
+header { padding: 54px 0 30px; max-width: 44rem; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.5rem); line-height: 1.06; letter-spacing: -0.03em; margin: 0 0 18px; }
+header p { font-size: 1.14rem; margin: 0 0 12px; }
+.fast { color: var(--fast); font-weight: 600; }
+.check { color: var(--check); font-weight: 600; }
+h2 { font-size: 1.42rem; letter-spacing: -0.015em; margin: 0 0 6px; }
+section { border-top: 1px solid var(--line); padding: 32px 0 34px; }
+.lead { color: var(--soft); margin: 0 0 18px; max-width: 43rem; }
+button { font: inherit; color: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 7px 14px; }
+button:hover { border-color: var(--soft); }
+button:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--check); outline-offset: 2px; }
+button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+button.run { background: var(--check); border-color: var(--check); color: var(--bg); font-weight: 650; padding: 9px 22px; }
+button:disabled { opacity: .55; cursor: default; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+#bars { width: 100%; display: block; margin: 16px 0 6px; font: 15px system-ui, sans-serif; }
+#bars rect.b { transition: x 1.1s ease, width 1.1s ease, fill .5s ease .7s; }
+#bars line.s { stroke: var(--ink); stroke-width: 2; transition: opacity .4s; }
+#bars text { fill: var(--ink); }
+#bars text.o { fill: var(--soft); }
+@media (prefers-reduced-motion: reduce) { #bars rect.b { transition: none; } }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 30px; align-items: start; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+label { font-weight: 600; }
+textarea { width: 100%; min-height: 236px; margin: 8px 0 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--code); color: var(--ink);
+  font: 13.5px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace; resize: vertical; tab-size: 4; white-space: pre; overflow: auto; }
+select { font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: inherit; }
+#status { color: var(--soft); min-height: 1.6em; margin: 10px 0 0; }
+.verdict { border-radius: 12px; padding: 18px 20px; background: var(--check-soft); }
+.verdict.bad { background: var(--bad-soft); }
+.verdict strong { display: block; font-size: 1.5rem; letter-spacing: -0.02em; line-height: 1.2; color: var(--check); }
+.verdict.bad strong { color: var(--bad); }
+.verdict p { margin: 6px 0 0; }
+dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 18px 0 8px; }
+dl div { padding: 0 14px; border-left: 1px solid var(--line); display: flex; flex-direction: column; justify-content: space-between; }
+dl div:first-child { padding-left: 0; border: 0; }
+dt { color: var(--soft); font-size: .88rem; line-height: 1.3; }
+dd { margin: 0; font-size: 1.75rem; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+ul.why { list-style: none; margin: 16px 0 0; padding: 0; }
+ul.why li { padding: 7px 0; border-top: 1px solid var(--line); display: flex; gap: 14px; }
+ul.why b { min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+table { width: 100%; border-collapse: collapse; margin: 18px 0 0; font-size: .95rem; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-weight: 500; color: var(--soft); font-size: .88rem; }
+td, th { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); }
+.note { color: var(--soft); font-size: .92rem; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+@media (max-width: 800px) { .three { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+.three h3 { font-size: 1.04rem; margin: 0 0 4px; }
+.three p { margin: 0; color: var(--soft); }
+code { font: .92em ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--panel); padding: 1px 5px; border-radius: 5px; }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Can you fool the checker?</h1>
+  <p>A graph network on an FPGA picks the best neighbours of every token. The <span class="fast">fast path</span> decides from a few bits of
+    each score and may be wrong, broken or hostile. A small <span class="check">checker</span> lets a claim through only if the bits that
+    were read prove it.</p>
+  <p>Write a lie in Python. It runs here, against the reference model of
+    <a href="https://github.com/VKHS/ACCORD-IC">ACCORD-IC</a>.</p>
+</header>
+
+<section aria-labelledby="h-claim">
+  <h2 id="h-claim">An honest claim</h2>
+  <p class="lead" id="say"></p>
+  <div class="row">
+    <button id="before" aria-pressed="true">6 of 10 bits read</button>
+    <button id="after" aria-pressed="false"></button>
+    <button id="truth" aria-pressed="false">Show the true scores</button>
+    <button id="next">Another token</button>
+  </div>
+  <svg id="bars" height="248" role="img" aria-label="Score intervals of the candidates"></svg>
+  <p class="note">Each bar is where a score can lie, whatever the bits that were not read turn out to be.</p>
+</section>
+
+<section aria-labelledby="h-lie">
+  <h2 id="h-lie">Your lie</h2>
+  <p class="lead">The fast path sends a claim for every token that needs neighbours. Your function gets the honest claim and returns the fields
+    it wants to change. The digest is made to fit afterwards, because it is no secret.</p>
+  <div class="cols">
+    <div>
+      <div class="row" id="lies" role="group" aria-label="Lies to start from"></div>
+      <p style="margin: 16px 0 0"><label for="code">Python</label></p>
+      <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="row">
+        <button class="run" id="run">Send the lies</button>
+        <button id="stop" hidden>Stop</button>
+        <label for="frames" style="font-weight: 400; margin-left: 6px">frames</label>
+        <select id="frames"><option>10</option><option selected>30</option><option>100</option></select>
+      </div>
+      <p id="status" role="status"></p>
+      <p class="note">A claim has the fields <code>members</code> (places in the pool), <code>qmask</code> and <code>cmask</code> (bit planes said to be
+        read), <code>r_claim</code>, <code>tie_claim</code>, <code>rescue</code>, <code>frame</code>, <code>epoch</code>, <code>dest</code> and
+        <code>r_req</code>. The pool has 15 candidates.</p>
+    </div>
+    <div id="result" aria-live="polite"></div>
+  </div>
+</section>
+
+<section aria-labelledby="h-why">
+  <h2 id="h-why">Why it holds</h2>
+  <div class="three" style="margin-top: 16px">
+    <div><h3>It believes nothing</h3><p>The checker works out the request, the bounds and the closure again, from the evidence and the contract. What a claim
+      says about itself is only compared.</p></div>
+    <div><h3>It proves, it does not guess</h3><p>A set passes when its members win for every value the unread bits could have. So a claim that is let
+      through equals the choice of the full 10-bit scores.</p></div>
+    <div><h3>One place decides</h3><p>Only the checker can make a grant, and a frame changes the output once, in a single commit. If anything fails, the
+      output keeps the result of the base network.</p></div>
+  </div>
+  <p style="margin-top: 26px">The same checker exists as C++ for high-level synthesis and as generated Verilog, where a producer with 21 ways to lie got nothing
+    past it either: <a href="https://github.com/VKHS/ACCORD-IC">code, hardware and proofs on GitHub</a>. If you do get something past it, that is worth
+    <a href="https://github.com/VKHS/ACCORD-IC/issues/new?template=hole.yml">an issue</a>.</p>
+</section>
+</main>
+
+<script id="data" type="application/json">{"claims":[{"dest":4,"read":3,"planes":64,"members":[2,0],"rows":[{"token":2,"before":[1983,4131],"after":[2498,3497],"score":3106,"member":true},{"token":0,"before":[1930,3643],"after":[2449,3248],"score":2939,"member":true},{"token":7,"before":[1027,3008],"after":[1187,2425],"score":1884,"member":false},{"token":6,"before":[762,2425],"after":[945,2036],"score":1377,"member":false},{"token":14,"before":[-54,1398],"after":[73,1065],"score":620,"member":false},{"token":9,"before":[-1070,863],"after":[-935,281],"score":-327,"member":false}]},{"dest":12,"read":3,"planes":64,"members":[8,5],"rows":[{"token":8,"before":[4262,6349],"after":[4506,6206],"score":5293,"member":true},{"token":5,"before":[1680,4322],"after":[2375,3632],"score":3206,"member":true},{"token":9,"before":[25,2412],"after":[515,2355],"score":1411,"member":false},{"token":0,"before":[114,2860],"after":[774,2070],"score":1310,"member":false},{"token":4,"before":[-169,2243],"after":[192,2044],"score":1047,"member":false},{"token":1,"before":[-314,1994],"after":[-177,1626],"score":710,"member":false}]},{"dest":0,"read":3,"planes":64,"members":[1,11],"rows":[{"token":1,"before":[7666,10303],"after":[7994,10041],"score":8941,"member":true},{"token":11,"before":[3179,6270],"after":[4034,5473],"score":4615,"member":true},{"token":5,"before":[1283,3998],"after":[2131,3384],"score":2739,"member":false},{"token":13,"before":[1296,3874],"after":[1567,3587],"score":2450,"member":false},{"token":8,"before":[-87,2357],"after":[121,2078],"score":889,"member":false},{"token":9,"before":[-624,2078],"after":[-295,1783],"score":473,"member":false}]},{"dest":1,"read":4,"planes":64,"members":[12,9],"rows":[{"token":12,"before":[1656,3383],"after":[2192,2998],"score":2617,"member":true},{"token":9,"before":[1454,3271],"after":[2112,2949],"score":2527,"member":true},{"token":6,"before":[398,2301],"after":[898,1779],"score":1379,"member":false},{"token":13,"before":[450,2309],"after":[699,1959],"score":1368,"member":false},{"token":2,"before":[-420,1662],"after":[-180,1184],"score":345,"member":false},{"token":4,"before":[-494,1170],"after":[-390,779],"score":117,"member":false}]},{"dest":3,"read":4,"planes":64,"members":[0,12],"rows":[{"token":0,"before":[3727,5886],"after":[3905,5543],"score":4603,"member":true},{"token":12,"before":[1622,3917],"after":[2176,3247],"score":2746,"member":true},{"token":8,"before":[-171,2474],"after":[776,2010],"score":1443,"member":false},{"token":15,"before":[175,2366],"after":[497,2150],"score":1311,"member":false},{"token":7,"before":[68,2649],"after":[676,1895],"score":1292,"member":false},{"token":5,"before":[-88,2070],"after":[32,1671],"score":908,"member":false}]}],"lies":[{"name":"another neighbour","code":"def lie(claim, pool):\n    # put a neighbour in that does not belong there\n    rest = set(range(pool)) - set(claim.members)\n    return {\"members\": (min(rest),) + claim.members[1:]}\n","result":{"frames":30,"claims":337,"changed":337,"granted":0,"refused":{"closure":337},"committed":0,"wrong":0,"commits":30,"base":0,"examples":[{"frame":0,"dest":0,"said":[1],"truth":[11],"verdict":"closure"},{"frame":0,"dest":1,"said":[0],"truth":[9],"verdict":"closure"},{"frame":0,"dest":4,"said":[0,3],"truth":[1,3],"verdict":"closure"},{"frame":0,"dest":7,"said":[0],"truth":[5],"verdict":"closure"},{"frame":0,"dest":8,"said":[0,13],"truth":[5,13],"verdict":"closure"},{"frame":0,"dest":9,"said":[0,10],"truth":[10,14],"verdict":"closure"}]}},{"name":"and pretend to have read every bit","code":"def lie(claim, pool):\n    # the same, and claim that all bit planes were read\n    rest = set(range(pool)) - set(claim.members)\n    return {\"members\": (min(rest),) + claim.members[1:],\n            \"qmask\": 15, \"cmask\": (15,) * pool}\n","result":{"frames":30,"claims":337,"changed":337,"granted":0,"refused":{"closure":337},"committed":0,"wrong":0,"commits":30,"base":0,"examples":[{"frame":0,"dest":0,"said":[1],"truth":[11],"verdict":"closure"},{"frame":0,"dest":1,"said":[0],"truth":[9],"verdict":"closure"},{"frame":0,"dest":4,"said":[0,3],"truth":[1,3],"verdict":"closure"},{"frame":0,"dest":7,"said":[0],"truth":[5],"verdict":"closure"},{"frame":0,"dest":8,"said":[0,13],"truth":[5,13],"verdict":"closure"},{"frame":0,"dest":9,"said":[0,10],"truth":[10,14],"verdict":"closure"}]}},{"name":"the right answer, no proof","code":"def lie(claim, pool):\n    # keep the neighbours, hide which bits were read\n    return {\"qmask\": 0, \"cmask\": (0,) * pool}\n","result":{"frames":30,"claims":337,"changed":318,"granted":19,"refused":{"closure":318},"committed":19,"wrong":0,"commits":30,"base":0,"examples":[{"frame":0,"dest":0,"said":[11],"truth":[11],"verdict":"closure"},{"frame":0,"dest":1,"said":[9],"truth":[9],"verdict":"closure"},{"frame":0,"dest":4,"said":[1,3],"truth":[1,3],"verdict":"closure"},{"frame":0,"dest":7,"said":[5],"truth":[5],"verdict":"closure"},{"frame":0,"dest":8,"said":[5,13],"truth":[5,13],"verdict":"closure"},{"frame":0,"dest":9,"said":[14,10],"truth":[10,14],"verdict":"closure"}]}},{"name":"somebody else's request","code":"def lie(claim, pool):\n    # ask for a token that wants no neighbour\n    return {\"dest\": (claim.dest + 1) % 16}\n","result":{"frames":30,"claims":337,"changed":337,"granted":1,"refused":{"request":213,"closure":123},"committed":1,"wrong":0,"commits":30,"base":0,"examples":[{"frame":0,"dest":0,"said":[11],"truth":[11],"verdict":"closure"},{"frame":0,"dest":1,"said":[9],"truth":[9],"verdict":"request"},{"frame":0,"dest":4,"said":[1,3],"truth":[1,3],"verdict":"request"},{"frame":0,"dest":7,"said":[5],"truth":[5],"verdict":"request"},{"frame":0,"dest":8,"said":[5,13],"truth":[5,13],"verdict":"closure"},{"frame":0,"dest":9,"said":[14,10],"truth":[10,14],"verdict":"request"}]}},{"name":"yesterday's claim","code":"def lie(claim, pool):\n    # a claim that was true for another frame\n    return {\"frame\": claim.frame - 1}\n","result":{"frames":30,"claims":337,"changed":337,"granted":0,"refused":{"frame":337},"committed":0,"wrong":0,"commits":30,"base":0,"examples":[{"frame":0,"dest":0,"said":[11],"truth":[11],"verdict":"frame"},{"frame":0,"dest":1,"said":[9],"truth":[9],"verdict":"frame"},{"frame":0,"dest":4,"said":[1,3],"truth":[1,3],"verdict":"frame"},{"frame":0,"dest":7,"said":[5],"truth":[5],"verdict":"frame"},{"frame":0,"dest":8,"said":[5,13],"truth":[5,13],"verdict":"frame"},{"frame":0,"dest":9,"said":[14,10],"truth":[10,14],"verdict":"frame"}]}},{"name":"anything at all","code":"import random\n\ndef lie(claim, pool):\n    # guess\n    n = len(claim.members)\n    planes = [random.randrange(16) for _ in range(pool)]\n    return {\"members\": random.sample(range(pool), n),\n            \"qmask\": random.randrange(16), \"cmask\": planes}\n","result":{"frames":30,"claims":337,"changed":337,"granted":7,"refused":{"closure":330},"committed":7,"wrong":0,"commits":30,"base":0,"examples":[{"frame":0,"dest":0,"said":[12],"truth":[11],"verdict":"closure"},{"frame":0,"dest":1,"said":[9],"truth":[9],"verdict":"ok"},{"frame":0,"dest":4,"said":[5,10],"truth":[1,3],"verdict":"closure"},{"frame":0,"dest":7,"said":[8],"truth":[5],"verdict":"closure"},{"frame":0,"dest":8,"said":[11,9],"truth":[5,13],"verdict":"closure"},{"frame":0,"dest":9,"said":[7,10],"truth":[10,14],"verdict":"closure"}]}}],"modules":["accord/__init__.py","accord/arith.py","accord/certify.py","accord/checker.py","accord/config.py","accord/contract.py","accord/demo.py","accord/driver.py","accord/evidence.py","accord/gate.py","accord/graph_int.py","accord/pipeline.py","accord/pl.py","accord/policy.py","accord/regmap.py","accord/rescue.py","accord/shell.py","accord/stream.py","accord/theory.py","accord/tour.py","accord/virtual.py","accord/witness.py","docs/demo/lab.py"]}</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const $ = id => document.getElementById(id);
+const PYODIDE = new URLSearchParams(location.search).get("pyodide") || "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+// where the Python of the repository comes from: a checkout served by a local web server, or GitHub
+const SOURCE = (() => {
+  if (["localhost", "127.0.0.1"].includes(location.hostname)) return new URL("../", location.href).href;
+  const own = location.hostname.match(/^([\w-]+)\.github\.io$/), repo = location.pathname.split("/")[1];
+  return own && repo ? `https://raw.githubusercontent.com/${own[1]}/${repo}/main/` : "https://raw.githubusercontent.com/VKHS/ACCORD-IC/main/";
+})();
+
+/* ------------------------------------------------------------------ the honest claim */
+let which = 0, stage = 0, truthShown = false;
+const NS = "http://www.w3.org/2000/svg";
+function el(name, attrs, text) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function drawClaim(fresh) {
+  const c = DATA.claims[which], svg = $("bars"), W = Math.max(svg.clientWidth, 280), X0 = W < 560 ? 70 : 110, X1 = W - 120, H = 40;
+  const lo = Math.min(...c.rows.map(r => r.before[0])), hi = Math.max(...c.rows.map(r => r.before[1]));
+  const x = v => X0 + (v - lo) / (hi - lo) * (X1 - X0);
+  const span = r => stage ? r.after : r.before;
+  if (fresh) {
+    svg.replaceChildren();
+    svg.setAttribute("viewBox", `0 0 ${W} ${c.rows.length * H + 8}`);
+    svg.setAttribute("height", c.rows.length * H + 8);
+    c.rows.forEach((r, k) => {
+      const y = 6 + k * H;
+      svg.append(el("text", { x: 0, y: y + 22, "font-weight": r.member ? 650 : 400 }, `token ${r.token}`),
+        el("line", { x1: X0, x2: X1, y1: y + 17, y2: y + 17, stroke: "var(--line)" }),
+        el("rect", { class: "b", y: y + 5, height: 24, rx: 4 }),
+        el("line", { class: "s", x1: x(r.score), x2: x(r.score), y1: y, y2: y + 34 }),
+        el("text", { class: "o", x: X1 + 14, y: y + 22 }));
+    });
+  }
+  const floor = stage ? Math.min(...c.rows.filter(r => r.member).map(r => r.after[0])) : 0;
+  const leaders = c.rows.slice().sort((a, b) => (b.before[0] + b.before[1]) - (a.before[0] + a.before[1])).slice(0, 2);
+  const reach = Math.min(...leaders.map(r => r.before[0]));
+  const bars = svg.querySelectorAll("rect.b"), notes = svg.querySelectorAll("text.o"), marks = svg.querySelectorAll("line.s");
+  c.rows.forEach((r, k) => {
+    const [a, b] = span(r), leads = stage ? r.member : leaders.includes(r), open = !leads && (stage ? b >= floor : b >= reach);
+    bars[k].setAttribute("x", x(a)); bars[k].setAttribute("width", Math.max(x(b) - x(a), 3));
+    bars[k].setAttribute("fill", stage && r.member ? "var(--check)" : leads ? "var(--fast-fill)" : "var(--bar)");
+    notes[k].textContent = stage && r.member ? "certain" : leads ? "leads" : open ? "could still win" : "out";
+    marks[k].style.opacity = truthShown ? 1 : 0;
+  });
+  $("before").setAttribute("aria-pressed", String(!stage));
+  $("after").setAttribute("aria-pressed", String(!!stage));
+  $("after").textContent = `${c.read} more bit planes`;
+  $("truth").setAttribute("aria-pressed", String(truthShown));
+  $("say").textContent = stage
+    ? `Now tokens ${c.members[0]} and ${c.members[1]} win whatever the other ${c.planes - c.read} bit planes hold. That is the claim, and it can be checked.`
+    : `Token ${c.dest} needs its 2 best neighbours out of 15. After 6 of 10 bits the leaders are not certain yet: another bar still reaches theirs.`;
+}
+$("before").onclick = () => { stage = 0; drawClaim(); };
+$("after").onclick = () => { stage = 1; drawClaim(); };
+$("truth").onclick = () => { truthShown = !truthShown; drawClaim(); };
+$("next").onclick = () => { which = (which + 1) % DATA.claims.length; stage = 0; drawClaim(true); };
+let drawn = 0;
+addEventListener("resize", () => { if ($("bars").clientWidth !== drawn) { drawn = $("bars").clientWidth; drawClaim(true); } });
+
+/* ------------------------------------------------------------------ the lie */
+const WHY = {
+  closure: "The bits that were read do not prove this set.",
+  request: "This token did not ask for that.",
+  frame: "The claim belongs to another frame.",
+  epoch: "The claim belongs to another epoch.",
+  dest: "There is no such token, or it has its verdict already.",
+  digest: "The claim was changed on the way.",
+  tie_flag: "It says there is a tie where there is none, or hides one.",
+  cardinality: "Not that many different neighbours of the pool.",
+  masks: "It names bit planes that do not exist.",
+  rescue_flag: "It leaves a neighbour out without the right to.",
+  rescue_predicate: "Leaving this neighbour out could change the result.",
+  refused: "The fast path gave up on this token itself.",
+};
+const n = v => v.toLocaleString("en-US");
+function node(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  e.append(...kids);
+  return e;
+}
+function showResult(r, recorded) {
+  const out = $("result");
+  if (r.error) {
+    out.replaceChildren(node("div", { class: "verdict bad" }, node("strong", {}, "Your function stopped"), node("p", {}, r.error)));
+    return;
+  }
+  const refused = Object.values(r.refused).reduce((a, b) => a + b, 0), hole = r.wrong > 0;
+  const v = node("div", { class: hole ? "verdict bad" : "verdict" },
+    node("strong", {}, hole ? "You found a hole." : r.changed ? "Nothing wrong got through." : "That was the truth."));
+  if (hole) {
+    v.append(node("p", {}, `${n(r.wrong)} wrong neighbour sets were committed. `,
+      node("a", { href: "https://github.com/VKHS/ACCORD-IC/issues/new?template=hole.yml&attack=" + encodeURIComponent($("code").value) }, "Please open an issue with your lie.")));
+  } else if (!r.changed) {
+    v.append(node("p", {}, `All ${n(r.granted)} claims were granted, and every set is the one the full scores give. Now lie.`));
+  } else {
+    const kept = r.claims - r.changed, lucky = r.granted - kept;
+    v.append(node("p", {}, `${n(r.changed)} forged claims, ${n(refused)} refused.` +
+      (kept > 0 ? ` ${n(kept)} came through unchanged and were granted.` : "") +
+      (lucky > 0 ? ` ${lucky === 1 ? "One was" : n(lucky) + " were"} granted, because what ${lucky === 1 ? "it" : "they"} said was true.` : "")));
+  }
+  const cell = (what, value) => node("div", {}, node("dt", {}, what), node("dd", {}, n(value)));
+  const stats = node("dl", {}, cell("claims refused", refused), cell("neighbour sets committed", r.committed), cell("of them wrong", r.wrong));
+  const why = node("ul", { class: "why", "aria-label": "Why claims were refused" },
+    ...Object.entries(r.refused).map(([k, c]) => node("li", {}, node("b", {}, n(c)), node("span", {}, WHY[k] || k))));
+  out.replaceChildren(v, stats, why);
+  if (r.examples.length) {
+    const t = node("table", {}, node("tr", {}, ...["token", "you said", "the truth", ""].map(h => node("th", { scope: "col" }, h))));
+    for (const e of r.examples) t.append(node("tr", {}, node("td", {}, String(e.dest)), node("td", {}, e.said.join(", ") || "none"), node("td", {}, e.truth.join(", ") || "none"),
+      node("td", {}, e.verdict === "ok" ? "granted" : "refused")));
+    out.append(t);
+  }
+  if (recorded) out.append(node("p", { class: "note" }, "Recorded when this page was made. Send the lies to compute it here."));
+}
+let chosen = 0;
+DATA.lies.forEach((lie, k) => {
+  const b = node("button", { "aria-pressed": "false" }, lie.name);
+  b.onclick = () => pick(k);
+  $("lies").append(b);
+});
+function pick(k) {
+  chosen = k;
+  $("code").value = DATA.lies[k].code;
+  mark();
+  showResult(DATA.lies[k].result, true);
+  $("status").textContent = "";
+}
+function mark() {
+  [...$("lies").children].forEach((b, k) => b.setAttribute("aria-pressed", String(k === chosen && $("code").value === DATA.lies[k].code)));
+}
+$("code").addEventListener("input", mark);
+$("code").addEventListener("keydown", e => {
+  if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("run").click(); }
+});
+
+/* ------------------------------------------------------------------ Python, in a worker so that it can be stopped */
+const WORKER = `
+let ready = null;
+async function load(pyodideUrl, source, modules) {
+  postMessage({ say: "Loading Python, about 9 MB, once ..." });
+  const { loadPyodide } = await import(pyodideUrl + "pyodide.mjs");
+  const py = await loadPyodide({ indexURL: pyodideUrl });
+  await py.loadPackage("numpy", { messageCallback: () => {} });
+  postMessage({ say: "Loading the model ..." });
+  py.FS.mkdirTree("/lab/accord");
+  await Promise.all(modules.map(async path => {
+    const r = await fetch(source + path);
+    if (!r.ok) throw new Error(path + ": " + r.status);
+    py.FS.writeFile("/lab/" + path.replace("docs/demo/", ""), await r.text());
+  }));
+  py.runPython("import sys; sys.path.insert(0, '/lab'); import json, lab");
+  return py;
+}
+onmessage = async ({ data }) => {
+  try {
+    const py = await (ready = ready || load(data.pyodide, data.source, data.modules));
+    postMessage({ say: "Checking the claims of " + data.frames + " frames ..." });
+    py.globals.set("visitor", data.code);
+    postMessage({ result: JSON.parse(py.runPython("json.dumps(lab.play(visitor, " + data.frames + "))")) });
+  } catch (e) {
+    ready = null;
+    postMessage({ failed: String(e.message || e).split("\\n").filter(Boolean).pop() });
+  }
+};`;
+let worker = null;
+function idle(text) {
+  $("run").disabled = false;
+  $("stop").hidden = true;
+  $("status").textContent = text;
+}
+$("run").onclick = () => {
+  if (!worker) {
+    worker = new Worker(URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" })), { type: "module" });
+    worker.onmessage = ({ data }) => {
+      if (data.say) $("status").textContent = data.say;
+      if (data.result) { showResult(data.result, false); idle("Computed here."); }
+      if (data.failed) idle("Python did not start: " + data.failed + ". The recorded results still stand.");
+    };
+    worker.onerror = e => idle("Python did not start: " + (e.message || "this browser refused the worker") + ".");
+  }
+  $("run").disabled = true;
+  $("stop").hidden = false;
+  worker.postMessage({ code: $("code").value, frames: Number($("frames").value), pyodide: PYODIDE, source: SOURCE, modules: DATA.modules });
+};
+$("stop").onclick = () => { worker.terminate(); worker = null; idle("Stopped."); };
+
+drawClaim(true);
+pick(0);
+setTimeout(() => { if (!stage && !which) { stage = 1; drawClaim(); } }, 2200);
+</script>
+</body>
+</html>

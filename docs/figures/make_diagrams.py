@@ -1116,6 +1116,8 @@ def fig_verification_map() -> SVG:
          "hw/path/run.py --contract stress", "pass"),
         ("the overlay of the PYNQ-Z2 from the PS ports through its DMA: the same words, no AXI3 rule broken",
          "test_zynq.py, hw/pynq_z2/run.py (Verilator)", "pass"),
+        ("its netlist repeats the RTL cycle for cycle; its bitstream, read back, is proved equal to the netlist",
+         "hw/pynq_z2/run.py --netlist, hw/pynq_z2/readback.py (Yosys, nextpnr, Project X-Ray)", "pass"),
     ])
     s.rect(10, y, 940, 40 + 46 * 2, kind="note", rx=10, sw=1.6, dash="6 4")
     s.text(22, y + 22, "Needs the AMD tools or the board", size=F_TITLE, bold=True, color=MUTED)
@@ -1147,10 +1149,10 @@ def fig_repo_map() -> SVG:
         ("accord/stats, measure", "McNemar, TOST, Clopper–Pearson,", "bootstrap; board-record reduction", "white"),
         ("contract/", "gen_contract.py: manifest → C++ header", "for every kernel", "con"),
         ("hls/", "kernels and two IP top levels, C++17; scripts", "for Vitis HLS and an open HLS tool", "white"),
-        ("scripts/", "golden vectors, derived numbers,", "paper figures", "white"),
+        ("scripts/, examples/", "golden vectors, derived numbers, figures;", "short programs to start from", "white"),
         ("ledger/", "values of the paper; records of campaigns,", "RTL runs and proofs; board runs (empty)", "white"),
         ("hw/, slurm/", "RTL, generated Verilog, simulations, proofs,", "estimate; block design, bring-up; jobs", "white"),
-        ("tests/, docs/, notebooks/", "pytest suites; method, hardware, simulation,", "verification, figures; the PS notebook", "white"),
+        ("tests/, docs/, notebooks/", "pytest suites; method, hardware, simulation,", "figures, a page to try it; the PS notebook", "white"),
     ]
     for k, (name, l1, l2, kind) in enumerate(items):
         y = 46 + k * 71
@@ -1490,7 +1492,7 @@ def fig_zynq_overlay() -> SVG:
     for name, y, back in (("base", ch["base"]["cy"], False), ("frame", ch["frame"]["cy"], False), ("out", ch["out"]["cy"], True)):
         a, b = (210, y), (350, y)
         s.line([b, a] if back else [a, b], color=ARROW["trust"] if back else ARROW["base"] if name == "base" else ARROW["spec"])
-    s.label(272, 290, "S_AXI_HP0", color=INK, size=12)
+    s.label(272, 290, "S_AXI_HP3", color=INK, size=12)
     s.label(272, 422, "64 bits", color=MUTED, size=12)
     s.line([clk["r"], (322, clk["cy"])], color=ARROW["muted"], dash="5 4")
     # streams
@@ -1522,6 +1524,78 @@ def fig_zynq_overlay() -> SVG:
     return s
 
 
+# ======================================================================================= where the layers lie on the chip
+def fig_floorplan() -> SVG:
+    plan = json.loads((ROOT / "ledger" / "pynq_z2_floorplan.json").read_text(encoding="utf-8"))
+    made = json.loads((ROOT / "ledger" / "pynq_z2.json").read_text(encoding="utf-8"))
+    columns, rows = plan["columns"], plan["rows"]
+    s = SVG(W, 700, "The overlay on the Zynq-7020 of a PYNQ-Z2, placed and routed with open tools",
+            "The chip as a grid of tiles. Top left the processor. Orange tiles belong to the producer IP, which nobody trusts, "
+            "teal tiles to the checker IP, grey ones to the shell and blue ones to the DMA and the bridge. The placer knew "
+            "nothing of the layers, yet the producer fills the upper half and the checker the lower one, with the shell and "
+            "the DMA beside the processor.")
+    x0, y0, dx, dy = 22, 62, 7.6, 4.1
+    s.region(10, 10, 2 * (x0 - 10) + columns * dx, 680, "note", "XC7Z020, one mark per tile")
+    paint = {"p": ("#D9822B", "#F2C391"), "c": ("#14806F", "#8FCCC1"), "s": ("#4D4D4D", "#A8A8A8"), "m": ("#1F5A96", "#9DBFE0"), "g": ("#1F5A96", "#9DBFE0")}
+
+    def marks(picture: list, wanted: str, color: str) -> None:
+        """Every run of tiles in a row as one stroke of a path."""
+        d = []
+        for r, line in enumerate(picture):
+            k = 0
+            while k < columns:
+                n = k
+                while n < columns and line[n] in wanted:
+                    n += 1
+                if n > k:
+                    d.append(f"M{x0 + k * dx:.1f} {y0 + r * dy:.1f}h{(n - k) * dx - 0.8:.1f}v{dy - 0.5:.1f}h-{(n - k) * dx - 0.8:.1f}z")
+                k = n + 1
+        if d:
+            s.raw(f'<path d="{"".join(d)}" fill="{color}"/>')
+
+    marks(plan["tiles"], "#bd", "#E9E9E9")
+    for letter, (full, some) in paint.items():
+        marks(plan["blocks"], letter, some)
+        marks(plan["blocks"], letter.upper(), full)
+    # the processor, and where its two ports meet the logic (rows of the interconnect: hw/pynq_z2/accord_pynq_z2.v)
+    first = min(line.find("#") for line in plan["tiles"][:rows // 3] if "#" in line)
+    edge, foot = x0 + first * dx - 5, y0 + (rows - 50) * dy - 6
+    s.box(x0, y0, edge - x0, foot - y0, "Processor", [("Arm cores,", SUB), ("DDR controller", SUB)], kind="ps", size=F_SMALL, valign="top", pad=14)
+    for low, high, name, what in ((71, 80, "S_AXI_HP3", "packets"), (51, 63, "M_AXI_GP0", "registers")):
+        top, bottom = y0 + (rows - 1 - high) * dy, y0 + (rows - low) * dy
+        s.raw(f'<rect x="{edge - 5:.1f}" y="{top:.1f}" width="9" height="{bottom - top:.1f}" fill="{ARROW["ps"]}"/>')
+        s.text(edge - 11, (top + bottom) / 2 + 4 - 8, name, size=12, anchor="end", mono=True, color=INK)
+        s.text(edge - 11, (top + bottom) / 2 + 4 + 8, what, size=12, anchor="end", color=MUTED)
+    # what is what
+    cells = made["cells"]
+    both = lambda *names: {k: sum(cells[n][k] for n in names) for k in cells[names[0]]}      # noqa: E731
+    x, w = 620, 330
+    rows_ = (("spec", "p", "producer IP", "proposes; nobody trusts it", cells["producer IP"]), ("trust", "c", "checker IP", "checks and decides", cells["checker IP"]),
+             ("base", "s", "shell", "queues, payload buffer, deadline timer", cells["shell"]),
+             ("ps", "m", "DMA and bridge", "between the shell and the processor", both("DMA", "bridge", "around the PS")))
+    for k, (kind, letter, name, what, n) in enumerate(rows_):
+        y = 10 + 98 * k
+        s.box(x, y, w, 88, None, [], kind=kind)
+        s.raw(f'<rect x="{x + 14}" y="{y + 14}" width="16" height="16" rx="2" fill="{paint[letter][0]}"/>')
+        s.text(x + 40, y + 27, name, size=F_BODY, bold=True)
+        s.text(x + 40, y + 47, what, size=F_SMALL, color=MUTED, within=(x, x + w))
+        ram = n["bram36"] + n["bram18"] / 2
+        s.text(x + 40, y + 69, f"{n['lut']:,} LUT · {n['ff']:,} FF" + (f" · {ram:g} RAM" if ram else "") + (f" · {n['dsp']} DSP" if n["dsp"] else ""),
+               size=12.5, within=(x, x + w))
+    use = made["use"]
+    share = lambda kind: round(100 * use[kind][0] / use[kind][1])                          # noqa: E731
+    s.box(x, 10 + 98 * 4, w, 146, None,
+          [("placed and routed", dict(size=F_SMALL, bold=True)), (f"{share('SLICE_LUTX')} % of the LUT sites, {share('DSP48E1')} % of the DSPs,", SUB),
+           (f"{share('RAMB36E1')} % of the block RAM", SUB), (f"{made['fmax_mhz']:.1f} MHz after routing, no hold violation", SUB), (f"clock: {made['clock_mhz']:.1f} MHz", SUB)],
+          kind="white", align="left", size=F_SMALL)
+    back = made.get("readback")
+    s.box(x, 10 + 98 * 4 + 156, w, 680 - 98 * 4 - 156, None,
+          [("read back", dict(size=F_SMALL, bold=True)),
+           *(((f"{back['proved']:,} points of the bitstream proved", SUB), ("equal to the synthesised netlist, none", SUB), ("differs (hw/pynq_z2/readback.py)", SUB)) if back else ())],
+          kind="white", align="left", size=F_SMALL)
+    return s
+
+
 # ======================================================================================= the open HLS flow
 def fig_open_flow() -> SVG:
     man = json.loads((ROOT / "hw" / "gen" / "manifest.json").read_text(encoding="utf-8"))
@@ -1531,7 +1605,8 @@ def fig_open_flow() -> SVG:
             "from there to Verilog: Vitis HLS, which was not available here, and Bambu, an open-source HLS tool, "
             "whose output is corrected and checked by hls/bambu/build.py and committed under hw/gen. Both ways end in IPs "
             "with the same pins and the same register layout. The generated Verilog is simulated with Verilator, "
-            "mapped to cells with Yosys, and can be built into an overlay with Vivado alone.")
+            "mapped to cells with Yosys, and built into a bitstream for the PYNQ-Z2 with open tools; for the Ultra96-V2 Vivado "
+            "alone is needed.")
     s.region(10, 10, 940, 112, "con_bg", "One source")
     man_b = s.box(24, 48, 210, 60, "contract manifest", [("tables, formats, T_max", SUB)], kind="con", size=F_SMALL)
     hdr = s.box(264, 48, 250, 60, "accord_contract.h", [("generated: tables, word lengths", SUB)], kind="con", size=F_SMALL)
@@ -1562,7 +1637,7 @@ def fig_open_flow() -> SVG:
     uses = [("simulated", ["hw/path, Verilator: the whole path", "cycle by cycle under the PS driver"], "white"),
             ("mapped to cells", ["hw/synth --path, Yosys: 40 % of the", "LUTs of the ZU3EG (an estimate)"], "white"),
             ("checked again", ["regenerated and compared file by file", "(test_open_hls.py, with the tool)"], "white"),
-            ("an overlay", ["build_overlay.sh --open-hls: Vivado", "alone, no Vitis HLS; not run here"], "note")]
+            ("a bitstream", ["PYNQ-Z2: open tools, built and proved;", "Ultra96-V2: Vivado alone, not run here"], "white")]
     from math import floor
     b = _rtl_ledgers()[2]["path"]
     lut = 100 * (b["blocks"]["producer"]["lut"] + b["blocks"]["checker"]["lut"] + _rtl_ledgers()[2]["total"]["lut"]) / b["device"]["lut"]
@@ -1581,7 +1656,7 @@ def fig_open_flow() -> SVG:
         for r, t in enumerate(rows):
             s.text(bx["cx"], 507 + r * 17, t, size=12.5, anchor="middle", color=MUTED, within=(bx["x"], bx["x"] + 215))
     s.line([gen["b"], (790, 426)], color=ARROW["trust"])
-    s.box(10, 594, 940, 38, None, [(f"{man['tool']}, contract {man['contract']}. Cycles are a property of this schedule; no place and route has confirmed the clock.", SUB)],
+    s.box(10, 594, 940, 38, None, [(f"{man['tool']}, contract {man['contract']}. Cycles are a property of this schedule; no place and route has confirmed the 5 ns.", SUB)],
           kind="note", align="left", size=F_SMALL)
     return s
 
@@ -1784,6 +1859,7 @@ FIGURES = {
     "complete_path": fig_complete_path,
     "open_flow": fig_open_flow,
     "zynq_overlay": fig_zynq_overlay,
+    "floorplan": fig_floorplan,
 }
 
 

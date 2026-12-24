@@ -124,7 +124,7 @@ class ZynqBoard:
 class PynqZ2(ZynqBoard):
     """The overlay on a PYNQ-Z2. ``folder`` holds accord.bit, contract.json and overlay.json (hw/pynq_z2/build.py)."""
 
-    AFI0 = 0xF8008000                                           # the settings of S_AXI_HP0 in the PS
+    AFI3 = 0xF800B000                                           # the settings of S_AXI_HP3 in the PS
 
     def __init__(self, folder=HERE / "overlay", mhz: float | None = None):
         from pynq import MMIO, Bitstream, Clocks, allocate
@@ -136,7 +136,7 @@ class PynqZ2(ZynqBoard):
         Clocks.fclk0_mhz = self.mhz = mhz or self.about["clock_mhz"]
         Bitstream(str(folder / "accord.bit")).download()
         # the DMA is 64 bits wide: bit 0 of the read and of the write channel register would halve the port
-        afi = MMIO(self.AFI0, 0x1000)
+        afi = MMIO(self.AFI3, 0x1000)
         for channel in (0x00, 0x14):
             afi.write(channel, afi.read(channel) & ~1)
 
@@ -169,11 +169,12 @@ class SimulatedZynq(ZynqBoard):
     """The programmable logic of the overlay under Verilator, a memory of ``size`` bytes at ``base`` and a register master.
 
     ``delay`` and ``jitter`` are the cycles the memory takes to answer, ``refuse`` the share of cycles in which a side that
-    could go on does not. ``check()`` says whether the design kept to the rules of the memory port."""
+    could go on does not. ``check()`` says whether the design kept to the rules of the memory port. ``netlist`` names the
+    Verilog of the synthesised design to take the place of the RTL (hw/pynq_z2/netlist.py)."""
 
     def __init__(self, c: Contract | None = None, *, gen: Path = pl.GEN, seed: int = 1, base: int = 0x10000000, size: int = 1 << 22,
                  delay: int = 30, jitter: int = 20, refuse: float = 0.2, params: dict | None = None, waves=None, loop: bool = False,
-                 quiet: bool = False):
+                 netlist: list[Path] | None = None, quiet: bool = False):
         if c is None:
             from .demo import hls_test_contract
             c = hls_test_contract()
@@ -184,6 +185,9 @@ class SimulatedZynq(ZynqBoard):
             sources = [HERE / "dma_loop.v", *(pl.RTL / f for f in (*DESIGN[1:5], "accord_axis_fifo.v"))]
             path = pl.verilate("loop", "dma_loop", sources, HERE / "model.cpp", HERE, {}, [], waves is not None, quiet, "DMA",
                                prefix="Vaccord_zynq")
+        elif netlist:
+            path = pl.verilate("netlist", "accord_zynq", netlist, HERE / "model.cpp", HERE, {}, [], waves is not None, quiet, "synthesised netlist",
+                               netlist=True)
         elif pl.contract_of(gen) != c.digest():
             raise ValueError(f"the Verilog in {gen} was generated for another contract; generate it for yours with hls/bambu/build.py --contract")
         else:

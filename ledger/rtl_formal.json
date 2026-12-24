@@ -1,6 +1,6 @@
 {
  "tools": {
-  "yosys": "Yosys 0.72",
+  "yosys": "Yosys 0.72+25",
   "solver": "z3",
   "flow": "SymbiYosys, k-induction (smtbmc)"
  },
@@ -14,7 +14,7 @@
     "AW": 6,
     "DW": 32
    },
-   "seconds": 5.4,
+   "seconds": 3.4,
    "instances": [
     "base_fifo",
     "out_fifo"
@@ -33,7 +33,7 @@
     "AW": 8,
     "DW": 32
    },
-   "seconds": 6.3,
+   "seconds": 3.8,
    "instances": [
     "witness_fifo"
    ],
@@ -51,7 +51,7 @@
     "AW": 11,
     "DW": 32
    },
-   "seconds": 7.4,
+   "seconds": 4.3,
    "instances": [
     "evidence_fifo"
    ],
@@ -69,7 +69,7 @@
     "AW": 5,
     "DW": 64
    },
-   "seconds": 4.5,
+   "seconds": 2.5,
    "instances": [
     "dma.base.queue",
     "dma.frame.queue"
@@ -88,7 +88,7 @@
     "AW": 5,
     "DW": 66
    },
-   "seconds": 4.5,
+   "seconds": 2.8,
    "instances": [
     "dma.out.queue"
    ],
@@ -106,7 +106,7 @@
     "AW": 2,
     "DW": 4
    },
-   "seconds": 1.7,
+   "seconds": 0.7,
    "covers_reached": 2,
    "covers": 2,
    "what": "capacity; one arbitrary word comes out unchanged, once and in order; master side stable"
@@ -119,7 +119,7 @@
    "parameters": {
     "AW": 9
    },
-   "seconds": 13.0,
+   "seconds": 12.7,
    "instances": [
     "payload_buffer"
    ],
@@ -140,7 +140,7 @@
     "DEPTH": 8,
     "AGE_BITS": 18
    },
-   "seconds": 3.6,
+   "seconds": 2.5,
    "instances": [
     "deadline_timer"
    ],
@@ -161,7 +161,7 @@
     "DEPTH": 4,
     "AGE_BITS": 4
    },
-   "seconds": 3.6,
+   "seconds": 2.2,
    "covers_reached": 4,
    "covers": 4,
    "what": "one arbitrary frame keeps its counter; elapsed and expired are its age; overflow stays"
@@ -175,7 +175,7 @@
     "OW": 13,
     "HIST_SHIFT": 12
    },
-   "seconds": 4.8,
+   "seconds": 2.6,
    "instances": [
     "probe"
    ],
@@ -193,7 +193,7 @@
     "OW": 4,
     "HIST_SHIFT": 1
    },
-   "seconds": 3.0,
+   "seconds": 1.2,
    "covers_reached": 3,
    "covers": 3,
    "what": "AXI4-Lite responses; maxima follow their inputs; one arbitrary histogram bin counts its retirements"
@@ -204,7 +204,7 @@
    "kind": "prove",
    "status": "pass",
    "parameters": {},
-   "seconds": 3.7,
+   "seconds": 1.9,
    "instances": [
     "producer.regs",
     "checker_ip.regs"
@@ -220,7 +220,7 @@
    "kind": "cover",
    "status": "pass",
    "parameters": {},
-   "seconds": 3.7,
+   "seconds": 1.7,
    "covers_reached": 3,
    "covers": 3,
    "what": "AXI4-Lite responses; every call of an IP was asked for, and none is begun twice; one arbitrary register byte and counter"
@@ -231,7 +231,7 @@
    "kind": "prove",
    "status": "pass",
    "parameters": {},
-   "seconds": 2.3,
+   "seconds": 1.0,
    "instances": [
     "control"
    ],
@@ -246,7 +246,7 @@
    "kind": "cover",
    "status": "pass",
    "parameters": {},
-   "seconds": 2.0,
+   "seconds": 0.5,
    "covers_reached": 3,
    "covers": 3,
    "what": "one answer per request, one at a time, from the block that was addressed; nothing reaches another block"
@@ -259,7 +259,7 @@
    "parameters": {
     "AW": 5
    },
-   "seconds": 12.0,
+   "seconds": 12.7,
    "instances": [
     "dma.base",
     "dma.frame"
@@ -277,7 +277,7 @@
    "parameters": {
     "AW": 5
    },
-   "seconds": 2.6,
+   "seconds": 1.9,
    "covers_reached": 3,
    "covers": 3,
    "what": "exactly the beats that hold a transfer's words, in bursts AXI3 allows; the queue takes every beat that comes; requests and words keep still"
@@ -290,7 +290,7 @@
    "parameters": {
     "AW": 5
    },
-   "seconds": 16.8,
+   "seconds": 12.8,
    "instances": [
     "dma.out"
    ],
@@ -307,7 +307,7 @@
    "parameters": {
     "AW": 5
    },
-   "seconds": 3.1,
+   "seconds": 1.6,
    "covers_reached": 4,
    "covers": 4,
    "what": "every word at its place and none beyond the buffer, in bursts AXI3 allows whose beats are all there; requests and beats keep still"
@@ -318,14 +318,14 @@
    "kind": "prove",
    "status": "pass",
    "parameters": {},
-   "seconds": 3.7,
+   "seconds": 2.3,
    "instances": [
     "bridge"
    ],
    "method": "k-induction",
-   "assertions": 24,
+   "assertions": 26,
    "induction_depth": 3,
-   "what": "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error"
+   "what": "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error; nothing is taken in reset"
   },
   {
    "block": "gp_bridge",
@@ -333,10 +333,10 @@
    "kind": "cover",
    "status": "pass",
    "parameters": {},
-   "seconds": 2.7,
+   "seconds": 1.3,
    "covers_reached": 3,
    "covers": 3,
-   "what": "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error"
+   "what": "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error; nothing is taken in reset"
   }
  ],
  "cones": {

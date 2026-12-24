@@ -2,7 +2,7 @@
 // (accord_path), the DMA that feeds it, and the bridge from the general-purpose port of the PS to their registers.
 //
 //   s_gp   M_AXI_GP0 of the PS, AXI3: control. 0x0000 the path (probe, producer IP, checker IP), 0x1000 the DMA
-//   m_hp   S_AXI_HP0 of the PS, AXI3, 64 bits: packets from and to the DDR memory
+//   m_hp   S_AXI_HP3 of the PS, AXI3, 64 bits: packets from and to the DDR memory
 //
 // There is no vendor block in it, so this module is what the simulation of hw/pynq_z2 runs under the PS driver, and what
 // hw/pynq_z2/accord_pynq_z2.v puts beside the processor on the board.

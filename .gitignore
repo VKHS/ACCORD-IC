@@ -13,6 +13,7 @@ runs/
 data/
 proj_*/
 *.bit
+!hw/pynq_z2/overlay/accord.bit
 *.hwh
 *.xsa
 # GNNACC: Vitis work directories, overlay outputs, fetched board files

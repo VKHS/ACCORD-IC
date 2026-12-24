@@ -27,6 +27,7 @@ double sc_time_stamp() { return 0; }
 namespace {
 
 constexpr uint32_t OKAY = 0, DECERR = 3;
+constexpr uint32_t REGISTERS = 0x40000000;                       // the first register behind the general-purpose port
 
 struct Request { uint32_t addr, len, id; uint64_t from; };       // a burst; its data is not ready before cycle `from`
 
@@ -36,6 +37,7 @@ struct Model {
 #ifdef WAVES
     std::unique_ptr<VerilatedFstC> waves;
 #endif
+    const uint32_t seed;
     std::mt19937 rng;
     uint64_t cycle = 0;
     // the DDR memory
@@ -60,7 +62,7 @@ struct Model {
     // the master on the general-purpose port: values it drives
     bool gp_ar = false, gp_r = false, gp_aw = false, gp_w = false, gp_b = false;
 
-    Model(uint32_t seed, uint32_t base_, uint32_t size) : rng(seed), memory(size), base(base_) {
+    Model(uint32_t seed_, uint32_t base_, uint32_t size) : seed(seed_), rng(seed_), memory(size), base(base_) {
         ctx.randReset(2);
         ctx.randSeed(static_cast<int>(seed) + 1);
         top.reset(new Vaccord_zynq(&ctx));
@@ -180,9 +182,15 @@ struct Model {
         Vaccord_zynq& d = *top;
         d.rst_n = 0;
         d.s_gp_arvalid = d.s_gp_awvalid = d.s_gp_wvalid = d.s_gp_rready = d.s_gp_bready = 0;
-        for (int i = 0; i < 8; ++i) tick();
+        for (int i = 0; i < 8; ++i) {                             // the PS is not in this reset: what it asked for now would be lost
+            tick();
+            if (i > 3 && (d.s_gp_arready || d.s_gp_awready || d.s_gp_wready || d.s_gp_rvalid || d.s_gp_bvalid)) breaks("register port: not at rest in reset");
+            if (i > 3 && (d.m_hp_arvalid || d.m_hp_awvalid || d.m_hp_wvalid)) breaks("memory port: a request in reset");
+        }
         d.rst_n = 1;
-        for (int i = 0; i < 4; ++i) tick();
+        uint32_t word;                                            // an access right away: it waits until the logic is out of its reset
+        if (read(REGISTERS, &word, 1, 1) != static_cast<int>(OKAY)) breaks("register port: no answer to an access right after the reset");
+        rng.seed(seed);                                           // from here on two designs that behave alike see the same memory
         cycle = 0;
     }
     // A burst of the PS on the general-purpose port. Returns the worst response, or -1 when nobody answers.

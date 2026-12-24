@@ -10,6 +10,9 @@
 #   make path       every scenario of the whole path as RTL, compared with ledger/rtl_path.json (four minutes)
 #   make zynq       the overlay of the PYNQ-Z2 as RTL, from the processor's ports to the path, compared with
 #                   ledger/zynq_overlay.json (a minute)
+#   make bitstream  that overlay as a bitstream: synthesis, the PS driver on the netlist, place and route, the comparison with
+#                   hw/pynq_z2/overlay, and the proof that the file is the netlist (half an hour; needs Yosys on the path and
+#                   OPENXC7=<folder> from hw/pynq_z2/toolchain.sh)
 #   make hls-open   both IPs through the open HLS tool again, compared with hw/gen (needs Bambu; BAMBU=<executable>)
 #   make rtl        RTL: lint of the shell and the control blocks, and the testbench of the deadline timer (needs Icarus Verilog)
 #   make cosim      co-simulation of the relation path on the RTL shell, compared with ledger/rtl_cosim.json
@@ -20,6 +23,7 @@
 #   make hw-open    path, zynq, rtl, cosim, formal and synth-estimate: everything about the hardware that runs with open tools
 #   make smoke      a short look at everything that moves: both demos, then the smoke and driver runs of the
 #                   co-simulation (needs the tools of `make path` and `make cosim`)
+#   make page       serve the page where a lie in Python meets the checker, http://localhost:8000/docs/
 #   make notebook   execute notebooks/relation_path.ipynb on the virtual board (needs `pip install -e ".[notebook]"`)
 #   make mutation   the complete mutation suite (every mutant of the kernels, the top levels and the RTL; slower than `make test`)
 #   make numbers    recompute the paper's derived numbers from ledger/paper_reported.json
@@ -42,7 +46,7 @@ PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 ACCORD_AP_INCLUDE ?= $(GNNACC_AP_INCLUDE)
 
-.PHONY: test csim csim-widths path zynq hls-open rtl cosim formal synth-estimate synth-path hw-open demo demo-rtl smoke notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: test csim csim-widths path zynq bitstream hls-open rtl cosim formal synth-estimate synth-path hw-open demo demo-rtl smoke page notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -61,6 +65,14 @@ path:
 
 zynq:
 	$(PYTHON) hw/pynq_z2/run.py --check
+
+SEED ?= 9
+bitstream:
+	$(PYTHON) hw/pynq_z2/build.py --only-synthesis
+	$(PYTHON) hw/pynq_z2/run.py --netlist build/pynq_z2/accord_pynq_z2.json
+	$(PYTHON) hw/pynq_z2/build.py --keep-synthesis --first-seed $(SEED)
+	cmp build/pynq_z2/overlay/accord.bit hw/pynq_z2/overlay/accord.bit
+	$(PYTHON) hw/pynq_z2/readback.py --folder build/pynq_z2/seed_$(SEED)
 
 hls-open:
 	$(PYTHON) hls/bambu/build.py --check
@@ -90,6 +102,10 @@ demo-rtl:
 
 smoke: demo demo-rtl
 	$(PYTHON) hw/sim/run.py --check --only smoke driver
+
+page:
+	@echo "open http://localhost:8000/docs/ (Ctrl-C stops it)"
+	@$(PYTHON) -m http.server 8000 --bind 127.0.0.1
 
 notebook:
 	$(PYTHON) -m pytest tests/test_notebooks.py
