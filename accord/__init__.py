@@ -21,6 +21,7 @@ Module map (equation / section numbers refer to the ASP-DAC '27 paper):
     regmap      AXI4-Lite register maps, from the headers Vitis HLS generates or of the open HLS flow
     virtual     a board made of the software model: the driver runs on it without hardware
     rtl         a board made of the Verilog of the whole programmable logic, simulated with Verilator
+    zynq        the overlay for a Zynq-7000 as the PS sees it: DMA, registers, the PYNQ-Z2 and its simulation
     demo        the contracts of the C simulation and of the runs of the RTL
     tour        the guided tour behind ``python -m accord``
     model       the network: Stable Base Engine and relation path (Sec. 7)

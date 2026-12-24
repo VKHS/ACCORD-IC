@@ -77,8 +77,10 @@ Each says where to start and how to see that it is done.
 * **Place and route.** `hw/pl/build_overlay.sh --open-hls --test-contract build/overlay` needs Vivado and nothing else. The result
   goes to `ledger/measured.json` with the tool's version: the clock that is met, cells by trust layer, and, with a board, the
   report of `hw/ps/bringup.py`.
-* **Another board.** The block design is for the Ultra96-V2 (`hw/pl/accord_overlay.tcl`). The path itself has two AXI4-Stream
-  inputs, one output and one AXI4-Lite port.
+* **A run on a PYNQ-Z2.** The overlay, its driver and the bring-up script are there ([docs/PYNQ_Z2.md](docs/PYNQ_Z2.md)); what is
+  missing is somebody who runs `hw/ps/bringup.py --pynq-z2` and sends the report.
+* **Another board.** `hw/rtl/accord_zynq.v` needs the ports of a Zynq-7000 and nothing else, so a Zybo, a ZedBoard or a Cora is a
+  top level and a file of pins away. `accord_path.v` alone has two AXI4-Stream inputs, one output and one AXI4-Lite port.
 * **Proofs on the generated checker.** The paper proves that the Graph Commit Table is written only on a token of the checker.
   `hw/gen/accord_checker_hls.v` is the RTL to bind such properties to, `hw/formal/` the flow.
 

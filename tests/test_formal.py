@@ -60,9 +60,13 @@ def test_every_proof_and_every_cone_check_passes_and_equals_the_ledger(tmp_path)
     src = (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
     in_shell = re.findall(r"^\s+accord_\w+ #\((?:[^;]*?)\)\s*(\w+) \($", src, re.M)
     around = ["producer.regs", "checker_ip.regs", "control"]           # the hand-written logic of accord_path.v around the IPs
-    assert sorted(instances) == sorted(in_shell + around) and len(in_shell) == 7
+    zynq = ["bridge", "dma.base", "dma.frame", "dma.out", *(f"dma.{k}.queue" for k in ("base", "frame", "out"))]      # and of accord_zynq.v
+    assert sorted(instances) == sorted(in_shell + around + zynq) and len(in_shell) == 7
     top = (ROOT / "hw" / "rtl" / "accord_path.v").read_text()
     assert set(re.findall(r"^\s+accord_\w+ (?:#\([^;]*?\)\s*)?(\w+) \(", top, re.M)) == {"control", "shell", "producer", "checker_ip"}
+    parts = {f: set(re.findall(r"^\s+accord_\w+ (?:#\([^;]*?\)\s*)?(\w+) \(", (ROOT / "hw" / "rtl" / f"accord_{f}.v").read_text(), re.M))
+             for f in ("zynq", "dma", "dma_mm2s", "dma_s2mm")}
+    assert parts == {"zynq": {"bridge", "dma", "path"}, "dma": {"base", "frame", "out"}, "dma_mm2s": {"queue"}, "dma_s2mm": {"queue"}}
     for ip in ("producer", "checker"):
         text = (ROOT / "hw" / "rtl" / f"accord_{ip}_ip.v").read_text()
         assert set(re.findall(r"^\s+accord_\w+ (\w+) \($", text, re.M)) == {"hls", "regs"}
@@ -87,11 +91,15 @@ def test_the_proofs_are_for_the_parameters_the_shell_has_at_the_anchor():
     age_bits = P["T_MAX"].bit_length() + 1                                       # AGE_BITS of the shell: $clog2(T_MAX + 1) + 1
     assert "localparam integer AGE_BITS = $clog2(T_MAX + 1) + 1;" in (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
     want = {("axis_fifo", "base"): {"AW": P["AW_BASE"], "DW": 32}, ("axis_fifo", "witness"): {"AW": P["AW_WITNESS"], "DW": 32},
-            ("axis_fifo", "evidence"): {"AW": P["AW_EVIDENCE"], "DW": 32}, ("tdp_ram", "prove"): {"AW": P["AW_PAYLOAD"]},
+            ("axis_fifo", "evidence"): {"AW": P["AW_EVIDENCE"], "DW": 32}, ("axis_fifo", "read"): {"AW": 5, "DW": 64},
+            ("axis_fifo", "write"): {"AW": 5, "DW": 66}, ("dma_mm2s", "prove"): {"AW": 5}, ("dma_s2mm", "prove"): {"AW": 5}, ("tdp_ram", "prove"): {"AW": P["AW_PAYLOAD"]},
             ("deadline_timer", "prove"): {"T_MAX": P["T_MAX"] - P["T_GUARD"], "BASE_WORDS": P["BASE_WORDS"], "OUT_WORDS": P["OUT_WORDS"],
                                           "DEPTH": P["TIMER_DEPTH"], "AGE_BITS": age_bits},
             ("probe", "prove"): {"OW": 13, "HIST_SHIFT": P["HIST_SHIFT"]}}
     assert P["AW_OUT"] == P["AW_BASE"]                                           # one proof covers both small queues
+    dma = {f: (ROOT / "hw" / "rtl" / f"accord_{f}.v").read_text() for f in ("dma", "dma_mm2s", "dma_s2mm")}
+    assert "parameter integer AW = 5 " in dma["dma"] and "accord_axis_fifo #(.AW(AW), .DW(64))" in dma["dma_mm2s"]
+    assert "accord_axis_fifo #(.AW(AW), .DW(66))" in dma["dma_s2mm"]
     assert "localparam integer OW = 13;" in (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
     for (block, task), params in want.items():
         assert formal.parameters_of(block, task) == params, (block, task)
@@ -134,10 +142,23 @@ PROOF_MUTANTS = [
     ("axil_decoder", "a request passes while another block still answers", "wire read_open  = ~(|m_rvalid | none_r) & s_arvalid;", "wire read_open  = s_arvalid;"),
     ("axil_decoder", "the empty quarter never answers", "none_r <= (read_open & rsel[3]) | (none_r & ~s_rready);", "none_r <= 1'b0;"),
     ("axil_decoder", "the checker's block answers for the producer's", "({32{m_rvalid[1]}} & m_rdata[63:32])", "({32{m_rvalid[1]}} & m_rdata[95:64])"),
+    ("dma_mm2s", "a read burst runs over its 128 bytes", "wire [4:0]  edge_  = 5'd16 - {1'b0, beat[3:0]};", "wire [4:0]  edge_  = 5'd16;"),
+    ("dma_mm2s", "a burst is asked for without room in the queue", "if (sized & ~ask_valid & room[AW:4] != 0)", "if (sized & ~ask_valid)"),
+    ("dma_mm2s", "the beat of an odd first word is not counted", "{1'b0, length} + {22'd0, address[0]} + 23'd1;", "{1'b0, length} + 23'd1;"),
+    ("dma_mm2s", "a failed transfer ends while beats are on their way", "(~ask_valid & room == QUEUE)", "~ask_valid"),
+    ("dma_s2mm", "a write burst is announced before its beats are there", "wire        whole = have >= {{(AW-3){1'b0}}, edge_};",
+     "wire        whole = some;"),
+    ("dma_s2mm", "every write burst goes to the same place", "else if (state == ANSWER & answer_valid) beat <= beat + {24'd0, size};", ""),
+    ("dma_s2mm", "a transfer ends with beats in the queue", "wire        over  = state == WAIT & active & closing & ~some;",
+     "wire        over  = state == WAIT & active & closing;"),
+    ("gp_bridge", "the last beat of a read is marked too early", "assign s_rlast   = rleft == 4'd0;", "assign s_rlast   = rleft <= 4'd1;"),
+    ("gp_bridge", "an address beside the blocks reaches the DMA", "block = {a[29:9] == 21'h8, a[29:10] == 20'h0};", "block = {a[12], a[29:10] == 20'h0};"),
+    ("gp_bridge", "an error in the middle of a write burst is forgotten", "if (resp > worst) worst <= resp;", "worst <= resp;"),
 ] + [("deadline_timer", name, old, new) for name, old, new in TIMER_MUTANTS]
 PROOF_SAMPLE = {"a full queue takes a word", "the read port reads at the write port's address", "a retirement counts twice",
                 "starts at the second word of a packet", "a stalled output word counts as retired",
-                "a start is taken by the idle output of the IP, which start itself lowers", "the empty quarter never answers"}
+                "a start is taken by the idle output of the IP, which start itself lowers", "the empty quarter never answers",
+                "a read burst runs over its 128 bytes", "a transfer ends with beats in the queue", "an address beside the blocks reaches the DMA"}
 
 
 @pytest.mark.parametrize("block,name,old,new", [m for m in PROOF_MUTANTS if FULL or m[1] in PROOF_SAMPLE], ids=lambda v: v if " " in str(v) else None)

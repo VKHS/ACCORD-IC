@@ -166,7 +166,7 @@ hw/pl/build_overlay.sh --open-hls my.json build/overlay                         
 ```
 
 The last line builds the overlay without Vitis HLS. It has been run under a recording stand-in for Vivado, not with
-Vivado itself.
+Vivado itself. For a PYNQ-Z2 the way to a bitstream needs no vendor tool at all ([PYNQ_Z2.md](PYNQ_Z2.md)).
 
 ## Limits
 

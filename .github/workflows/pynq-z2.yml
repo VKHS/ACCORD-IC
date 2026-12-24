@@ -1,0 +1,84 @@
+# The bitstream of the PYNQ-Z2 overlay, from the Verilog of this repository with open tools: Yosys, nextpnr-xilinx, Project
+# X-Ray. Place and route takes long, so this runs by hand, or when what the overlay is made of changes. Each seed and
+# each of the two routers gives an artifact with the bitstream, the contract, the timing and the placement.
+name: pynq-z2
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "hw/pynq_z2/accord_pynq_z2.v"
+      - "hw/pynq_z2/pynq_z2.xdc"
+      - "hw/pynq_z2/build.py"
+      - "hw/rtl/*.v"
+      - "hw/gen/**"
+      - ".github/workflows/pynq-z2.yml"
+concurrency:
+  group: pynq-z2
+  cancel-in-progress: true
+env:
+  TOOLS: "2026-12-17"
+jobs:
+  synthesis:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Yosys
+        run: |
+          curl -sSfL https://github.com/YosysHQ/oss-cad-suite-build/releases/download/$TOOLS/oss-cad-suite-linux-x64-${TOOLS//-/}.tgz | tar xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/oss-cad-suite/bin" >> "$GITHUB_PATH"
+      - run: pip install -e .
+      - name: synthesis
+        run: /usr/bin/env python hw/pynq_z2/build.py --only-synthesis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: netlist
+          path: build/pynq_z2/accord_pynq_z2.json
+          retention-days: 7
+  place-and-route:
+    needs: synthesis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: [1, 2]
+        router: [router1, router2]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: nextpnr-xilinx and Project X-Ray
+        run: |
+          mkdir "$RUNNER_TEMP/openxc7"
+          curl -sSfLO https://github.com/openXC7/distribution/releases/download/$TOOLS/openxc7-toolchain-linux-x86-64-${TOOLS//-/}.tgz
+          curl -sSfLO https://github.com/openXC7/distribution/releases/download/$TOOLS/SHA256SUMS
+          sha256sum -c --ignore-missing SHA256SUMS
+          tar xzf openxc7-toolchain-*.tgz -C "$RUNNER_TEMP/openxc7"
+          echo "OPENXC7=$RUNNER_TEMP/openxc7" >> "$GITHUB_ENV"
+      - run: pip install -e .
+      - uses: actions/download-artifact@v4
+        with:
+          name: netlist
+          path: build/pynq_z2
+      - name: place, route, bitstream
+        run: python hw/pynq_z2/build.py --keep-synthesis --first-seed ${{ matrix.seed }} --router ${{ matrix.router }}
+      - name: what came out
+        if: always()
+        run: |
+          cat build/pynq_z2/overlay/overlay.json >> "$GITHUB_STEP_SUMMARY" || true
+          cat build/pynq_z2/overlay/overlay.json || true
+          grep -E "iter=|Max frequency" build/pynq_z2/seed_*/pnr.log | tail -60 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: overlay-${{ matrix.router }}-seed-${{ matrix.seed }}
+          path: |
+            build/pynq_z2/overlay
+            build/pynq_z2/seed_*/pnr.log
+            build/pynq_z2/seed_*/report.json
+            build/pynq_z2/seed_*/placement.json

@@ -18,10 +18,15 @@ register maps of the two IPs are the files hw/pl/build_overlay.sh collects in ``
     python hw/ps/bringup.py --bit board/accord.bit --contract board/contract.json --regmaps board/regmaps \
         --frames calib.npz --n 1000 --out bringup.json
 
+On a PYNQ-Z2 with the overlay that open tools build (hw/pynq_z2), whose folder holds all of that:
+
+    python hw/ps/bringup.py --pynq-z2 hw/pynq_z2/overlay --synthetic 200
+
 Without a board the same script runs on the Verilog of the whole programmable logic (accord.rtl: the shell and
 both IPs as the open HLS flow generates them, simulated with Verilator). There the comparison means something:
 
     python hw/ps/bringup.py --rtl --test-contract --synthetic 24
+    python hw/ps/bringup.py --zynq --test-contract --synthetic 24       the overlay of the PYNQ-Z2, DMA and ports included
 
 or on the virtual board (accord.virtual), which answers the driver's calls with the software PL. That rehearses
 the session, the file formats and the report in a moment; it compares the model with itself:
@@ -132,7 +137,9 @@ def main(argv=None) -> int:
     ap.add_argument("--bit", default=None, help="bitstream of the overlay (on the board)")
     ap.add_argument("--virtual", action="store_true", help="no board: run the driver on the virtual board")
     ap.add_argument("--rtl", action="store_true", help="no board: run the driver on the simulated Verilog of the whole PL (needs verilator, g++)")
-    ap.add_argument("--gen", default=None, help="with --rtl: directory with the generated Verilog of the two IPs (default hw/gen, the test contract)")
+    ap.add_argument("--zynq", action="store_true", help="no board: the simulated overlay of the PYNQ-Z2, from port to port (needs verilator, g++)")
+    ap.add_argument("--pynq-z2", default=None, metavar="FOLDER", help="on a PYNQ-Z2: the folder with accord.bit, contract.json and overlay.json")
+    ap.add_argument("--gen", default=None, help="with --rtl or --zynq: directory with the generated Verilog of the two IPs (default hw/gen, the test contract)")
     ap.add_argument("--contract", default=None, help="contract manifest")
     ap.add_argument("--test-contract", action="store_true", help="the random contract of the C simulation")
     ap.add_argument("--regmaps", default=None, help="directory with producer.json and checker.json (with --bit)")
@@ -145,9 +152,11 @@ def main(argv=None) -> int:
     ap.add_argument("--slack", type=int, default=-1)
     ap.add_argument("--out", default=None)
     a = ap.parse_args(argv)
-    if [bool(a.bit), a.virtual, a.rtl].count(True) != 1:
-        ap.error("give --bit <file> on the board, or --rtl or --virtual without one")
-    if bool(a.contract) == a.test_contract:
+    if [bool(a.bit), bool(a.pynq_z2), a.virtual, a.rtl, a.zynq].count(True) != 1:
+        ap.error("give --bit <file> or --pynq-z2 <folder> on the board, or --rtl, --zynq or --virtual without one")
+    if a.pynq_z2 and (a.contract or a.test_contract):
+        ap.error("the folder given with --pynq-z2 holds the contract")
+    if not a.pynq_z2 and bool(a.contract) == a.test_contract:
         ap.error("give --contract <manifest> or --test-contract")
     if bool(a.frames) == bool(a.synthetic):
         ap.error("give --frames <npz> or --synthetic N")
@@ -158,20 +167,30 @@ def main(argv=None) -> int:
         from accord.demo import hls_test_contract
         c = hls_test_contract()
     else:
-        c = Contract.from_json(Path(a.contract).read_text())
+        c = Contract.from_json((Path(a.pynq_z2) / "contract.json" if a.pynq_z2 else Path(a.contract)).read_text())
     if a.virtual:
         from accord.virtual import VirtualBoard
         drv = VirtualBoard(c).driver()
+        what = lambda: "virtual (accord.virtual: the model compared with itself)"                                   # noqa: E731
     elif a.rtl:
         from accord.rtl import GEN, RtlBoard
         rtl = RtlBoard(c, gen=Path(a.gen).resolve() if a.gen else GEN)
         drv = rtl.driver()
+        what = lambda: f"RTL ({rtl.cycle:,} cycles of generated Verilog, Verilator)"                                # noqa: E731
+    elif a.zynq or a.pynq_z2:
+        from accord.rtl import GEN
+        from accord.zynq import PynqZ2, SimulatedZynq
+        zynq = PynqZ2(a.pynq_z2) if a.pynq_z2 else SimulatedZynq(c, gen=Path(a.gen).resolve() if a.gen else GEN)
+        drv = zynq.driver()
+        what = lambda: (f"PYNQ-Z2 at {zynq.mhz:g} MHz, bitstream {zynq.about['bitstream'][:16]}" if a.pynq_z2 else    # noqa: E731
+                        f"simulated overlay of the PYNQ-Z2 ({zynq.cycle:,} cycles, Verilator); rules of the ports broken: {zynq.check() or 'none'}")
     else:
         from pynq import Overlay
 
         from accord.driver import from_overlay
         regmaps = {k: json.loads((Path(a.regmaps) / f"{k}.json").read_text()) for k in ("producer", "checker")}
         drv = from_overlay(c, Overlay(a.bit), regmaps)
+        what = lambda: a.bit                                                                                        # noqa: E731
     drv.start(scheduler=a.scheduler, slack=a.slack)
     if a.synthetic:
         from accord.virtual import synthetic_frames
@@ -196,9 +215,7 @@ def main(argv=None) -> int:
     late = sum(not r["exit"] and not r["deadline_ok"] for r in board)
     counters = drv.counters()
     diffs = compare(board, model) + compare_counters(counters, model_counters(pl), late)
-    report = dict(board="virtual (accord.virtual: the model compared with itself)" if a.virtual else
-                  f"RTL ({rtl.cycle:,} cycles of generated Verilog, Verilator)" if a.rtl else a.bit, burst_max=limit,
-                  frames=len(board), differences=len(diffs), first=diffs[:20], contract=c.digest(),
+    report = dict(board=what(), burst_max=limit, frames=len(board), differences=len(diffs), first=diffs[:20], contract=c.digest(),
                   commits=sum(r["commit"] for r in board), exits=sum(r["exit"] for r in board),
                   retired_at_deadline=late, skipped_by_producer=counters["producer"]["skipped"], probe=drv.probe())
     print(json.dumps(report, indent=1))

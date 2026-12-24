@@ -10,9 +10,9 @@ Two kinds of check:
 
 proofs   SymbiYosys with the Z3 solver. Each RTL block carries its properties in an ``ifdef FORMAL`` section;
          the .sby files of this directory prove them by k-induction for every instance of the shell, with the
-         parameters it has at the anchor (accord.shell.parameters), and for the register blocks and the address
-         decoder of hw/rtl/accord_path.v. The covers run on small instances and must all be reached, which shows
-         that the properties are not satisfied vacuously.
+         parameters it has at the anchor (accord.shell.parameters), for the register blocks and the address
+         decoder of hw/rtl/accord_path.v, and for the DMA channels and the bridge of hw/rtl/accord_zynq.v. The covers
+         run on small instances and must all be reached, which shows that the properties are not satisfied vacuously.
 
 cones    Yosys on the shell at the anchor parameters. For every group of outputs the inputs in its cone of
          influence are listed from the flattened netlist (through registers and memories) and compared with
@@ -42,7 +42,8 @@ RTL = ["accord_axis_fifo.v", "accord_tdp_ram.v", "accord_probe.v", "accord_deadl
 
 # block, {task: the instances of the design it proves (None: covers on a small instance)}, what is proved
 PROOFS = [
-    ("axis_fifo", {"base": ["base_fifo", "out_fifo"], "witness": ["witness_fifo"], "evidence": ["evidence_fifo"], "cover": None},
+    ("axis_fifo", {"base": ["base_fifo", "out_fifo"], "witness": ["witness_fifo"], "evidence": ["evidence_fifo"],
+                   "read": ["dma.base.queue", "dma.frame.queue"], "write": ["dma.out.queue"], "cover": None},
      "capacity; one arbitrary word comes out unchanged, once and in order; master side stable"),
     ("tdp_ram", {"prove": ["payload_buffer"]}, "the read port returns what the write port wrote last and changes nothing"),
     ("deadline_timer", {"prove": ["deadline_timer"], "cover": None},
@@ -53,6 +54,13 @@ PROOFS = [
      "AXI4-Lite responses; every call of an IP was asked for, and none is begun twice; one arbitrary register byte and counter"),
     ("axil_decoder", {"prove": ["control"], "cover": None},
      "one answer per request, one at a time, from the block that was addressed; nothing reaches another block"),
+    # around the path on a Zynq (hw/rtl/accord_zynq.v)
+    ("dma_mm2s", {"prove": ["dma.base", "dma.frame"], "cover": None},
+     "exactly the beats that hold a transfer's words, in bursts AXI3 allows; the queue takes every beat that comes; requests and words keep still"),
+    ("dma_s2mm", {"prove": ["dma.out"], "cover": None},
+     "every word at its place and none beyond the buffer, in bursts AXI3 allows whose beats are all there; requests and beats keep still"),
+    ("gp_bridge", {"prove": ["bridge"], "cover": None},
+     "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error"),
 ]
 
 BASE_IN = ["s_base_tdata", "s_base_tlast", "s_base_tvalid", "m_base_tready"]

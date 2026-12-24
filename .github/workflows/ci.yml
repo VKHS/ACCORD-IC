@@ -51,11 +51,13 @@ jobs:
         run: pip install -e ".[dev]"
       - name: both IPs as RTL under the PS driver, every scenario against its record
         run: make path
+      - name: the PYNQ-Z2 overlay as RTL, from the processor's ports to the path
+        run: make zynq
       - name: one frame in the terminal, the bring-up script, the tests of the path
         run: |
           python examples/frame_on_rtl.py
           python hw/ps/bringup.py --rtl --test-contract --synthetic 24
-          python -m pytest tests/test_path.py tests/test_examples.py
+          python -m pytest tests/test_path.py tests/test_zynq.py tests/test_examples.py
   shell:
     runs-on: ubuntu-24.04
     steps:

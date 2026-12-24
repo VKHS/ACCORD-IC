@@ -1,0 +1,21 @@
+# accord_gp_bridge: a burst of the PS gets one answer per beat, from the block and the address it names, the last one marked;
+# an address outside both blocks reaches neither and is an error; what is shown keeps still until it is taken.
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal accord_gp_bridge.v
+prep -top accord_gp_bridge
+
+[files]
+../rtl/accord_gp_bridge.v

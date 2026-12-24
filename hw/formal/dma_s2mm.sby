@@ -1,0 +1,25 @@
+# accord_dma_s2mm: every word that comes goes into a beat at its place, no word beyond the buffer; bursts AXI3 allows, and all
+# beats of a burst are in the queue before it is announced; requests and beats keep still until they are taken.
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc z3
+
+[script]
+read -sv accord_axis_fifo.v
+read -formal accord_dma_s2mm.v
+chparam -set AW 5 accord_dma_s2mm
+prep -top accord_dma_s2mm
+memory_map
+
+[files]
+../rtl/accord_axis_fifo.v
+../rtl/accord_dma_s2mm.v

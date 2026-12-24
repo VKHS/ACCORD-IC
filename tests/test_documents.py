@@ -117,6 +117,22 @@ def test_the_other_documents_quote_the_runs_of_the_path():
     quotes("docs/HARDWARE.md", f"{d['guard']:,} cycles for the anchor")
 
 
+# ------------------------------------------------------------------------------------------- the overlay of the PYNQ-Z2
+def test_the_document_of_the_overlay_quotes_its_runs():
+    z = LEDGER["zynq_overlay"]["scenarios"]
+    sm, me, st, cp = z["smoke"], z["memory"], z["stalled"], z["copy"]
+    med = [f"{me[k]['for_the_ps']['median']:,.0f}" for k in ("quick", "ordinary", "slow")]
+    quotes("docs/PYNQ_Z2.md",
+           f"spends {sm['in_system']['median']:,.0f} cycles in the path (median) and takes {sm['for_the_ps']['median']:,.0f} from the driver's call",
+           f"{med[0]}, {med[1]} and {med[2]} cycles per frame (median)",
+           f"the base packets are in after {st['base_packets_sent_after']} cycles",
+           f"{cp['copies']} copies of {cp['words']:,} words at random addresses and lengths", f"4,096 words in {cp['cycles_for_4096_words']:,} cycles")
+    more = sm["for_the_ps"]["median"] - sm["in_system"]["median"]
+    assert 250 < more < 350 and round(100 * more / sm["in_system"]["median"]) == 1       # about 300 cycles, one per cent
+    quotes("README.md", f"{len(z)} scenario runs reproduce their record; every word as in the reference at any speed of the memory")
+    quotes("docs/VERIFICATION.md", f"{len(z)} scenarios reproduce `ledger/zynq_overlay.json` number for number", f"no byte misplaced in {cp['copies']} copies")
+
+
 # ------------------------------------------------------------------------------------------- the shell
 def test_the_documents_quote_the_recorded_numbers_of_the_shell():
     import test_cosim
@@ -175,7 +191,7 @@ def commands(doc: str) -> list[str]:
 
 
 @pytest.mark.parametrize("name", ["README.md", "CONTRIBUTING.md", "docs/VERIFICATION.md", "docs/SIMULATION.md", "docs/OPEN_HLS.md", "docs/HARDWARE.md",
-                                  "docs/LANDSCAPE.md", "hw/README.md", "examples/README.md", "gnnacc/README.md"])
+                                  "docs/LANDSCAPE.md", "docs/PYNQ_Z2.md", "hw/README.md", "examples/README.md", "gnnacc/README.md"])
 def test_every_make_target_and_script_a_document_names_exists(name):
     doc = (ROOT / name).read_text(encoding="utf-8")
     for cmd in commands(doc):

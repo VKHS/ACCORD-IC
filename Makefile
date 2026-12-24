@@ -8,6 +8,8 @@
 #   make demo-rtl   24 frames through the PS driver on the RTL of the whole relation path, with the cycles of each
 #                   (needs verilator, g++ and make; the first run builds the simulation, about a minute)
 #   make path       every scenario of the whole path as RTL, compared with ledger/rtl_path.json (four minutes)
+#   make zynq       the overlay of the PYNQ-Z2 as RTL, from the processor's ports to the path, compared with
+#                   ledger/zynq_overlay.json (a minute)
 #   make hls-open   both IPs through the open HLS tool again, compared with hw/gen (needs Bambu; BAMBU=<executable>)
 #   make rtl        RTL: lint of the shell and the control blocks, and the testbench of the deadline timer (needs Icarus Verilog)
 #   make cosim      co-simulation of the relation path on the RTL shell, compared with ledger/rtl_cosim.json
@@ -15,7 +17,7 @@
 #   make formal     proofs of the shell's blocks and the cone check of its layers, compared with ledger/rtl_formal.json
 #   make synth-estimate  Yosys cell estimate of the shell, compared with ledger/rtl_synth.json
 #   make synth-path the same for the whole path with both IPs (ten minutes)
-#   make hw-open    path, rtl, cosim, formal and synth-estimate: everything about the hardware that runs with open tools
+#   make hw-open    path, zynq, rtl, cosim, formal and synth-estimate: everything about the hardware that runs with open tools
 #   make smoke      a short look at everything that moves: both demos, then the smoke and driver runs of the
 #                   co-simulation (needs the tools of `make path` and `make cosim`)
 #   make notebook   execute notebooks/relation_path.ipynb on the virtual board (needs `pip install -e ".[notebook]"`)
@@ -40,7 +42,7 @@ PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 ACCORD_AP_INCLUDE ?= $(GNNACC_AP_INCLUDE)
 
-.PHONY: test csim csim-widths path hls-open rtl cosim formal synth-estimate synth-path hw-open demo demo-rtl smoke notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: test csim csim-widths path zynq hls-open rtl cosim formal synth-estimate synth-path hw-open demo demo-rtl smoke notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -56,6 +58,9 @@ endif
 
 path:
 	$(PYTHON) hw/path/run.py --check $(RTLPATH)
+
+zynq:
+	$(PYTHON) hw/pynq_z2/run.py --check
 
 hls-open:
 	$(PYTHON) hls/bambu/build.py --check
@@ -75,7 +80,7 @@ synth-estimate:
 synth-path:
 	$(PYTHON) hw/synth/run.py --check --path
 
-hw-open: path rtl cosim formal synth-estimate
+hw-open: path zynq rtl cosim formal synth-estimate
 
 demo:
 	$(PYTHON) hw/ps/bringup.py --virtual --test-contract --synthetic 200

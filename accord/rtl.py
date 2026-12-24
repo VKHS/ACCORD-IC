@@ -95,8 +95,10 @@ def build(c: Contract, top: str = "path", gen: Path = GEN, *, params: dict | Non
 
 
 def verilate(name: str, module: str, sources: list[Path], model: Path, gen: Path, params: dict, defines: list[str], waves: bool,
-             quiet: bool, what: str) -> Path:
-    """Verilog and the C++ that plays its surroundings, as a library in build/path. Built once per contents."""
+             quiet: bool, what: str, prefix: str | None = None) -> Path:
+    """Verilog and the C++ that plays its surroundings, as a library in build/path. Built once per contents. ``prefix``
+    is the class name of the model, ``V<module>`` if it is not given."""
+    prefix = prefix or f"V{module}"
     key = hashlib.sha256(json.dumps([name, params, waves and WAVE_DEPTH, _verilator_version()], sort_keys=True).encode())
     for f in [*sources, model, *sorted(gen.glob("*.mem"))]:
         key.update(f.name.encode() + b"\0" + f.read_bytes())
@@ -115,7 +117,7 @@ def verilate(name: str, module: str, sources: list[Path], model: Path, gen: Path
         jobs = str(os.cpu_count() or 1)
         flags = ["--trace-fst", "--trace-structs", "--trace-depth", str(WAVE_DEPTH)] if waves else []
         cmd = ["verilator", "--cc", "-O3", "--x-assign", "unique", "--x-initial", "unique", "-Wno-fatal", "-Wno-lint", "-Wno-style",
-               "--top-module", module, "-j", jobs, "--build", "-CFLAGS", "-fPIC -O1", "--Mdir", str(tmp / "obj"), *flags,
+               "--top-module", module, "--prefix", prefix, "-j", jobs, "--build", "-CFLAGS", "-fPIC -O1", "--Mdir", str(tmp / "obj"), *flags,
                *[f"-G{k}={v}" for k, v in params.items()], *map(str, sources)]
         r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True)
         if r.returncode != 0:
@@ -124,7 +126,7 @@ def verilate(name: str, module: str, sources: list[Path], model: Path, gen: Path
         obj = tmp / "obj"
         cmd = ["g++", "-std=c++17", "-O2", "-fPIC", "-shared", f"-I{obj}", f"-I{root}/include", f"-I{root}/include/vltstd",
                *defines, *(["-DWAVES"] if waves else []), str(model),
-               "-Wl,--whole-archive", str(obj / f"V{module}__ALL.a"), "-Wl,--no-whole-archive", str(obj / "libverilated.a"),
+               "-Wl,--whole-archive", str(obj / f"{prefix}__ALL.a"), "-Wl,--no-whole-archive", str(obj / "libverilated.a"),
                "-o", str(tmp / "libpl.so"), "-lpthread", *(["-lz"] if waves else [])]
         r = subprocess.run(cmd, cwd=tmp, capture_output=True, text=True)
         if r.returncode != 0:

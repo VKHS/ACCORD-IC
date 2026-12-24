@@ -1,0 +1,116 @@
+{
+ "what": "simulated runs of hw/rtl/accord_zynq.v under the PS driver (hw/pynq_z2/run.py)",
+ "cycles": "clock cycles of generated and hand-written RTL with a modelled memory; no measurement on a device",
+ "scenarios": {
+  "smoke": {
+   "frames": 24,
+   "equals_reference": true,
+   "outcomes": {
+    "commit": 23,
+    "base logits": 0,
+    "exit": 1
+   },
+   "in_system": {
+    "min": 29894,
+    "median": 33793.0,
+    "max": 43491
+   },
+   "for_the_ps": {
+    "min": 30264,
+    "median": 34087.0,
+    "max": 43790
+   },
+   "traffic": {
+    "base": {
+     "bursts": 24,
+     "beats": 144,
+     "words": 264
+    },
+    "frame": {
+     "bursts": 408,
+     "beats": 6288,
+     "words": 12552
+    },
+    "out": {
+     "bursts": 24,
+     "beats": 144,
+     "words": 288
+    }
+   },
+   "beats_per_burst": {
+    "base": 6.0,
+    "frame": 15.4,
+    "out": 6.0
+   }
+  },
+  "memory": {
+   "frames": 10,
+   "equals_reference": true,
+   "quick": {
+    "delay": 8,
+    "jitter": 0,
+    "idle_share": 0.0,
+    "for_the_ps": {
+     "min": 31099,
+     "median": 36815.5,
+     "max": 41399
+    }
+   },
+   "ordinary": {
+    "delay": 30,
+    "jitter": 20,
+    "idle_share": 0.2,
+    "for_the_ps": {
+     "min": 31184,
+     "median": 36916.5,
+     "max": 41508
+    }
+   },
+   "slow": {
+    "delay": 90,
+    "jitter": 200,
+    "idle_share": 0.6,
+    "for_the_ps": {
+     "min": 32657,
+     "median": 38661.0,
+     "max": 42811
+    }
+   }
+  },
+  "stalled": {
+   "frames": 3,
+   "outcomes": [
+    "base logits",
+    "base logits",
+    "base logits"
+   ],
+   "base_packets_sent_after": 133,
+   "frame_words_taken": 0,
+   "ages": 78447,
+   "frame_channel": "still waiting"
+  },
+  "copy": {
+   "copies": 400,
+   "words": 25988,
+   "wrong_bytes": 0,
+   "traffic": {
+    "base": {
+     "bursts": 680,
+     "beats": 8082,
+     "words": 15970
+    },
+    "frame": {
+     "bursts": 659,
+     "beats": 7169,
+     "words": 14114
+    },
+    "out": {
+     "bursts": 1323,
+     "beats": 15243,
+     "words": 30084
+    }
+   },
+   "cycles_for_4096_words": 5516
+  }
+ }
+}

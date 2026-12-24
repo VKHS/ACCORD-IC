@@ -1,0 +1,26 @@
+# accord_dma_mm2s: exactly the beats that hold the words of a transfer are read, in bursts AXI3 allows; the queue always has
+# a place for a beat that comes; requests and words keep still until they are taken. The queue is the design's own
+# (accord_axis_fifo, proved by itself), at the size the DMA gives it.
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc z3
+
+[script]
+read -sv accord_axis_fifo.v
+read -formal accord_dma_mm2s.v
+chparam -set AW 5 accord_dma_mm2s
+prep -top accord_dma_mm2s
+memory_map
+
+[files]
+../rtl/accord_axis_fifo.v
+../rtl/accord_dma_mm2s.v

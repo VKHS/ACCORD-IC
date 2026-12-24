@@ -1094,7 +1094,7 @@ def fig_verification_map() -> SVG:
     y = group(y, "base_bg", "The RTL shell between the PS and the two IPs (hw/rtl; open tools)", [
         (f"co-simulation with timed models of the two IPs and the PS: {len(cosim['scenarios'])} scenario runs reproduce their record",
          "test_cosim.py, hw/sim (Icarus Verilog, cocotb)", "pass"),
-        (f"the shell, both control blocks and the decoder proved by k-induction; all {covers} covers reached",
+        (f"shell, control blocks, decoder, DMA and bridge proved by k-induction; all {covers} covers reached",
          "test_formal.py, hw/formal (SymbiYosys, Z3)", f"{len(proved)} of {len(proved)}"),
         ("layer separation read from the netlist: every output group depends on its allowed inputs only",
          "hw/formal/run.py --only cones (Yosys)", f"{len(formal['cones'])} of {len(formal['cones'])}"),
@@ -1114,6 +1114,8 @@ def fig_verification_map() -> SVG:
          "test_open_hls.py, hls/bambu/build.py --check (Bambu)", "pass"),
         ("a second contract, with other sizes and word lengths, generated and run in the same way",
          "hw/path/run.py --contract stress", "pass"),
+        ("the overlay of the PYNQ-Z2 from the PS ports through its DMA: the same words, no AXI3 rule broken",
+         "test_zynq.py, hw/pynq_z2/run.py (Verilator)", "pass"),
     ])
     s.rect(10, y, 940, 40 + 46 * 2, kind="note", rx=10, sw=1.6, dash="6 4")
     s.text(22, y + 22, "Needs the AMD tools or the board", size=F_TITLE, bold=True, color=MUTED)
@@ -1357,7 +1359,7 @@ def fig_cosim_bench() -> SVG:
     boards = [("virtual board", ["the software PL behind", "the PYNQ calls; no clock", "(accord.virtual)"], "white"),
               ("this bench", ["the RTL shell with timed", "models of the two IPs", "(hw/sim SimBoard)"], "spec"),
               ("the whole PL as RTL", ["both IPs as generated", "Verilog; their cycles", "(accord.rtl RtlBoard)"], "white"),
-              ("the overlay", ["a Zynq with the bitstream;", "not run in this repository", "(from_overlay)"], "note")]
+              ("an overlay", ["on a Zynq, or its RTL", "from the PS ports on", "(accord.zynq, from_overlay)"], "note")]
     for k, (title, lines, kind) in enumerate(boards):
         s.box(24 + k * 229, 626, 215, 94, title, [(ln, SUB) for ln in lines], kind=kind, size=F_SMALL, dash="5 4" if kind == "note" else None)
     return s
@@ -1445,6 +1447,78 @@ def fig_complete_path() -> SVG:
            (f"{hos['frames']} frames from a producer that lies in {len(hos['attacks']) - 1} ways: the RTL and", SUB), ("the reference answer alike, word for word", SUB),
            (f"{d['deadlines_tried']:,} deadlines in every phase of the service, and a burst", SUB), (f"that is too long: the last frame leaves after {o['largest_age']:,} cycles", SUB),
            (f"of {o['t_max']:,}", SUB)], kind="white", align="left", size=F_SMALL)
+    return s
+
+
+# ======================================================================================= the overlay of the PYNQ-Z2
+def fig_zynq_overlay() -> SVG:
+    sim = json.loads((ROOT / "ledger" / "zynq_overlay.json").read_text(encoding="utf-8"))["scenarios"]
+    formal = _rtl_ledgers()[0]
+    n = {q["block"]: q["assertions"] for q in formal["proofs"] if q["kind"] == "prove"}
+    s = SVG(W, 760, "The overlay for a Zynq-7000 in open RTL: from the ports of the processor to the relation path",
+            "Left the processing system: the PS driver, the DMA calls and the DDR memory, with the general-purpose port, the "
+            "high-performance port and the clock. Right the programmable logic, hw/rtl/accord_zynq.v: a bridge from the "
+            "general-purpose port to the registers, a DMA with two read channels and one write channel, and the relation path "
+            "with the shell between the two generated IPs. Base packets go first. Below, the address map and what checks the parts.")
+    s.region(10, 10, 212, 482, "ps_bg", "Processing system")
+    s.region(322, 10, 628, 482, "note", "accord_zynq", note="hw/rtl · no vendor block in it")
+    s.box(22, 48, 188, 62, "accord/driver.py", [("the same on every board", dict(size=12.5, color=MUTED))], kind="white", size=F_SMALL)
+    api = s.box(22, 128, 188, 104, "accord/zynq.py", [("DMA channels: address,", SUB), ("length, status; buffers", SUB), ("both sides see", SUB)], kind="ps", size=F_SMALL)
+    ddr = s.box(22, 268, 188, 154, "DDR memory", [("base packets", SUB), ("frame packets", SUB), ("output packets", SUB)], kind="ps", size=F_SMALL)
+    clk = s.box(22, 440, 188, 40, "FCLK0, reset", [], kind="white", size=F_SMALL)
+    s.line([(116, 110), (116, 128)], color=ARROW["ps"])
+    s.line([(116, 232), (116, 268)], color=ARROW["ps"], tail=True)
+    # the PL
+    bri = s.box(336, 142, 236, 76, "accord_gp_bridge", [("a burst becomes one access", SUB), ("per word", SUB)], kind="ps", size=F_SMALL)
+    s.region(336, 238, 294, 242, "note", "accord_dma")
+    ch = {}
+    for k, (name, what, note, kind) in enumerate((("base", "read channel 0", "base packets, always first", "base"), ("frame", "read channel 1", "frame packets", "spec"),
+                                                  ("out", "write channel", "output packets", "trust"))):
+        ch[name] = s.box(350, 272 + 68 * k, 266, 58, what, [(note, SUB)], kind=kind, size=F_SMALL)
+    s.region(664, 48, 274, 432, "note", "accord_path")
+    ctl = s.box(678, 84, 246, 40, "registers and probe", [], kind="ps", size=F_SMALL)
+    prod = s.box(678, 338, 246, 62, "producer IP", [("generated Verilog", SUB)], kind="spec", size=F_SMALL)
+    shell = s.box(678, 230, 246, 88, "shell", [("queues, payload buffer,", SUB), ("deadline timer", SUB)], kind="base", size=F_SMALL)
+    chk = s.box(678, 142, 246, 62, "checker IP", [("generated Verilog", SUB)], kind="trust", size=F_SMALL)
+    # registers
+    s.line([api["r"], bri["l"]], color=ARROW["ps"], tail=True)
+    s.label(272, 168, "M_AXI_GP0", color=INK, size=12)
+    s.label(272, 196, "32 bits", color=MUTED, size=12)
+    s.line([(454, 142), (454, 104), ctl["l"]], color=ARROW["ps"], tail=True)
+    s.line([(454, 218), (454, 238)], color=ARROW["ps"], tail=True)
+    # memory
+    for name, y, back in (("base", ch["base"]["cy"], False), ("frame", ch["frame"]["cy"], False), ("out", ch["out"]["cy"], True)):
+        a, b = (210, y), (350, y)
+        s.line([b, a] if back else [a, b], color=ARROW["trust"] if back else ARROW["base"] if name == "base" else ARROW["spec"])
+    s.label(272, 290, "S_AXI_HP0", color=INK, size=12)
+    s.label(272, 422, "64 bits", color=MUTED, size=12)
+    s.line([clk["r"], (322, clk["cy"])], color=ARROW["muted"], dash="5 4")
+    # streams
+    s.line([ch["base"]["r"], (678, ch["base"]["cy"])], color=ARROW["base"])
+    s.line([ch["frame"]["r"], (678, ch["frame"]["cy"])], color=ARROW["spec"])
+    s.line([(924, 274), (931, 274), (931, ch["out"]["cy"]), ch["out"]["r"]], color=ARROW["trust"])
+    s.line([(801, 204), (801, 230)], color=ARROW["trust"], tail=True)
+    s.line([(801, 318), (801, 338)], color=ARROW["spec"], tail=True)
+    # below
+    s.region(10, 508, 370, 242, "ps_bg", "Addresses, from 0x4000 0000")
+    rows = (("0x0000", "probe: queues, latencies, histogram"), ("0x0100", "producer IP"), ("0x0200", "checker IP"), ("0x1000", "base packets, memory to stream"),
+            ("0x1030", "output packets, stream to memory"), ("0x1100", "frame packets, memory to stream"))
+    for k, (at, what) in enumerate(rows):
+        s.text(26, 558 + 25 * k, at, size=12.5, mono=True)
+        s.text(96, 558 + 25 * k, what, size=12.5, color=MUTED, within=(95, 372))
+    s.text(26, 558 + 25 * 6 + 8, "The DMA has the registers of the AXI DMA", size=12.5, color=MUTED, within=(20, 372))
+    s.text(26, 558 + 25 * 6 + 25, "(direct register mode).", size=12.5, color=MUTED)
+    s.region(394, 508, 556, 242, "trust_bg", "What checks it")
+    sm, cp, me, st_ = sim["smoke"], sim["copy"], sim["memory"], sim["stalled"]
+    s.box(408, 546, 528, 190, None,
+          [("proved by induction (hw/formal)", dict(size=F_SMALL, bold=True)),
+           (f"read channel {n['dma_mm2s']}, write channel {n['dma_s2mm']}, bridge {n['gp_bridge']} assertions: AXI3 bursts,", SUB),
+           ("every word once and at its place, no beat ever waits on the port", SUB), ("", dict(size=5)),
+           ("simulated from port to port (hw/pynq_z2/run.py)", dict(size=F_SMALL, bold=True)),
+           (f"{sm['frames']} frames under the driver, equal to the reference in every word;", SUB),
+           ("the same results with a quick and with a slow memory;", SUB),
+           (f"{cp['copies']} copies at random addresses and lengths, no byte wrong;", SUB),
+           ("a frame channel that stands still holds up no base packet", SUB)], kind="white", align="left", size=F_SMALL)
     return s
 
 
@@ -1709,6 +1783,7 @@ FIGURES = {
     "cosim_bench": fig_cosim_bench,
     "complete_path": fig_complete_path,
     "open_flow": fig_open_flow,
+    "zynq_overlay": fig_zynq_overlay,
 }
 
 

@@ -19,10 +19,11 @@ and Z3, and the open HLS tool Bambu. There was no GPU, no Vitis HLS or Vivado, n
 | RTL of the shell: lint and the timer's testbench | no warning; 32 checks pass; all 14 mutated timers fail the testbench | `make rtl`, `pytest tests/test_overlay_flow.py` |
 | Co-simulation of the relation path on the RTL shell | 15 scenario runs pass and reproduce `ledger/rtl_cosim.json` number for number | `make cosim`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
 | **The whole path as RTL**: both IPs as generated Verilog, the shell and the control blocks under the PS driver | 7 scenarios on the test contract, 7 on the second and 1 at the paper's load reproduce `ledger/rtl_path.json` number for number; every output word, flag and counter equals the integer reference | `make path` |
+| **The overlay of the PYNQ-Z2 as RTL**, from the ports of the processor to the relation path, DMA included | 4 scenarios reproduce `ledger/zynq_overlay.json` number for number; every output word, flag and counter equals the integer reference, no AXI3 rule broken, no byte misplaced in 400 copies | `make zynq` |
 | The generated Verilog in the repository | what the flow makes of the sources, file by file | `make hls-open` (needs Bambu) |
-| Proofs of the shell, the control blocks of the IPs and the address decoder | all 10 instances proved at the anchor parameters (69 assertions in 6 blocks), 15 of 15 covers reached | `make formal` |
+| Proofs of the shell, the control blocks of the IPs, the address decoder, and the DMA and the bridge of the PYNQ-Z2 overlay | all 17 instances proved at the anchor parameters (122 assertions in 9 blocks), 25 of 25 covers reached | `make formal` |
 | Separation of the shell's layers, from its netlist | 8 of 8 output groups depend on allowed inputs only | `python3 hw/formal/run.py --only cones` |
-| Defects injected into the RTL | 47 of 47 caught: 36 fail a proof, 5 the cone check, 6 the co-simulation | `ACCORD_FULL_MUTATION=1 pytest tests/test_formal.py`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
+| Defects injected into the RTL | 57 of 57 caught: 46 fail a proof, 5 the cone check, 6 the co-simulation | `ACCORD_FULL_MUTATION=1 pytest tests/test_formal.py`, `ACCORD_FULL_COSIM=1 pytest tests/test_cosim.py` |
 | Cell estimate of the shell and of the whole path | both map to UltraScale+ with Yosys; the whole path takes about 40 % of the LUTs of the ZU3EG | `make synth-estimate`, `make synth-path` |
 | Seeded campaigns of the C++ kernels | 8.2 million honest frames (113.7 million rank decisions) and 2.63 million injected faults: no identity, visibility, admission or liveness event; no fault escaped | `python scripts/run_campaign.py --full` |
 | Campaign mutants | all 11 kernels with one safety obligation removed produce events | `ACCORD_FULL_MUTATION=1 pytest tests/test_model_campaign.py` |
@@ -241,8 +242,8 @@ from the probe, it serves without a miss the load under which six of ten frames 
 They are proved by k-induction, that is for every sequence of inputs of any length, and for the parameters each
 of the seven instances has in the shell at the anchor (queues of 64, 256 and 2,048 words in the memory, the
 512-word payload buffer, eight age counters against 77,968 cycles); a test compares the parameters of the proofs
-with those of the design. The control blocks of the two IPs and the address decoder of the whole path are proved in
-the same way. The queue's proof assumes one thing of its surroundings, which AXI4-Stream requires:
+with those of the design. The control blocks of the two IPs, the address decoder of the whole path, and the DMA
+channels and the bridge of the PYNQ-Z2 overlay are proved in the same way. The queue's proof assumes one thing of its surroundings, which AXI4-Stream requires:
 a word that is offered stays until it is taken. The blocks on AXI4-Lite assume the same of their requests, and the
 control block that its core answers as the generated ones do. The others assume nothing but a reset at the start, the
 memory not even its initial content. The cover statements run on small instances, because each is a trace that
@@ -256,6 +257,9 @@ fills a queue or lets a frame expire; all are reached, so the properties are not
 | `accord_probe` | AXI4-Lite responses are held until taken and follow requests one for one; the maxima are maxima; one arbitrary histogram bin counts the retirements that fall into it, and counts from zero after a clear |
 | `accord_ip_regs` | AXI4-Lite responses are held until taken; every call of an IP was asked for by a start or by auto-restart, and none is begun twice; one arbitrary byte of a register keeps what was written; one arbitrary counter reads as the IP wrote it last |
 | `accord_axil_decoder` | one answer per request, one at a time, from the block that was addressed; no request reaches another block |
+| `accord_dma_mm2s` | exactly the beats that hold the words of a transfer are asked for, in bursts AXI3 allows; the queue has a place for every beat that comes, so none waits; requests and words keep still until they are taken |
+| `accord_dma_s2mm` | every word that comes is counted and goes into a beat at its place, none beyond the buffer; all beats of a burst are there before it is announced; requests and beats keep still until they are taken |
+| `accord_gp_bridge` | a burst gets one answer per beat, each from the address it names, the last one marked; an address beside the register blocks reaches none of them and is an error; an error of any beat of a write burst is reported |
 
 **Cones** (`hw/formal/run.py --only cones`, Yosys). For every group of outputs of the shell at the anchor
 parameters, the inputs in its cone of influence are read from the flattened netlist, through registers and
@@ -267,8 +271,8 @@ separation of the paper's Fig. 1 for the part of the design that is RTL here; th
 it between the shell and the IPs.
 
 **Defects.** A check that cannot fail shows nothing, so the tests break the RTL and require a failure:
-36 edits of a block must fail its proof (among them the fourteen timer edits of the testbench), 5 leaks
-between layers must fail the cone check, and 6 edits must fail the co-simulation. All 47 are caught.
+46 edits of a block must fail its proof (among them the fourteen timer edits of the testbench), 5 leaks
+between layers must fail the cone check, and 6 edits must fail the co-simulation. All 57 are caught.
 
 **Cell estimate** (`hw/synth`, Yosys `synth_xilinx` for UltraScale+; `ledger/rtl_synth.json`). The shell maps
 to 794 LUTs, 665 flip-flops, 3 RAMB36 and 1 RAMB18; the evidence queue, the witness queue and the payload
