@@ -36,7 +36,7 @@ private:
     int R_[N] = {0};
     RescueBudget budget_ = {};
     bool fault_ = false;
-    u32 decided_ = 0;                     // bit d: a verdict on destination d has been given
+    Flags<N> decided_ = {};               // a verdict on destination d has been given
 };
 
 }  // namespace accord

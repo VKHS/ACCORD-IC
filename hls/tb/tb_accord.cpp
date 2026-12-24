@@ -98,7 +98,7 @@ void apply_witness(const WitSpec& s, Witness& w) {
                 for (int m = 0; m < MAXMEM; ++m) w.members[m] = m < w.nmem ? static_cast<int>(a[m]) : 0;
                 break;
             case W_QMASK: w.qmask = static_cast<int>(a[0]); break;
-            case W_CMASK: w.cmask[a[0]] = static_cast<int>(a[1]); break;
+            case W_CMASK: w.cmask.set(static_cast<int>(a[0]), static_cast<int>(a[1])); break;
             case W_FRAME: w.frame = a[0]; break;
             case W_EPOCH: w.epoch = a[0]; break;
             case W_DEST: w.dest = static_cast<int>(a[0]); break;
@@ -277,7 +277,7 @@ int golden(const char* path, Tally& t, Tally& top) {
             t.ok(s.qmask == qm, "witness qmask", s.qmask, qm, ctx);
             t.ok(s.tie_claim == (tie != 0), "witness tie", s.tie_claim, tie, ctx);
             t.ok(s.rescue == (resc != 0), "witness rescue", s.rescue, resc, ctx);
-            for (int j = 0; j < NCAND; ++j) { const long long w = r.num(); t.ok(s.cmask[j] == w, "witness cmask", s.cmask[j], w, ctx); }
+            for (int j = 0; j < NCAND; ++j) { const long long w = r.num(); t.ok(s.cmask.of(j) == w, "witness cmask", s.cmask.of(j), w, ctx); }
             const long long dg = r.num();
             t.ok(s.digest == dg, "witness digest", s.digest, dg, ctx);
             if (rc != 0 || dg != 0) ++witnesses;
@@ -722,6 +722,23 @@ void tops(Tally& t) {
         compare_visible(v, in, ref, t, "tops: malformed record");
         t.ok(rig.cc[CC_DROPPED] == dropped + 1, "tops: malformed record dropped", rig.cc[CC_DROPPED], dropped + 1, "tops");
     }
+    // the bytes of a record behind its last candidate stand for nothing: whatever is in them, the claim is judged as it was
+    if (NCAND % 4 != 0) {
+        committing();
+        axis_stream wit2;
+        while (!rig.witness.empty()) {
+            u32 rec[WIT_WORDS];
+            for (int n = 0; n < WIT_WORDS; ++n) rec[n] = axis_word(rig.witness.read());
+            if (head_kind(rec[0]) == WK_WITNESS) {
+                rec[WIT_WORDS - 2] |= 0xFFFFFFFFu << (8 * (NCAND % 4));
+                rec[WIT_WORDS - 1] = record_digest(rec);
+            }
+            write_record(wit2, rec);
+        }
+        while (!wit2.empty()) rig.witness.write(wit2.read());
+        const Visible v = serve(&no, false);
+        compare_visible(v, in, ref, t, "tops: bytes behind the last candidate");
+    }
     // a producer that never ends the frame: the base logits retire with DeadlineOK false
     {
         asking();
@@ -847,7 +864,13 @@ void tops(Tally& t) {
         compare_visible(serve(&no, false), in, ref, t, "tops: other slots are not this frame's");
     }
     // a non-exiting frame with a given ID at the producer's port, not yet taken; with `commit` one the reference commits
+    // a frame at the producer's port; commit: one whose correction the reference commits, with a grant at least
     auto offer = [&](i64 id, FrameIn& f, FrameOut& r, u64 Hx[N][LAT_WORDS], bool commit) {
+        auto corrected = [&]() {
+            bool any = false;
+            for (int i = 0; i < N; ++i) any = any || r.verdicts[i].has_grant;
+            return any && r.c_commit;
+        };
         do {
             f = FrameIn{};
             f.frame = id; f.epoch = 21; f.scheduler = static_cast<int>(g.range(0, 1)); f.slack = -1;
@@ -856,7 +879,7 @@ void tops(Tally& t) {
             for (int i = 0; i < N; ++i) for (int d = 0; d < D; ++d) set_entry(Hx[i], d, g.range(-60, 60));
             trunk(Hx, f.frame, f.epoch, f.ev);
             run_frame(f, Hooks{}, r);
-        } while (exit_test(f.zB) || (commit && !r.c_commit));
+        } while (exit_test(f.zB) || (commit && !corrected()));
         offer_frame(rig, f, Hx);
     };
     // the frame window: with NONREUSE frames in flight the producer leaves the next frame at its port, and takes

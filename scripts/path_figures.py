@@ -473,6 +473,58 @@ def area(out: pathlib.Path, name: str = "path_area", ext: str = ".png") -> list[
     return []
 
 
+# --------------------------------------------------------------------------------------------------- other sizes
+def points(out: pathlib.Path, name: str = "points", ext: str = ".png") -> list[str]:
+    """The relation path at the two slices of the paper's breadth: cycles per stage and the interval of a stream, the load it was
+    given beside the one the paper reports, and the cells."""
+    book = _book("rtl_points")["points"]
+    ii = _book("paper_reported")["config"]["ii_cycles"]["optimized"]
+    H = 4.4
+    fig = plt.figure(figsize=(W7, H))
+    ov = _head(fig, H, "The relation path with other numbers of tokens N and lattice widths D",
+               "two slices through the anchor, each point with the load the paper reports for it (CIFAR-100, Fig. 3 and Fig. 5 (d, e)); random tables",
+               note="IPs from the open HLS flow, simulated cycle by cycle (hw/path/points.py); cells: Yosys estimate of both IPs and the shell, without a base\n"
+                    "engine, in per cent of the ZU3EG. No measurement on a device, no timing report, and not the paper's builds.")
+    left, wid, top = 1.18, 3.42, 3.48
+    rows = [("16x64", 0.0), ("16x128", 1.0), ("16x256", 2.0), ("32x128", 3.45), ("64x128", 4.45), ("96x128", 5.45)]
+    ax = fs.axes_in(fig, left, 0.98, wid, top - 0.98)
+    fs.style(ax, grid="x")
+    for k, y in rows:
+        r, x = book[k], 0.0
+        for stage, col, ink in (("trunk", ORANGE_L, fs.INK), ("certification", fs.ORANGE, fs.INK), ("after the end record", fs.BLUE, None)):
+            v = r["stages"][stage]["mean"]
+            ax.barh(y, v, left=x, height=0.58, color=col, edgecolor=fs.SURFACE, linewidth=fs.pt(1.2), zorder=3)
+            if ink and v > 4500:
+                ax.text(x + v / 2, y, f"{v / 1000:.1f}k", fontsize=7.5, color=ink, ha="center", va="center", zorder=5)
+            x += v
+        ax.text(x + 700, y, f"{x / 1000:.1f}k", fontsize=7.5, color=fs.INK, va="center", fontweight=fs.W_STRONG, path_effects=fs.HALO, zorder=6)
+        ax.scatter([r["interval"]["with_the_papers_exits"]], [y + 0.42], marker="^", s=fs.pt(7) ** 2, color=fs.INK, linewidths=0, zorder=6)
+    ax.axvline(ii, color=fs.INK2, lw=fs.pt(1.2), ls=(0, (5, 3)), zorder=2)
+    ax.text(ii + 500, -0.62, "a frame every 31.0k:\nthe paper's anchor", fontsize=7, color=fs.INK2, va="center", linespacing=1.2)
+    ax.set_xlim(0, 61000)
+    ax.set_ylim(6.05, -1.0)
+    ax.set_yticks([y for _, y in rows])
+    ax.set_yticklabels([f"N = {k.split('x')[0]}, D = {k.split('x')[1]}" + ("\nthe anchor" if k == "16x128" else "\ntwo trunk units" if book[k]["trunk_units"] == 2 else "") for k, _ in rows],
+                       fontsize=7.5, color=fs.INK2, linespacing=1.15)
+    _k(ax, range(0, 60001, 10000))
+    # the load and the cells, in columns beside the bars
+    x0 = left + wid + 0.12
+    cols = [(0.36, "sets per\nframe", lambda r: f"{r['load']['requested_per_frame']:.2f}"),
+            (0.98, "closed at q6\n(paper), %", lambda r: f"{r['load']['closed_at_q6_pct']:.0f} ({r['paper']['closed_at_q6_pct']})"),
+            (1.55, "LUT\n%", lambda r: f"{r['cells']['share_pct']['lut']:.0f}"), (1.88, "DSP\n%", lambda r: f"{r['cells']['share_pct']['dsp']:.0f}"),
+            (2.21, "BRAM\n%", lambda r: f"{r['cells']['share_pct']['bram']:.0f}")]
+    lo, hi = ax.get_ylim()
+    for dx, head, of in cols:
+        ov.text(x0 + dx, top + 0.02, head, fontsize=7, color=fs.INK2, ha="center", va="center", linespacing=1.2)
+        for k, y in rows:
+            ov.text(x0 + dx, 0.98 + (top - 0.98) * (y - lo) / (hi - lo), of(book[k]), fontsize=7.5, color=fs.INK, ha="center", va="center")
+    _swatches(ov, 0.3, 0.58, [("trunk", ORANGE_L, 0.72), ("certification", fs.ORANGE, 1.08), ("gate, after the last claim", fs.BLUE, 1.78)])
+    ov.scatter([3.98], [0.58], marker="^", s=fs.pt(7) ** 2, color=fs.INK, linewidths=0)
+    ov.text(4.08, 0.58, "a frame leaves every ... cycles when 74 % of them exit", fontsize=7.5, color=fs.INK2, va="center")
+    fs.save(fig, out / f"{name}{ext}")
+    return []
+
+
 # --------------------------------------------------------------------------------------------------- the digits
 def digits(out: pathlib.Path, name: str = "digits", ext: str = ".png") -> list[str]:
     """The demonstration network on its test images: a few of them with what the accelerator does, and how its work divides,
@@ -541,4 +593,4 @@ def digits(out: pathlib.Path, name: str = "digits", ext: str = ".png") -> list[s
 
 
 FIGURES = {"system_frame": system_frame, "system_stream": system_stream, "cycles_and_paper": cycles_and_paper, "path_frame": frame, "path_budget": budget,
-           "path_deadline": deadline, "path_area": area, "digits": digits}
+           "path_deadline": deadline, "path_area": area, "points": points, "digits": digits}

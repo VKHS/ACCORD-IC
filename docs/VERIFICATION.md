@@ -11,19 +11,21 @@ no FINN and no board.
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 627 tests pass, 3 are skipped because they build further simulations (`ACCORD_FULL_RTL=1`) | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`, and `BAMBU` the HLS tool) |
+| Test suite | 641 tests pass, 4 are skipped because they build further simulations (`ACCORD_FULL_RTL=1`) | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`, and `BAMBU` the HLS tool) |
 | **The base engine as RTL** | every lattice word and logit equals the integer model, with 10 and with 100 classes, with and without pauses; `ledger/base_engine.json` reproduces number for number | `make engine` |
 | **The complete accelerator as RTL**, base engine to output stream | four scenarios with digits and one with 100 classes at the paper's load; every visible word, flag and counter equals the integer reference | `make path`, `make path-more` |
 | **The Ultra96-V2 overlay as RTL**, from port to port of the PS, DMA included | five scenarios reproduce `ledger/ultra96_overlay.json` number for number; every output word equals the reference, no AXI rule broken, no byte misplaced in 400 copies | `make ultra96` |
 | **The relation path as RTL**, both IPs as generated Verilog | 7 scenarios on the test contract, 7 on the second and 1 at the paper's load reproduce `ledger/rtl_path.json` number for number | `make path`; the last two after `make path-more` |
+| The relation path as RTL with 16 to 96 tokens and lattice widths of 64 to 256 | six points of the paper's breadth, each from its contract to generated Verilog, 90 frames under the paper's load, cycles and cells; every visible word equals the reference, `ledger/rtl_points.json` reproduces | `make points` (needs Bambu and Yosys; an hour) |
 | The generated Verilog in the repository | what the flow makes of the sources, file by file, for both contracts | `make hls-open` (needs Bambu) |
 | Proofs of the shell, the frame tap, the control blocks of the IPs, the address decoder, the DMA and the register bridge | all 18 instances proved at the parameters of the design (132 assertions in 10 blocks), 27 of 27 covers reached | `make formal` |
 | Separation of the layers, from the netlist of the shell | 10 of 10 output groups depend on allowed inputs only | `python3 hw/formal/run.py --only cones` |
 | Defects injected into the RTL | 64 of 64 caught: 52 fail a proof, 6 the cone check, 6 the comparison of the base engine | `ACCORD_FULL_MUTATION=1 pytest tests/test_formal.py tests/test_sbe.py` |
-| C simulation, anchor design point | 235,425 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 6,184 top-level checks, 0 failures | `make -C hls csim` |
-| C simulation, second design point | 152,474 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 5,992 top-level checks, 0 failures | `make -C hls csim` |
+| C simulation, anchor design point | 235,425 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 6,193 top-level checks, 0 failures | `make -C hls csim` |
+| C simulation, second design point | 152,474 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 6,001 top-level checks, 0 failures | `make -C hls csim` |
+| C simulation, the other eleven points of the paper's breadth, `N` up to 96 and `D` up to 256 | a small suite of vectors at each: 0 mismatches, 0 failures | `ACCORD_FULL_MUTATION=1 pytest tests/test_points.py` |
 | The same with every narrowed signal range-checked, and with `ap_int` storage and datapaths | the same counts, 0 mismatches, no signal outside its derived width | `make -C hls csim-range`, `make -C hls csim-apint AP_INCLUDE=…` |
-| Mutation testing of the kernels and the IP top levels | all 77 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py` |
+| Mutation testing of the kernels and the IP top levels | all 88 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py tests/test_points.py` |
 | Seeded campaigns of the C++ kernels | 8.2 million honest frames (113.7 million rank decisions) and 2.63 million injected faults: no identity, visibility, admission or liveness event; no fault escaped | `python scripts/run_campaign.py --full` |
 | Campaign mutants | all 11 kernels with one safety obligation removed produce events | `ACCORD_FULL_MUTATION=1 pytest tests/test_model_campaign.py` |
 | RTL lint and the testbench of the deadline timer | no warning; 32 checks pass; all 14 mutated timers fail the testbench | `make rtl`, `pytest tests/test_overlay_flow.py` |
@@ -32,7 +34,7 @@ no FINN and no board.
 | Paper's derived numbers | 183 of 183 recomputed values agree with the printed ones within rounding | `python scripts/regenerate_numbers.py` |
 | GNNACC (`gnnacc/`, see below) | 94 tests pass; 33 of 33 counted mutants detected | `make gnnacc-test`, `python3 gnnacc/hls/mutation_test.py` |
 
-The default `pytest` run samples 25 of the 77 kernel mutants, 5 of the 11 campaign mutants and a third of the RTL defects, and runs short
+The default `pytest` run samples 27 of the 88 kernel mutants, 5 of the 11 campaign mutants and a third of the RTL defects, and runs short
 versions of the longer RTL scenarios; `make mutation` runs all of them. The C-simulation figures are for `SEED = 7`, `SCALE = 1.0` (the
 Makefile defaults).
 
@@ -48,7 +50,7 @@ Makefile defaults).
 | Checker (`test_checker.py`, 15) | checker bounds equal certifier bounds; an accepted witness is blind to undisclosed bits and sound for every completion; a witness altered without a matching digest fails on the digest, and one with a recomputed digest (the digest is no secret) still fails on closure, cardinality, masks or the rescue flag; refusals carry no grant; exact ties; rescue needs the predicate; the GCT accepts only this frame's checker grants | Lemma 1 as the checker enforces it |
 | Rescue (`test_rescue.py`, 4) | the message bound `Ω` holds for every relation, the predicate is monotone in the budget, a closed predicate keeps the winner against real omissions | Eqs. (12)–(13) are respected, with the explicit rounding terms |
 | Theory (`test_theory.py`, 10) | anchor constants, Lemma 2 term budget and contraction, the rounded width bound, Corollary 1 bands and floor, Proposition 1 coefficients, stop-depth moments and the bit-product fraction against the paper's reported ranges, the `p_0`-only bound | the closed forms agree with the interval arithmetic and the printed values |
-| Pipeline (`test_pipeline.py`, 30) | honest sidecar; hostile sidecar; forged and replayed grants; payload faults, among them a valid row of another frame; deadline, checker fault and exit; every frame retires once; `Adm_C` refusing inadmissible vectors; unlimited slack equals full q10 service | Theorems 1 and 2 at the model level |
+| Pipeline (`test_pipeline.py`, 31) | honest sidecar; a frame without relations retires its base logits, on the model and through the driver; hostile sidecar; forged and replayed grants; payload faults, among them a valid row of another frame; deadline, checker fault and exit; every frame retires once; `Adm_C` refusing inadmissible vectors; unlimited slack equals full q10 service | Theorems 1 and 2 at the model level |
 | Statistics (`test_stats.py`, 14) | paired counts, exact McNemar against SciPy including tiny p-values, TOST power by simulation, Proposition 2 worked examples, zero-event bound, stratified bootstrap, and the composite figures of merit (EDP99, reductions, utilization, AR and AEDP) | the inference and arithmetic code does what the paper's methods paragraph says |
 | Ledger and figures (`test_ledger.py`, 3; `test_figures.py`, 3) | the kinds of numbers stay in separate files; every Table 5 row has its counts and factors; derived numbers agree with the paper; the constructed example has the properties the paper describes; the figure scripts render | the numeric claims of the paper that are arithmetic are reproduced |
 
@@ -93,7 +95,7 @@ Two design points are simulated, each with its own generated header and vectors:
 | Cases | 497 (16 through the trunk) | 497 (16 through the trunk) |
 | Golden comparisons / mismatches | 235,425 / 0 | 152,474 / 0 |
 | Attack checks / failures | 242 / 0 | 242 / 0 |
-| Top-level checks / failures | 6,184 / 0 | 5,992 / 0 |
+| Top-level checks / failures | 6,193 / 0 | 6,001 / 0 |
 
 The second point exists so that the kernels are not tied to one set of dimensions. The suites are required by a test
 (`test_golden_suite_covers_every_outcome`) to contain exits, commits, non-commits, rescues, refusals, range, deadline, checker-fault and
@@ -110,8 +112,7 @@ Commit (no effect), the visible logits being `z_B` or `z_B + Δz_G`, and a gate 
 
 The same flow runs for one deployed contract given as a manifest (`make -C hls csim-manifest MANIFEST=...`, with `CHECK=range` or `CHECK=apint`
 for the two word-length builds). `test_a_manifest_gives_the_same_vectors_and_the_make_target_runs` checks it on the anchor contract's manifest:
-the vectors are byte-identical to the built-in ones and the simulation passes. A pool that does not fit the paper's witness queue is refused at
-compile time. Not every contract can show every situation, exact score ties in particular: the generator gives up after a number of tries,
+the vectors are byte-identical to the built-in ones and the simulation passes. More than 128 tokens are refused at compile time. Not every contract can show every situation, exact score ties in particular: the generator gives up after a number of tries,
 and both it and the testbench name what a contract does not reach.
 
 ## The two IPs and the payload buffer
@@ -247,9 +248,14 @@ tools' commands. It checks the structure, not the tools.
   clock, the export; both ways a tool may pass the script's arguments; its error exits.
 * The parameters of the shell for a contract come from `accord.shell.parameters`, and the defaults in the Verilog are those of the anchor.
 
+**More tokens, other widths.** With more than 16 candidates in a pool the kernels keep in memories what is in registers at the anchor, and above 8,192
+lattice entries the trunk has two units. `tests/test_points.py` takes this second form through the same flow at the points of the paper's breadth,
+checks that the queues with an entry per destination grow with the tokens, and holds the record of the RTL runs (`hw/path/points.py`) against the
+sources, the contracts and the loads the paper prints.
+
 ## Mutation testing
 
-`tests/test_hls_csim.py` copies the sources, applies one edit, rebuilds the testbench and requires it not to pass. The 77 edits cover rounding (tie
+`tests/test_hls_csim.py` copies the sources, applies one edit, rebuilds the testbench and requires it not to pass. Its 77 edits cover rounding (tie
 direction in the shift and the division, a term of the CRC), the checker (tie flag, closure, one member of two looked at, the ends of an interval
 product, rescue predicate, digest, a second verdict per destination, evidence epoch, tie order), the gate (deadline off by one, payload CRC,
 ownership, epoch and frame ID, GCT tag, `RangeOK`, `Adm_C`, checker fault, a correction visible without a Commit), the certifier (gap-scheduler tie
@@ -265,6 +271,10 @@ skipped.
 
 Seventy-five must be detected on both design points. Two are required on the second point only: the anchor's 24-bit shadow state does not saturate in the
 vectors, and its tie order agrees with the order of the slots where the edit would show. All 77 were detected in the full run.
+
+Eleven more sit in what only the larger builds use (`tests/test_points.py`, on 96 tokens): flags beyond the 64th, the bytes of a record behind its last
+candidate, planes set for the neighbour, kept from the destination before, lost on the list of a pass or taken from the wrong place, a check of the declared
+planes that says yes to everything, a digest that leaves the planes out, and the second unit of the trunk. All eleven were detected as well.
 
 Surviving mutants in earlier rounds led to the tie-heavy, near-tie and rescue-boundary vector classes, to the attack part of the testbench and to the
 second design point. One edit, the level scheduler's minimum-depth filter, could not be told apart on any input tried (25,711 level steps) and is not

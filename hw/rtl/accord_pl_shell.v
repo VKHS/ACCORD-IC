@@ -126,7 +126,11 @@ module accord_pl_shell #(
     output wire        s_axi_rvalid,
     input  wire        s_axi_rready
 );
-    localparam integer OW = 13;                 // occupancy width of the probe inputs
+    // width of the occupancy inputs of the probe: that of the largest queue, and at least the one of the anchor
+    localparam integer AW_IN   = AW_BASE > AW_FRAME ? AW_BASE : AW_FRAME;
+    localparam integer AW_SIDE = AW_EVIDENCE > AW_WITNESS ? AW_EVIDENCE : AW_WITNESS;
+    localparam integer AW_MOST = AW_IN > AW_SIDE ? AW_IN : AW_SIDE;
+    localparam integer OW      = (AW_MOST > 11 ? AW_MOST : 11) + 2;
     localparam integer AGE_BITS = $clog2(T_MAX + 1) + 1;       // an age counter stops at more than twice T_MAX
 
     wire [AW_BASE+1:0]     occ_base;

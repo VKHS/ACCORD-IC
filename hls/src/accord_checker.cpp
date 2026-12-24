@@ -51,21 +51,45 @@ struct Finding {
     bool closed, tie_needed, masks_ok;
 };
 
+// The declared planes of the pool as the pass below reads them, one candidate at a time: out of two words of eight bytes for a small pool,
+// out of the memory of the record's words for a large one. ok becomes false if a claim names anything but residual planes.
+template <int POOL, bool AT_ONCE> struct DeclaredOf;
+template <int POOL> struct DeclaredOf<POOL, true> {
+    u64 low, high;
+    DeclaredOf(const PlanesOf<POOL, true>& p, bool& ok) {
+        u64 planes_of[2] = {0, 0};                          // a byte per candidate
+        ACCORD_LANES
+        for (int j = 0; j < POOL; ++j) {
+            ACCORD_UNROLL
+            planes_of[j / 8] |= static_cast<u64>(p.mask[j] & 0xFF) << (8 * (j % 8));
+            ok = ok & (p.mask[j] >= 0) & (p.mask[j] < (1 << DB));
+        }
+        low = planes_of[0];
+        high = planes_of[1];
+    }
+    int of(int slot) const { return static_cast<int>(((slot < 8 ? low : high) >> (8 * (slot % 8))) & 0xFFu); }
+};
+template <int POOL> struct DeclaredOf<POOL, false> {
+    const PlanesOf<POOL, false>& p;
+    DeclaredOf(const PlanesOf<POOL, false>& planes, bool& ok) : p(planes) {
+        constexpr u32 NOT_A_PLANE = 0x01010101u * (0xFFu & ~((1u << DB) - 1));
+    bytes:
+        for (int n = 0; n < PlanesOf<POOL, false>::WORDS; ++n) {
+            ACCORD_PIPELINE
+            ok = ok & ((p.w[n] & NOT_A_PLANE) == 0);
+        }
+    }
+    int of(int slot) const { return p.of(slot); }
+};
+
 // Eq. (5) and Eq. (6) in one pass, on this checker's own terms: first the claimed members (one or two), then every token of
 // the pool, each bounded with nothing but the planes the claim declares and held against the members at once. Four coordinates per
 // cycle. The q6 part fixes the sign of a word whatever its residual bits are, so of the four products of the ends of two
 // intervals the smallest and the largest are known beforehand: two multipliers per coordinate.
 Finding examine(const Scores& s, const Witness& w) {
-    static_assert(RMAX == 2 && NCAND <= 16, "a claim names at most two members; the planes of a pool fit two words");
-    u64 planes_of[2] = {0, 0};                              // a byte per candidate
+    static_assert(RMAX == 2, "a claim names at most two members");
     bool masks_ok = w.qmask >= 0 && w.qmask < (1 << DB);
-    ACCORD_LANES
-    for (int j = 0; j < NCAND; ++j) {
-        ACCORD_UNROLL
-        planes_of[j / 8] |= static_cast<u64>(w.cmask[j] & 0xFF) << (8 * (j % 8));
-        masks_ok = masks_ok & (w.cmask[j] >= 0) & (w.cmask[j] < (1 << DB));
-    }
-    const u64 low_planes = planes_of[0], high_planes = planes_of[1];
+    const DeclaredOf<NCAND, SMALL_POOL> declared(w.cmask, masks_ok);
     const int i = w.dest, nmem = w.nmem, a = w.members[0], b = nmem > 1 ? w.members[1] : w.members[0];
     const int ta = TIE_RANK[a < i ? a : a + 1], tb = TIE_RANK[b < i ? b : b + 1];
     i64 la = 0, ua = 0, lb = 0, ub = 0, lo = 0, hi = 0;
@@ -77,7 +101,7 @@ pool:
         const bool member = turn < nmem;
         const int slot = member ? (turn == 0 ? a : b) : turn - nmem;
         const int j = slot < i ? slot : slot + 1;           // every token but i, in token order
-        const int planes = static_cast<int>(((slot < 8 ? low_planes : high_planes) >> (8 * (slot % 8))) & 0xFFu);
+        const int planes = declared.of(slot);
         const u64 q = s.w[QUERY][i][x], k = s.w[KEY][j][x];
         i64 dl = 0, dh = 0;
         ACCORD_LANES
@@ -122,7 +146,7 @@ void Checker::begin_frame(i64 frame, i64 epoch, const i64 zB[NCLS], const Rankin
     requests(rank, R_);
     budget_.init(zB);
     fault_ = fault;
-    decided_ = 0;
+    decided_ = Flags<N>();
 }
 
 Verdict Checker::check(const Evidence& ev, const Witness& w) {
@@ -136,8 +160,8 @@ Verdict Checker::check(const Evidence& ev, const Witness& w) {
 int Checker::judge(const Scores& s, i64 frame, i64 epoch, const Witness& w, bool sealed, Grant& g) {
     if (w.frame != frame_) return R_FRAME;
     if (w.epoch != epoch_ || epoch != epoch_ || frame != frame_) return R_EPOCH;
-    if (w.dest < 0 || w.dest >= N || ((decided_ >> w.dest) & 1u) != 0) return R_DEST;
-    decided_ |= static_cast<u32>(1) << w.dest;
+    if (w.dest < 0 || w.dest >= N || decided_.has(w.dest)) return R_DEST;
+    decided_.put(w.dest, true);
     return judge_once(s, w, sealed, g);
 }
 

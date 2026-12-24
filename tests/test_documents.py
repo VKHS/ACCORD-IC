@@ -135,6 +135,23 @@ def test_the_simulation_document_quotes_its_runs():
     assert not PATH["stress"]["overload"]["late_frames"] and len(o["late_frames"]) == 7 and o["frames"] == 12
 
 
+def test_the_documents_quote_the_points_of_the_breadth():
+    p = LEDGER["rtl_points"]["points"]
+    for k, r in p.items():
+        s, cells = {x: v["mean"] for x, v in r["stages"].items()}, r["cells"]
+        quotes("docs/SIMULATION.md", "| " + " | ".join([*k.split("x"), f"{r['load']['requested_per_frame']:.2f}", f"{r['load']['closed_at_q6_pct']} % ({r['paper']['closed_at_q6_pct']} %)",
+                                                        f"{r['load']['planes_per_set']:.2f}", *(f"{s[x]:,.0f}" for x in ("trunk", "certification", "after the end record")),
+                                                        f"{r['interval']['with_the_papers_exits']:,.0f}", f"{cells['total']['lut']:,}", str(cells["total"]["dsp"]), f"{cells['share_pct']['bram']} %"]) + " |")
+    small, large = p["16x128"]["stages"], p["96x128"]["stages"]
+    after = [r["stages"]["after the end record"]["mean"] for r in p.values()]
+    quotes("docs/SIMULATION.md", f"gets by with {large['trunk']['mean']:,.0f} cycles", f"from {small['certification']['mean']:,.0f} cycles at 16 tokens to {large['certification']['mean']:,.0f} at 96",
+           f"it needs {min(after):,.0f} to {max(after):,.0f} cycles")
+    assert abs(large["per record"]["min"] - 600) < 15 and "costs the producer about 600 cycles" in " ".join(text("docs/OPEN_HLS.md").split())
+    every = {k: r["interval"]["with_the_papers_exits"] for k, r in p.items()}
+    anchor = PAPER["config"]["ii_cycles"]["optimized"]
+    assert every["64x128"] < 0.9 * anchor < anchor < every["96x128"] < 1.1 * anchor                          # what the caption of the README says
+
+
 def test_the_open_flow_document_quotes_its_runs():
     im, r, load = SYSTEM["images"], PATH["test"], PATH["load"]["load"]
     after = r["smoke"]["stages"]["after the end record"]
@@ -188,11 +205,12 @@ def test_the_page_of_the_digits_quotes_their_report():
 def test_the_documents_quote_the_proofs_the_defects_and_the_cells():
     import test_formal
     import test_hls_csim
+    import test_points
     import test_sbe
     from test_overlay_flow import TIMER_MUTANTS
     formal = LEDGER["rtl_formal"]
     proof, cone, eng = len(test_formal.PROOF_MUTANTS), len(test_formal.CONE_MUTANTS), len(test_sbe.MUTANTS)
-    defects, kernels = proof + cone + eng, len(test_hls_csim.MUTANTS)
+    defects, kernels = proof + cone + eng, len(test_hls_csim.MUTANTS) + len(test_points.MUTANTS)
     proofs = [p for p in formal["proofs"] if p["kind"] == "prove"]
     covers = sum(p["covers"] for p in formal["proofs"] if p["kind"] == "cover")
     instances = sum(len(p["instances"]) for p in proofs)
@@ -208,7 +226,7 @@ def test_the_documents_quote_the_proofs_the_defects_and_the_cells():
            f"{defects} of {defects} caught: {proof} fail a proof, {cone} the cone check, {eng} the comparison of the base engine",
            f"all {instances} instances proved at the parameters of the design ({sum(per_block.values())} assertions in {len(per_block)} blocks), {covers} of {covers} covers",
            f"{cones} of {cones} output groups depend on allowed inputs only", f"all {timers} mutated timers", f"all {kernels} mutants detected",
-           f"samples {len(test_hls_csim.SAMPLE)} of the {kernels} kernel mutants",
+           f"samples {len(test_hls_csim.SAMPLE) + len(test_points.SAMPLE)} of the {kernels} kernel mutants", f"Its {len(test_hls_csim.MUTANTS)} edits cover",
            f"{total['lut']:,} LUTs, {total['ff']:,} flip-flops, {total['dsp']} DSP blocks and {total['bram36'] + total['bram18'] / 2:.0f} RAMB36: {100 * share['lut']:.0f}, {100 * share['ff']:.0f}, "
            f"{100 * share['dsp']:.0f} and {100 * share['bram']:.0f} % of the ZU3EG", f"take {digits['lut']:,} LUTs",
            f"base logits after {ENGINE['10']['logits_ready']:,} and {ENGINE['100']['logits_ready']:,}, an image every {ENGINE['100']['interval'][0]:,}")

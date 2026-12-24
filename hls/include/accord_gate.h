@@ -16,7 +16,7 @@
 
 namespace accord {
 
-static_assert(N <= Q_GCT && N <= 32, "the grants of one frame fit the Graph Commit Table; one bit per destination");
+static_assert(N <= Q_GCT, "the grants of one frame fit the Graph Commit Table");
 
 // What the table keeps of a grant. Frame and epoch are those of the table, the destination is the index.
 struct GctEntry {
@@ -33,11 +33,11 @@ public:
     void reset(i64 frame, i64 epoch) {
         frame_ = frame;
         epoch_ = epoch;
-        used_ = 0;
+        used_ = Flags<N>();
     }
     // true iff the grant is for this frame and epoch, its destination is unused and its tag verifies
     bool allocate(const Grant& g);
-    bool has(int d) const { return ((used_ >> d) & 1u) != 0; }
+    bool has(int d) const { return used_.has(d); }
     GctEntry entry(int d) const {
         const u32 w = words_[d];
         GctEntry e;
@@ -50,7 +50,7 @@ public:
 
 private:
     i64 frame_ = 0, epoch_ = 0;
-    u32 used_ = 0;                       // bit d: destination d has an entry
+    Flags<N> used_ = {};                 // destination d has an entry
     u32 words_[N] = {0};                 // an entry is one word
 };
 

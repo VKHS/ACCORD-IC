@@ -26,7 +26,7 @@
 namespace accord {
 
 static_assert(W_SCORE_ACC <= 32, "scores, their sums and their bounds are 32-bit words at most");
-static_assert(RMAX == 2 && NCAND <= 16, "the pool pass keeps the two best candidates; a few bits per candidate");
+static_assert(RMAX == 2 && DB < 16, "the pool pass keeps the two best candidates; four bits hold a disclosure depth");
 
 enum Scheduler : int { SCHED_GAP = 0, SCHED_LEVEL = 1 };
 
@@ -43,13 +43,66 @@ inline void lo_hi(i64 x, int mask, i64& lo, i64& hi) {
     hi = ACCORD_W(lo + (full & ~static_cast<i64>(mask)), BR);
 }
 
-// The planes of the candidate keys disclosed so far, four bits per candidate in one word.
-struct Depths {
+// The planes of the candidate keys disclosed so far. mask_in_pass(): what a pass over the candidates (refresh, below) knows of the one
+// it is at, which is number e of the pool or an entry of the list of a shorter pass.
+template <int POOL, bool AT_ONCE> struct DepthsOf;
+struct Nothing {};                                          // where a claim's planes would be, if it is wanted without them
+// A small pool: how many of each key, four bits per candidate in one word.
+template <int POOL> struct DepthsOf<POOL, true> {
     u64 w = 0;
-    static_assert(4 * NCAND <= 64 && DB < 16, "the disclosure depths of a pool fit one word");
+    void clear() { w = 0; }
     int of(int c) const { return static_cast<int>((w >> (4 * c)) & 15u); }
     void deepen(int c) { w += static_cast<u64>(1) << (4 * c); }
+    int entry(int c) const { return c; }
+    static int candidate(int entry) { return entry; }
+    int mask_in_pass(bool, int, int, int c) const { return prefix_mask(of(c)); }
+    void declare(PlanesOf<POOL, true>& planes) const {
+        ACCORD_LANES
+        for (int c = 0; c < POOL; ++c) {
+            ACCORD_UNROLL
+            planes.set(c, prefix_mask(of(c)));
+        }
+    }
 };
+// A large pool: the masks themselves, in the words in which a claim declares them. There is one such memory, for the destination that is
+// being served; its claim is sent before the next one begins. An entry of the list brings its mask along, so that no pass has to read
+// one memory after the other.
+template <int POOL> struct DepthsOf<POOL, false> {
+    static inline PlanesOf<POOL, false> known;
+    void clear() {
+    nothing_known:
+        for (int n = 0; n < PlanesOf<POOL, false>::WORDS; ++n) {
+            ACCORD_PIPELINE
+            known.w[n] = 0;
+        }
+    }
+    int of(int c) const {
+        const int m = known.of(c);
+        int t = 0;
+        ACCORD_LANES
+        for (int b = 0; b < DB; ++b) {
+            ACCORD_UNROLL
+            t += (m >> b) & 1;
+        }
+        return t;
+    }
+    void deepen(int c) { known.set(c, (known.of(c) >> 1) | (1 << (DB - 1))); }
+    int entry(int c) const { return c | (known.of(c) << 8); }
+    static int candidate(int entry) { return entry & 0xFF; }
+    int mask_in_pass(bool whole_pool, int e, int entry, int) const {
+        const int mask = known.of(e);
+        return whole_pool ? mask : entry >> 8;
+    }
+    void declare(PlanesOf<POOL, false>& planes) const {
+    declared:
+        for (int n = 0; n < PlanesOf<POOL, false>::WORDS; ++n) {
+            ACCORD_PIPELINE
+            planes.w[n] = known.w[n];
+        }
+    }
+    void declare(Nothing&) const {}
+};
+typedef DepthsOf<NCAND, SMALL_POOL> Depths;
 
 constexpr int bits_for(int n) { return n <= 1 ? 0 : 1 + bits_for((n + 1) / 2); }
 constexpr int RANK_BITS = bits_for(N);                  // a tie rank or a slot
@@ -76,10 +129,10 @@ struct Best {
 };
 inline i32 midpoint(i32 lo, i32 hi) { return static_cast<i32>(ACCORD_W(static_cast<i64>(lo) + hi, W_SCORE + 1)); }
 
-// Eq. (5) for the candidates listed in slots[0..n-1], or for the whole pool: their bounds with tq planes of the
+// Eq. (5) for the candidates listed in stale[0..n-1], or for the whole pool: their bounds with tq planes of the
 // query and tc of their keys known. Four coordinates per cycle, one candidate after the other. Returns the two best by
 // interval midpoint among the candidates it went over, which is what is asked for when it was the whole pool.
-inline Best refresh(const Scores& s, int dest, int tq, const Depths& tc, const int slots[NCAND], int n, bool whole_pool,
+inline Best refresh(const Scores& s, int dest, int tq, const Depths& tc, const int stale[NCAND], int n, bool whole_pool,
                     i32 L[NCAND], i32 U[NCAND]) {
     const int qm = prefix_mask(tq);
     const int count = whole_pool ? NCAND : n;
@@ -89,10 +142,10 @@ inline Best refresh(const Scores& s, int dest, int tq, const Depths& tc, const i
 coordinates:
     for (int t = 0; t < count * SCORE_WORDS; ++t) {
         ACCORD_PIPELINE
-        const int listed = slots[e];
-        const int c = whole_pool ? e : listed;
+        const int listed = stale[e], named = Depths::candidate(listed);
+        const int c = whole_pool ? e : named;
         const int j = pool_token(dest, c);
-        const int km = prefix_mask(tc.of(c));
+        const int km = tc.mask_in_pass(whole_pool, e, listed, c);
         const u64 qw = s.w[QUERY][dest][x], kw = s.w[KEY][j][x];
         i32 pl = 0, ph = 0;
         ACCORD_LANES
@@ -210,6 +263,7 @@ struct ArcsResult {
 inline ArcsResult ca_arcs(const Scores& sc, int dest, int R, i64 slack, int scheduler, RescueBudget& budget) {
     i32 L[NCAND], U[NCAND];
     Depths tc;
+    tc.clear();
     int stale[NCAND];                                   // the candidates whose bounds have to be computed again
     int n_stale = 0;
     bool whole_pool = true;                             // all of them
@@ -241,7 +295,7 @@ steps:
         // highest gain, the first slot on ties, or every ambiguous candidate of the lowest level
         i32 g_best = 0;
         int c_best = -1, t_min = DB + 1;
-        u32 gain = 0;                                   // bit c: the next plane of candidate c gains something
+        Flags<NCAND> gain;                              // the next plane of candidate c gains something
     gains:
         for (int c = 0; c < NCAND; ++c) {
             ACCORD_PIPELINE
@@ -250,7 +304,7 @@ steps:
             const i32 over = inP ? max_uo - lc + 1 : uc - min_lp + 1;         // how far it reaches past the frontier
             const int depth = tc.of(c);
             const i32 g = ((over > 0) & (depth < DB)) ? over : 0;
-            gain |= static_cast<u32>(g > 0) << c;
+            gain.put(c, g > 0);
             c_best = g > g_best ? c : c_best;
             t_min = ((g > 0) & (depth < t_min)) ? depth : t_min;
             g_best = g > g_best ? g : g_best;
@@ -261,11 +315,11 @@ steps:
         const bool one = scheduler == SCHED_GAP;
     reveal:
         for (int c = one ? c_best : 0; c < (one ? c_best + 1 : NCAND); ++c) {
-            if (!one && !(((gain >> c) & 1u) != 0 && tc.of(c) == t_min)) continue;
+            if (!one && !(gain.has(c) && tc.of(c) == t_min)) continue;
             if (slack >= 0 && W >= slack) break;
             tc.deepen(c);
             W += 1;
-            stale[n_stale++] = c;
+            stale[n_stale++] = tc.entry(c);
             if (tq < tc.of(c)) { tq += 1; WQ += 1; whole_pool = true; }     // a new query plane moves every bound
         }
         steps += 1;
@@ -287,9 +341,18 @@ steps:
     return res;
 }
 
-// A CA-ARCS outcome as the witness handed to the checker, without its digest (accord_witness.h: seal).
-inline Witness to_witness(i64 frame, i64 epoch, int dest, int r_req, const ArcsResult& r) {
-    Witness w{};
+// A CA-ARCS outcome as the witness handed to the checker, without its digest (accord_witness.h: seal), or as what it says besides the
+// planes of the keys.
+struct ButThePlanes {
+    i64 frame, epoch;
+    int dest, r_req, r_claim, nmem;
+    int members[MAXMEM];
+    int qmask;
+    Nothing cmask;
+    bool tie_claim, rescue;
+};
+template <class Record = Witness> inline Record to_witness(i64 frame, i64 epoch, int dest, int r_req, const ArcsResult& r) {
+    Record w{};
     w.frame = frame; w.epoch = epoch; w.dest = dest; w.r_req = r_req; w.r_claim = r.r_claim;
     w.nmem = r.nmem;
     ACCORD_LANES
@@ -298,11 +361,7 @@ inline Witness to_witness(i64 frame, i64 epoch, int dest, int r_req, const ArcsR
         w.members[m] = r.members[m];
     }
     w.qmask = prefix_mask(r.tq);
-    ACCORD_LANES
-    for (int c = 0; c < NCAND; ++c) {
-        ACCORD_UNROLL
-        w.cmask[c] = prefix_mask(r.tc.of(c));
-    }
+    r.tc.declare(w.cmask);
     w.tie_claim = r.tie_claim; w.rescue = r.rescue;
     return w;
 }

@@ -6,7 +6,7 @@ docs/ASSUMPTIONS.md.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 
 @dataclass(frozen=True)
@@ -66,3 +66,15 @@ class Envelope:
 
 
 ENVELOPE = Envelope()
+
+
+def envelope(a: Anchor) -> Envelope:
+    """The envelope of a design point. The depths above are those of the anchor. [choice] Two of them hold an entry per destination and
+    grow with the tokens, to the next power of two: the witness queue takes a record of every destination and the end record, the
+    Graph Commit Table a grant of every destination."""
+    records, grants = ENVELOPE.q_witness, ENVELOPE.q_gct
+    while records < a.N + 1:
+        records *= 2
+    while grants < a.N:
+        grants *= 2
+    return replace(ENVELOPE, q_witness=records, q_gct=grants)

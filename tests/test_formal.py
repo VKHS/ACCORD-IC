@@ -103,7 +103,8 @@ def test_the_proofs_are_for_the_parameters_the_shell_has_at_the_anchor():
     dma = {f: (ROOT / "hw" / "rtl" / f"accord_{f}.v").read_text() for f in ("dma", "dma_mm2s", "dma_s2mm")}
     assert "parameter integer AW = 5 " in dma["dma"] and "accord_axis_fifo #(.AW(AW), .DW(64))" in dma["dma_mm2s"]
     assert "accord_axis_fifo #(.AW(AW), .DW(66))" in dma["dma_s2mm"]
-    assert "localparam integer OW = 13;" in (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
+    assert "localparam integer OW      = (AW_MOST > 11 ? AW_MOST : 11) + 2;" in (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text()
+    assert max(v for k, v in P.items() if k.startswith("AW_")) == 11                # so OW is 13 here
     for (block, task), params in want.items():
         assert formal.parameters_of(block, task) == params, (block, task)
 

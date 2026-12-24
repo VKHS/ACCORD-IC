@@ -1,0 +1,662 @@
+{
+ "what": "the relation path (hw/rtl/accord_path.v with the IPs of hls/bambu) at the N-D points of the paper's breadth, with random tables and the paper's load at each point; hw/path/points.py",
+ "cycles": "cycles of this RTL: no measurement on a device, and no timing report for 200 MHz",
+ "cells": "Yosys, synth_xilinx -family xcup; both IPs and the shell around them, without a base engine; no placement, routing or timing",
+ "sources": "5ebb13ec4e5750da",
+ "points": {
+  "16x64": {
+   "trunk_units": 1,
+   "contract": "8c1210b08434581f",
+   "frames": 130,
+   "cycles": 632818,
+   "equals_reference": true,
+   "load": {
+    "requested_per_frame": 3.55,
+    "degree_2_share": 22.5,
+    "closed_at_q6_pct": 78.9,
+    "planes_per_set": 0.268
+   },
+   "stages": {
+    "trunk": {
+     "min": 3454,
+     "median": 3454.0,
+     "max": 3454,
+     "mean": 3454.0,
+     "n": 40
+    },
+    "certification": {
+     "min": 830,
+     "median": 1280.0,
+     "max": 1398,
+     "mean": 1197.2,
+     "n": 40
+    },
+    "after the end record": {
+     "min": 1206,
+     "median": 1400.0,
+     "max": 1613,
+     "mean": 1404.0,
+     "n": 40
+    },
+    "per record": {
+     "min": 130,
+     "median": 186.0,
+     "max": 916,
+     "mean": 314.9,
+     "n": 142
+    }
+   },
+   "in_system": {
+    "min": 5517,
+    "median": 6099.0,
+    "max": 6462
+   },
+   "most_words": {
+    "evidence": 33,
+    "witness": 24,
+    "frame": 324
+   },
+   "interval": {
+    "every_frame_with_relations": 4666.3,
+    "with_the_papers_exits": 4031.3,
+    "exits": 37
+   },
+   "paper": {
+    "degree_1_pct": 17,
+    "degree_2_pct": 5,
+    "exit_pct": 74,
+    "closed_at_q6_pct": 80,
+    "planes_over_anchor": 1.35
+   },
+   "cells": {
+    "producer": {
+     "lut": 8477,
+     "ff": 9029,
+     "carry": 1066,
+     "bram36": 12,
+     "bram18": 0,
+     "lutram": 149,
+     "dsp": 38
+    },
+    "checker": {
+     "lut": 12863,
+     "ff": 12821,
+     "carry": 1293,
+     "bram36": 16,
+     "bram18": 0,
+     "lutram": 361,
+     "dsp": 44
+    },
+    "shell": {
+     "lut": 1183,
+     "ff": 929,
+     "carry": 239,
+     "bram36": 4,
+     "bram18": 3,
+     "lutram": 7,
+     "dsp": 0
+    },
+    "total": {
+     "lut": 22523,
+     "ff": 22779,
+     "carry": 2598,
+     "bram36": 32,
+     "bram18": 3,
+     "lutram": 517,
+     "dsp": 82
+    },
+    "share_pct": {
+     "lut": 31.9,
+     "ff": 16.1,
+     "bram": 15.5,
+     "dsp": 22.8
+    }
+   }
+  },
+  "16x128": {
+   "trunk_units": 1,
+   "contract": "608909d58ca45695",
+   "frames": 130,
+   "cycles": 967862,
+   "equals_reference": true,
+   "load": {
+    "requested_per_frame": 3.6,
+    "degree_2_share": 22.9,
+    "closed_at_q6_pct": 84.7,
+    "planes_per_set": 0.194
+   },
+   "stages": {
+    "trunk": {
+     "min": 6046,
+     "median": 6046.0,
+     "max": 6046,
+     "mean": 6046.0,
+     "n": 40
+    },
+    "certification": {
+     "min": 953,
+     "median": 1280.0,
+     "max": 1398,
+     "mean": 1156.7,
+     "n": 40
+    },
+    "after the end record": {
+     "min": 1152,
+     "median": 1437.5,
+     "max": 1624,
+     "mean": 1442.3,
+     "n": 40
+    },
+    "per record": {
+     "min": 130,
+     "median": 165.0,
+     "max": 930,
+     "mean": 300.8,
+     "n": 144
+    }
+   },
+   "in_system": {
+    "min": 8342,
+    "median": 8666.5,
+    "max": 9066
+   },
+   "most_words": {
+    "evidence": 17,
+    "witness": 24,
+    "frame": 548
+   },
+   "interval": {
+    "every_frame_with_relations": 7225.8,
+    "with_the_papers_exits": 6616.9,
+    "exits": 37
+   },
+   "paper": {
+    "degree_1_pct": 17,
+    "degree_2_pct": 5,
+    "exit_pct": 74,
+    "closed_at_q6_pct": 87,
+    "planes_over_anchor": 1.0
+   },
+   "cells": {
+    "producer": {
+     "lut": 8850,
+     "ff": 9406,
+     "carry": 1088,
+     "bram36": 12,
+     "bram18": 0,
+     "lutram": 149,
+     "dsp": 38
+    },
+    "checker": {
+     "lut": 13065,
+     "ff": 12821,
+     "carry": 1320,
+     "bram36": 16,
+     "bram18": 0,
+     "lutram": 361,
+     "dsp": 44
+    },
+    "shell": {
+     "lut": 1185,
+     "ff": 933,
+     "carry": 241,
+     "bram36": 5,
+     "bram18": 3,
+     "lutram": 7,
+     "dsp": 0
+    },
+    "total": {
+     "lut": 23100,
+     "ff": 23160,
+     "carry": 2649,
+     "bram36": 33,
+     "bram18": 3,
+     "lutram": 517,
+     "dsp": 82
+    },
+    "share_pct": {
+     "lut": 32.7,
+     "ff": 16.4,
+     "bram": 16.0,
+     "dsp": 22.8
+    }
+   }
+  },
+  "16x256": {
+   "trunk_units": 1,
+   "contract": "699f9a4267596444",
+   "frames": 130,
+   "cycles": 1631539,
+   "equals_reference": true,
+   "load": {
+    "requested_per_frame": 3.65,
+    "degree_2_share": 22.6,
+    "closed_at_q6_pct": 87.0,
+    "planes_per_set": 0.158
+   },
+   "stages": {
+    "trunk": {
+     "min": 11166,
+     "median": 11166.0,
+     "max": 11166,
+     "mean": 11166.0,
+     "n": 40
+    },
+    "certification": {
+     "min": 953,
+     "median": 1076.0,
+     "max": 1521,
+     "mean": 1141.7,
+     "n": 40
+    },
+    "after the end record": {
+     "min": 1226,
+     "median": 1413.0,
+     "max": 1588,
+     "mean": 1417.7,
+     "n": 40
+    },
+    "per record": {
+     "min": 130,
+     "median": 165.0,
+     "max": 784,
+     "mean": 287.1,
+     "n": 146
+    }
+   },
+   "in_system": {
+    "min": 13499,
+    "median": 13795.5,
+    "max": 14053
+   },
+   "most_words": {
+    "evidence": 7,
+    "witness": 24,
+    "frame": 996
+   },
+   "interval": {
+    "every_frame_with_relations": 12325.7,
+    "with_the_papers_exits": 11746.7,
+    "exits": 37
+   },
+   "paper": {
+    "degree_1_pct": 17,
+    "degree_2_pct": 5,
+    "exit_pct": 74,
+    "closed_at_q6_pct": 91,
+    "planes_over_anchor": 0.81
+   },
+   "cells": {
+    "producer": {
+     "lut": 8713,
+     "ff": 9578,
+     "carry": 1168,
+     "bram36": 16,
+     "bram18": 0,
+     "lutram": 149,
+     "dsp": 38
+    },
+    "checker": {
+     "lut": 13465,
+     "ff": 12825,
+     "carry": 1407,
+     "bram36": 16,
+     "bram18": 0,
+     "lutram": 361,
+     "dsp": 44
+    },
+    "shell": {
+     "lut": 1197,
+     "ff": 942,
+     "carry": 244,
+     "bram36": 7,
+     "bram18": 3,
+     "lutram": 7,
+     "dsp": 0
+    },
+    "total": {
+     "lut": 23375,
+     "ff": 23345,
+     "carry": 2819,
+     "bram36": 39,
+     "bram18": 3,
+     "lutram": 517,
+     "dsp": 82
+    },
+    "share_pct": {
+     "lut": 33.1,
+     "ff": 16.5,
+     "bram": 18.8,
+     "dsp": 22.8
+    }
+   }
+  },
+  "32x128": {
+   "trunk_units": 1,
+   "contract": "c7ec4054ca6b8095",
+   "frames": 130,
+   "cycles": 1931495,
+   "equals_reference": true,
+   "load": {
+    "requested_per_frame": 7.05,
+    "degree_2_share": 22.7,
+    "closed_at_q6_pct": 79.8,
+    "planes_per_set": 0.277
+   },
+   "stages": {
+    "trunk": {
+     "min": 12094,
+     "median": 12094.0,
+     "max": 12094,
+     "mean": 12094.0,
+     "n": 40
+    },
+    "certification": {
+     "min": 2365,
+     "median": 2794.0,
+     "max": 3170,
+     "mean": 2864.1,
+     "n": 40
+    },
+    "after the end record": {
+     "min": 1469,
+     "median": 1882.0,
+     "max": 2269,
+     "mean": 1881.0,
+     "n": 40
+    },
+    "per record": {
+     "min": 217,
+     "median": 245.0,
+     "max": 1251,
+     "mean": 391.6,
+     "n": 282
+    }
+   },
+   "in_system": {
+    "min": 16145,
+    "median": 16858.5,
+    "max": 17426
+   },
+   "most_words": {
+    "evidence": 17,
+    "witness": 48,
+    "frame": 1028
+   },
+   "interval": {
+    "every_frame_with_relations": 14975.9,
+    "with_the_papers_exits": 13138.7,
+    "exits": 37
+   },
+   "paper": {
+    "degree_1_pct": 17,
+    "degree_2_pct": 5,
+    "exit_pct": 74,
+    "closed_at_q6_pct": 80,
+    "planes_over_anchor": 1.4
+   },
+   "cells": {
+    "producer": {
+     "lut": 8756,
+     "ff": 8989,
+     "carry": 1092,
+     "bram36": 15,
+     "bram18": 0,
+     "lutram": 114,
+     "dsp": 38
+    },
+    "checker": {
+     "lut": 15213,
+     "ff": 13497,
+     "carry": 1394,
+     "bram36": 21,
+     "bram18": 0,
+     "lutram": 319,
+     "dsp": 44
+    },
+    "shell": {
+     "lut": 1193,
+     "ff": 948,
+     "carry": 247,
+     "bram36": 10,
+     "bram18": 2,
+     "lutram": 7,
+     "dsp": 0
+    },
+    "total": {
+     "lut": 25162,
+     "ff": 23434,
+     "carry": 2733,
+     "bram36": 46,
+     "bram18": 2,
+     "lutram": 440,
+     "dsp": 82
+    },
+    "share_pct": {
+     "lut": 35.7,
+     "ff": 16.6,
+     "bram": 21.8,
+     "dsp": 22.8
+    }
+   }
+  },
+  "64x128": {
+   "trunk_units": 1,
+   "contract": "dbf3964cde833d7f",
+   "frames": 130,
+   "cycles": 4186030,
+   "equals_reference": true,
+   "load": {
+    "requested_per_frame": 14.0,
+    "degree_2_share": 22.7,
+    "closed_at_q6_pct": 72.3,
+    "planes_per_set": 0.396
+   },
+   "stages": {
+    "trunk": {
+     "min": 24190,
+     "median": 24190.0,
+     "max": 24190,
+     "mean": 24190.0,
+     "n": 40
+    },
+    "certification": {
+     "min": 8562,
+     "median": 10022.0,
+     "max": 12310,
+     "mean": 10181.8,
+     "n": 40
+    },
+    "after the end record": {
+     "min": 1625,
+     "median": 1924.0,
+     "max": 2577,
+     "mean": 1931.2,
+     "n": 40
+    },
+    "per record": {
+     "min": 411,
+     "median": 446.0,
+     "max": 2442,
+     "mean": 715.8,
+     "n": 560
+    }
+   },
+   "in_system": {
+    "min": 34636,
+    "median": 36134.0,
+    "max": 38451
+   },
+   "most_words": {
+    "evidence": 17,
+    "witness": 60,
+    "frame": 1956
+   },
+   "interval": {
+    "every_frame_with_relations": 34401.4,
+    "with_the_papers_exits": 27162.3,
+    "exits": 37
+   },
+   "paper": {
+    "degree_1_pct": 17,
+    "degree_2_pct": 5,
+    "exit_pct": 74,
+    "closed_at_q6_pct": 72,
+    "planes_over_anchor": 1.98
+   },
+   "cells": {
+    "producer": {
+     "lut": 8850,
+     "ff": 9200,
+     "carry": 1128,
+     "bram36": 17,
+     "bram18": 0,
+     "lutram": 179,
+     "dsp": 38
+    },
+    "checker": {
+     "lut": 17450,
+     "ff": 14893,
+     "carry": 1410,
+     "bram36": 26,
+     "bram18": 2,
+     "lutram": 247,
+     "dsp": 44
+    },
+    "shell": {
+     "lut": 1271,
+     "ff": 965,
+     "carry": 251,
+     "bram36": 22,
+     "bram18": 2,
+     "lutram": 7,
+     "dsp": 0
+    },
+    "total": {
+     "lut": 27571,
+     "ff": 25058,
+     "carry": 2789,
+     "bram36": 65,
+     "bram18": 4,
+     "lutram": 433,
+     "dsp": 82
+    },
+    "share_pct": {
+     "lut": 39.1,
+     "ff": 17.8,
+     "bram": 31.0,
+     "dsp": 22.8
+    }
+   }
+  },
+  "96x128": {
+   "trunk_units": 2,
+   "contract": "1a32f317f31ed12d",
+   "frames": 130,
+   "cycles": 5796223,
+   "equals_reference": true,
+   "load": {
+    "requested_per_frame": 20.98,
+    "degree_2_share": 22.5,
+    "closed_at_q6_pct": 65.6,
+    "planes_per_set": 0.496
+   },
+   "stages": {
+    "trunk": {
+     "min": 27070,
+     "median": 27070.0,
+     "max": 27070,
+     "mean": 27070.0,
+     "n": 40
+    },
+    "certification": {
+     "min": 20806,
+     "median": 23074.0,
+     "max": 28132,
+     "mean": 23383.3,
+     "n": 40
+    },
+    "after the end record": {
+     "min": 1962,
+     "median": 2099.0,
+     "max": 3143,
+     "mean": 2176.8,
+     "n": 40
+    },
+    "per record": {
+     "min": 595,
+     "median": 637.0,
+     "max": 3911,
+     "mean": 1104.8,
+     "n": 839
+    }
+   },
+   "in_system": {
+    "min": 49924,
+    "median": 52289.5,
+    "max": 57238
+   },
+   "most_words": {
+    "evidence": 33,
+    "witness": 84,
+    "frame": 2800
+   },
+   "interval": {
+    "every_frame_with_relations": 50501.7,
+    "with_the_papers_exits": 33489.1,
+    "exits": 37
+   },
+   "paper": {
+    "degree_1_pct": 17,
+    "degree_2_pct": 5,
+    "exit_pct": 74,
+    "closed_at_q6_pct": 65,
+    "planes_over_anchor": 2.48
+   },
+   "cells": {
+    "producer": {
+     "lut": 10677,
+     "ff": 11119,
+     "carry": 1351,
+     "bram36": 24,
+     "bram18": 0,
+     "lutram": 171,
+     "dsp": 54
+    },
+    "checker": {
+     "lut": 17452,
+     "ff": 15048,
+     "carry": 1859,
+     "bram36": 37,
+     "bram18": 4,
+     "lutram": 247,
+     "dsp": 44
+    },
+    "shell": {
+     "lut": 1279,
+     "ff": 965,
+     "carry": 251,
+     "bram36": 24,
+     "bram18": 2,
+     "lutram": 7,
+     "dsp": 0
+    },
+    "total": {
+     "lut": 29408,
+     "ff": 27132,
+     "carry": 3461,
+     "bram36": 85,
+     "bram18": 6,
+     "lutram": 425,
+     "dsp": 98
+    },
+    "share_pct": {
+     "lut": 41.7,
+     "ff": 19.2,
+     "bram": 40.7,
+     "dsp": 27.2
+    }
+   }
+  }
+ }
+}

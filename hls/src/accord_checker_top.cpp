@@ -185,7 +185,7 @@ idle:
         if (!stalled) {
             checker.begin_frame(id, epoch, zB, rank, fault);
             gct.reset(id, epoch);
-            u32 fetched = 0, sound = 0;                     // bit j: payload row j of this frame has been read, and was right
+            Flags<N> fetched, sound;                        // payload row j of this frame has been read, and was right
             bool have = false, ended = false;               // the evidence is here; the end record is here
             int taken = 0;                                  // records of this frame taken so far
             int due = -1;                                   // a destination with a grant whose rows are not replayed yet
@@ -200,13 +200,13 @@ idle:
                 replay:
                     for (int m = 0; m < g.nmem; ++m) {
                         const int j = g.members[m];
-                        const u32 bit = static_cast<u32>(1) << j;
-                        if ((fetched & bit) == 0) {
-                            sound |= read_payload_row(payload, id, epoch, j, rows) ? bit : 0u;
-                            fetched |= bit;
+                        const Flags<N>::Bit bit = Flags<N>::bit(j);
+                        if (!fetched.has_bit(bit)) {
+                            sound.put_bit(bit, read_payload_row(payload, id, epoch, j, rows));
+                            fetched.put_bit(bit, true);
                             cnt[CC_ROWS] += 1;
                         }
-                        all = all && (sound & bit) != 0;
+                        all = all && sound.has_bit(bit);
                     }
                     gate.relate(due, g, rows, all);
                     due = -1;

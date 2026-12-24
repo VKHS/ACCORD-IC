@@ -11,6 +11,8 @@
 #                   stream" passes options
 #   make path-more  the same for the relation path of two more contracts, "stress" and "load", whose Verilog is generated first
 #                   (needs Bambu; BAMBU=<executable>)
+#   make points     the relation path with 16 to 96 tokens and lattice widths of 64 to 256, from the contract of each point to its cycles and
+#                   cells, compared with ledger/rtl_points.json (an hour; needs Bambu and Yosys)
 #   make ultra96    the overlay of the Ultra96-V2 as RTL, from the ports of the PS: registers, DMA, memory; compared with
 #                   ledger/ultra96_overlay.json
 #   make engine     the base engine alone as RTL, against the integer model, with 10 and with 100 classes, compared with
@@ -48,7 +50,7 @@ PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 ACCORD_AP_INCLUDE ?= $(GNNACC_AP_INCLUDE)
 
-.PHONY: test csim csim-widths path path-more ultra96 engine hls-open rtl formal synth-estimate synth-all overlay hw-open demo demo-rtl smoke page notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: test csim csim-widths path path-more points ultra96 engine hls-open rtl formal synth-estimate synth-all overlay hw-open demo demo-rtl smoke page notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -69,6 +71,9 @@ path-more:
 	for c in stress load; do \
 	    $(PYTHON) hls/bambu/build.py --contract $$c && \
 	    $(PYTHON) hw/path/run.py --contract $$c --gen build/bambu/$$c/verilog --check || exit 1; done
+
+points:
+	$(PYTHON) hw/path/points.py --check
 
 ultra96:
 	$(PYTHON) hw/ultra96/run.py --check
@@ -115,7 +120,7 @@ notebook:
 
 mutation:
 	ACCORD_FULL_MUTATION=1 $(PYTHON) -m pytest tests/test_hls_csim.py tests/test_overlay_flow.py tests/test_formal.py \
-	    tests/test_model_campaign.py tests/test_sbe.py
+	    tests/test_model_campaign.py tests/test_sbe.py tests/test_points.py
 
 numbers:
 	$(PYTHON) scripts/regenerate_numbers.py --json outputs/derived_numbers.json

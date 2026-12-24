@@ -227,10 +227,10 @@ def test_the_checker_ip_reads_the_payload_buffer_in_the_replay_loop_only():
     body = text[text.index("void accord_checker("):]
     code = [ln.split("//")[0].strip() for ln in body.splitlines() if not ln.strip().startswith(("//", "#pragma"))]
     hits = [ln for ln in code if re.search(r"\bpayload\b", ln)]
-    assert len(hits) == 2 and "const u32 payload[PAYLOAD_WORDS]" in hits[0] and hits[1] == "sound |= read_payload_row(payload, id, epoch, j, rows) ? bit : 0u;"
+    assert len(hits) == 2 and "const u32 payload[PAYLOAD_WORDS]" in hits[0] and hits[1] == "sound.put_bit(bit, read_payload_row(payload, id, epoch, j, rows));"
     replay = body[body.index("if (due >= 0) {"):body.index("gate.relate(due, g, rows, all);")]
     assert replay.count("read_payload_row(payload, id, epoch, j, rows)") == 1
-    assert "const GctEntry g = gct.entry(due);" in replay and "const int j = g.members[m];" in replay and "fetched |= bit;" in replay
+    assert "const GctEntry g = gct.entry(due);" in replay and "const int j = g.members[m];" in replay and "if (!fetched.has_bit(bit)) {" in replay and "fetched.put_bit(bit, true);" in replay
     # a destination is due only once its grant has been taken into the table
     assert body.count("due = g.dest;") == 1
     granted = body[body.index("if (reason == R_ACCEPTED && gct.allocate(g)) {"):]
@@ -260,12 +260,12 @@ MUTANTS = [
     ("checker skips closure", "src/accord_checker.cpp", "if (!f.closed) return R_CLOSURE;", "", M),
     ("checker skips rescue predicate", "src/accord_checker.cpp", "if (rescue && !budget_.admit(w.dest)) return R_RESCUE_PREDICATE;", "", M),
     ("checker skips digest", "src/accord_checker.cpp", "if (!sealed) return R_DIGEST;", "(void)sealed;", M),
-    ("checker allows a second verdict per destination", "src/accord_checker.cpp", "|| ((decided_ >> w.dest) & 1u) != 0", "", M),
+    ("checker allows a second verdict per destination", "src/accord_checker.cpp", "|| decided_.has(w.dest)", "", M),
     ("checker bounds products of negative keys by the wrong ends", "src/accord_checker.cpp", "dl += static_cast<i32>((kn ? qh : ql) * (qn ? kh : kl));",
      "dl += static_cast<i32>(ql * (qn ? kh : kl));", M),
     ("checker looks at one member of two", "src/accord_checker.cpp", "((above_a | tie_a) & (above_b | tie_b))", "(above_a | tie_a)", M),
     ("checker takes one member for the other", "src/accord_checker.cpp", "is_b = last & member & (turn == nmem - 1)", "is_b = last & member & (turn == 0)", M),
-    ("checker bounds the upper half of the pool with the planes of the lower one", "src/accord_checker.cpp", "(slot < 8 ? low_planes : high_planes)", "low_planes", M),
+    ("checker bounds the upper half of the pool with the planes of the lower one", "src/accord_checker.cpp", "(slot < 8 ? low : high)", "low", M),
     ("checker ignores the evidence epoch", "src/accord_checker.cpp", "|| epoch != epoch_ || frame != frame_", "", M),
     ("checker accepts the wrong tie order", "src/accord_checker.cpp", " < t);", " != t);", M),
     ("checker does not charge a rescue", "include/accord_rescue.h", "        total += OMEGA[dest];\n", "", M),
@@ -340,8 +340,8 @@ MUTANTS = [
     ("replay takes a row with any CRC", "include/accord_stream.h", "static_cast<u32>(crc) | (static_cast<u32>(j) << 16) : tag;", "(x & 0xFFFFu) | (static_cast<u32>(j) << 16) : tag;", M),
     ("replay takes a row of any owner", "include/accord_stream.h", "static_cast<u32>(crc) | (static_cast<u32>(j) << 16) : tag;", "static_cast<u32>(crc) | (x & 0xFFFF0000u) : tag;", M),
     ("replay takes a row of any epoch and frame", "include/accord_stream.h", "static_cast<u32>(crc) | (static_cast<u32>(j) << 16) : tag;", "static_cast<u32>(crc) | (static_cast<u32>(j) << 16) : (x | (tag & 0u));", M),
-    ("replay reads a granted row once per grant", "src/accord_checker_top.cpp", "if ((fetched & bit) == 0) {", "if (bit != 0) {", M),
-    ("replay forgets that a row was wrong", "src/accord_checker_top.cpp", "all = all && (sound & bit) != 0;", "all = (sound & bit) != 0;", M),
+    ("replay reads a granted row once per grant", "src/accord_checker_top.cpp", "if (!fetched.has_bit(bit)) {", "if (true) {", M),
+    ("replay forgets that a row was wrong", "src/accord_checker_top.cpp", "all = all && sound.has_bit(bit);", "all = sound.has_bit(bit);", M),
     ("replay reads every row of the slot", "src/accord_checker_top.cpp",
      "                    bool all = true;\n",
      "                    bool all = true;\n                    for (int j = 0; j < N; ++j) { read_payload_row(payload, id, epoch, j, rows); cnt[CC_ROWS] += 1; }\n", M),
@@ -459,7 +459,7 @@ def test_a_manifest_gives_the_same_vectors_and_the_make_target_runs(tmp_path):
 def test_a_design_point_of_ones_own_simulates(tmp_path):
     """Neither the kernels nor the suites are tied to the built-in contracts: another number of tokens, other word
     lengths and a small exit threshold. What such a contract cannot show is named and does not fail; two manifests
-    built one after the other do not meet; a pool that does not fit the paper's witness queue does not compile."""
+    built one after the other do not meet; more tokens than the kernels have flags for do not compile."""
     sys.path.insert(0, str(ROOT))
     from accord.config import Anchor
     from accord.contract import Contract
@@ -474,6 +474,6 @@ def test_a_design_point_of_ones_own_simulates(tmp_path):
         assert r.returncode == 0 and r.stdout.rstrip().endswith("PASS"), name + r.stdout[-2000:] + r.stderr[-2000:]
         assert f"contract {c.digest()}" in r.stdout and re.search(r"golden checks: \d+, mismatches: 0", r.stdout), name
     assert "not reached with this contract" in simulate("small", small).stdout
-    wide = Contract.random(5, a=Anchor(N=32), ncls=10, theta_exit=1_000_000)
-    r = simulate("wide", wide)
-    assert r.returncode != 0 and "fit the witness queue" in r.stderr
+    many = Contract.random(5, a=Anchor(N=160, D=32, DC=8, DS=4, DM=8), ncls=4, theta_exit=1_000_000)
+    r = simulate("many", many)
+    assert r.returncode != 0 and "two words of 64 bits" in r.stderr

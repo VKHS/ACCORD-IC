@@ -117,6 +117,23 @@ def hls_load_contract(seed: int = 2027) -> Contract:
 
 CONTRACTS = {"test": hls_test_contract, "stress": hls_stress_contract, "load": hls_load_contract}
 
+# The breadth of the paper: its 48 builds are four tasks at these twelve points of N tokens and lattice width D (Sec. 2, Fig. 5).
+POINTS = tuple((n, d) for n in (16, 32, 64, 96) for d in (64, 128, 256))
+# How far the random position biases spread at a point. More candidates leave smaller gaps between their scores, so that fewer sets close
+# on their q6 codes; these spreads bring the share near the one the paper reports for the point (Fig. 5 (d), CIFAR-100).
+_SPREAD = {16: 1_200_000, 32: 3_400_000, 64: 4_500_000, 96: 5_000_000}
+
+
+def hls_point_contract(n: int, d: int, seed: int = 2027) -> Contract:
+    """``hls_load_contract`` at another point of the paper's breadth: n tokens, lattice width d, everything else as at the anchor.
+    Random tables again: it serves to simulate and to count, and stands for none of the paper's networks."""
+    c = Contract.random(seed, a=Anchor(N=n, D=d), ncls=100, sigma=4, theta_exit=1_000_000, s_msg=8, s_out=8, out_range=1 << 15,
+                        request_shares=(0.78, 0.17, 0.05))
+    c.sq = c.sk = 3 if d > 128 else 2                       # score words of about the same size from a wider lattice
+    spread = _SPREAD[n] if (n, d) != (16, 256) else 2_000_000
+    c.bias = np.random.default_rng(seed + 1).integers(-spread, spread + 1, (n, n))
+    return c
+
 
 class Network:
     """A network as the hardware takes it, from a folder: ``contract.json`` (accord.export.cli) and ``engine.npz``

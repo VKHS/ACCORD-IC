@@ -14,7 +14,7 @@ and the register map of the probe. Nothing here is specific to a board.
 from __future__ import annotations
 
 from . import stream as st
-from .config import ENVELOPE
+from .config import envelope
 from .contract import Contract
 
 PROBE_ID = 0x41435244           # "ACRD"
@@ -52,7 +52,7 @@ def guard(c: Contract) -> int:
     overruns the path with a burst (ledger/rtl_path.json). For another HLS tool or clock it has to be measured
     again."""
     size, steps = st.sizes(c.a, c.ncls), checker_steps(c)
-    out = size["out"] * (1 + ENVELOPE.output_arbitration)
+    out = size["out"] * (1 + envelope(c.a).output_arbitration)
     return 2 * max(steps[k] for k in ("evidence", "record", "replay", "settle")) + out + (frames_in_system(c) - 1) * 2 * steps["late"]
 
 
@@ -73,9 +73,9 @@ def checker_steps(c: Contract) -> dict:
 def depths(c: Contract) -> dict:
     """Words each queue must hold: the paper's depths in packets (Fig. 1) times the packet sizes; the evidence
     queue holds one packet per frame of the non-reuse window."""
-    size = st.sizes(c.a, c.ncls)
-    return {"base": ENVELOPE.q_base * size["base"], "evidence": c.a.NONREUSE * size["evidence"],
-            "witness": ENVELOPE.q_witness * size["witness"], "out": ENVELOPE.q_out * size["out"]}
+    size, env = st.sizes(c.a, c.ncls), envelope(c.a)
+    return {"base": env.q_base * size["base"], "evidence": c.a.NONREUSE * size["evidence"],
+            "witness": env.q_witness * size["witness"], "out": env.q_out * size["out"]}
 
 
 def frames_in_system(c: Contract) -> int:

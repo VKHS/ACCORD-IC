@@ -324,18 +324,18 @@ void hook_witness(void* p, int dest, const Evidence&, Witness& w) {
         // declare one plane fewer for the query or for one candidate that had planes disclosed
         int cands[NCAND + 1], n = 0;
         if (w.qmask) cands[n++] = -1;
-        for (int c = 0; c < NCAND; ++c) if (w.cmask[c]) cands[n++] = c;
+        for (int c = 0; c < NCAND; ++c) if (w.cmask.of(c)) cands[n++] = c;
         if (n == 0) { w.r_claim = 0; w.nmem = 0; break; }       // nothing disclosed: withdraw the claim instead
         const int pick = cands[r.below(n)];
-        int& m = (pick < 0) ? w.qmask : w.cmask[pick];
-        m &= (m << 1);                                           // drop the lowest disclosed plane
+        const int m = (pick < 0) ? w.qmask : w.cmask.of(pick), less = m & (m << 1);      // without the lowest disclosed plane
+        if (pick < 0) w.qmask = less; else w.cmask.set(pick, less);
         break;
     }
     case A_MASK_RANGE: {
         // a mask bit above the residual planes would claim knowledge of bits the planes do not hold
         const int c = r.below(NCAND + 1);
-        int& m = (c == NCAND) ? w.qmask : w.cmask[c];
-        m |= (1 << (DB + r.below(3)));
+        const int m = ((c == NCAND) ? w.qmask : w.cmask.of(c)) | (1 << (DB + r.below(3)));
+        if (c == NCAND) w.qmask = m; else w.cmask.set(c, m);
         break;
     }
     case A_FRAME: w.frame += 1; break;

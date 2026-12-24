@@ -8,8 +8,8 @@ figure numbers are those of the top-level [README](../README.md). Five sources o
 * **paper**: values reported in the paper, read from `ledger/paper_reported.json`;
 * **constructed**: a seeded example built to have stated properties;
 * **simulated RTL**: recorded runs of the Verilog of this repository, both IPs and the base engine included (`ledger/rtl_path.json`,
-  `ledger/ultra96_overlay.json`, `ledger/base_engine.json`). Their cycles are those of this RTL, not measurements on a device;
-* **estimate**: Yosys cell counts (`ledger/rtl_synth.json`), which are not a Vivado result.
+  `ledger/ultra96_overlay.json`, `ledger/base_engine.json`, `ledger/rtl_points.json`). Their cycles are those of this RTL, not measurements on a device;
+* **estimate**: Yosys cell counts (`ledger/rtl_synth.json`, `ledger/rtl_points.json`), which are not a Vivado result.
 
 None of the figures shows a hardware measurement made with this repository; where a measurement appears, it is the paper's. Block diagrams are
 hand-written SVG (text stays text) with a white background, so they read the same on a light or a dark page; every box checks that
@@ -44,11 +44,11 @@ of the destination `python -m accord` shows (**code**), and the source of each o
 | 27 | [pl_shell.svg](figures/pl_shell.svg) | the RTL shell: its instances by group, its ports, the size, cell estimate and proof of each block | code (`accord/shell.py`); estimate (`ledger/rtl_synth.json`); proofs (`ledger/rtl_formal.json`) |
 | 28 | [deadline_timer.svg](figures/deadline_timer.svg) | the deadline timer: a queue of age counters, what starts and releases one, `expired` for the checker IP and `retired` for the producer IP, the guard band | code (`hw/rtl/accord_deadline_timer.v`; `T_max` from `accord/config.py`, the guard band from `accord/shell.py`) |
 | 30 | [layer_cones.svg](figures/layer_cones.svg) | which input groups of the shell are in the cone of influence of which output groups | code (`ledger/rtl_formal.json`, read from the netlist by Yosys) |
-| 32 | [queues_tails.svg](figures/queues_tails.svg) | queue depth and maximum occupancy per stage, conditional tails, the payload buffer with its guarded path to replay, and LUT ownership, after the paper's Fig. 1 | paper (Fig. 1, Table 4) |
-| 33 | [toolflow.svg](figures/toolflow.svg) | the paper's compile-time toolflow (Fig. 3a) and the repository entry point of each step | paper (counts); code (file names) |
-| 36 | [request_rule.svg](figures/request_rule.svg) | the request table `L(a, b★, γ, π, τ)` and the tie order by source and coordinate key | code (`accord/contract.py`; keys of the C-simulation contract) |
-| 42 | [verification_map.svg](figures/verification_map.svg) | which test or tool checks each claim | code (the mutant counts are read from the test files, the proofs and runs from `ledger/rtl_*.json`) |
-| 67 | [repo_map.svg](figures/repo_map.svg) | the directories of the repository | code |
+| 33 | [queues_tails.svg](figures/queues_tails.svg) | queue depth and maximum occupancy per stage, conditional tails, the payload buffer with its guarded path to replay, and LUT ownership, after the paper's Fig. 1 | paper (Fig. 1, Table 4) |
+| 34 | [toolflow.svg](figures/toolflow.svg) | the paper's compile-time toolflow (Fig. 3a) and the repository entry point of each step | paper (counts); code (file names) |
+| 37 | [request_rule.svg](figures/request_rule.svg) | the request table `L(a, b★, γ, π, τ)` and the tie order by source and coordinate key | code (`accord/contract.py`; keys of the C-simulation contract) |
+| 43 | [verification_map.svg](figures/verification_map.svg) | which test or tool checks each claim | code (the mutant counts are read from the test files, the proofs and runs from `ledger/rtl_*.json`) |
+| 68 | [repo_map.svg](figures/repo_map.svg) | the directories of the repository | code |
 
 ## ACCORD-IC: data figures (`scripts/make_figures.py --docs`, `scripts/path_figures.py`)
 
@@ -66,18 +66,19 @@ The plotted numbers of each figure are written to [figures/data/](figures/data/)
 | 26 | [path_budget.svg](figures/path_budget.svg) | cycles after the base logits by stage, at the paper's load and for the digits; cycles per requested destination | simulated RTL (scenarios `load`, `images`, `smoke`) |
 | 29 | [path_deadline.svg](figures/path_deadline.svg) | from the expiry of the timer to the last output word, for a deadline in every phase of the service | simulated RTL (scenario `deadline`) |
 | 31 | [path_area.svg](figures/path_area.svg) | cells of the accelerator by trust layer, as shares of the ZU3EG, beside the paper's | estimate (`ledger/rtl_synth.json`, Yosys); paper (Table 4) |
-| 34 | [ownership.svg](figures/ownership.svg) | post-route ownership by trust layer and the controls | paper (Table 4) |
-| 35 | [latency_budget.svg](figures/latency_budget.svg) | frame latency against the deadline; conditional tails | paper (Fig. 3c, Table 4) |
-| 37 | [frame_funnel.svg](figures/frame_funnel.svg) | where 10,000 frames go | paper (Fig. 3b); counts derived from the optimized rates |
-| 38 | [paired_controls.svg](figures/paired_controls.svg) | paired CIFAR-100 controls, after the paper's Fig. 4 | paper (Table 5); intervals recomputed by `accord.stats` |
-| 39 | [tost_power.svg](figures/tost_power.svg) | Proposition 2: standard error and power of the equivalence test | code (`accord.stats.paired`); the two points are paper |
-| 40 | [zero_event_bounds.svg](figures/zero_event_bounds.svg) | zero-event Clopper–Pearson bounds and Table 6's endpoints | code (`accord.stats.bounds`); n per endpoint is paper |
-| 41 | [breadth.svg](figures/breadth.svg) | breadth over four tasks, after the paper's Fig. 5: composite plane, ClusterViG ratios, 48 co-designed builds, q6 closure and plane-service demand | paper (Fig. 5; scatter points read from its vector graphics by `scripts/read_paper_fig5.py`) |
-| 43 | [model_campaign.svg](figures/model_campaign.svg) | event-free units and zero-event bounds of the seeded C++ campaigns | code (`ledger/model_campaign.json`, written by `scripts/run_campaign.py --full`) |
-| 44 | [attack_matrix.svg](figures/attack_matrix.svg) | which checker obligation or gate stage stops each of the 23 injected faults | code (`ledger/model_campaign.json`) |
-| 45 | [scheduler_ablation.svg](figures/scheduler_ablation.svg) | gap-gain against level scheduling on four operand regimes | code (`ledger/model_campaign.json`) |
-| 46 | [design_space.svg](figures/design_space.svg) | proposal width and pool size on synthetic operands | code (`ledger/model_studies.json`, written by `scripts/run_studies.py`) |
-| 47 | [bounds_realized.svg](figures/bounds_realized.svg) | certifiable depth and omission bound against what the model realizes | code (`ledger/model_studies.json`) |
+| 32 | [points.svg](figures/points.svg) | the relation path at the six points of the two slices of the paper's breadth: cycles per stage, frame interval, the load beside the paper's, cells | simulated RTL and estimate (`ledger/rtl_points.json`, `hw/path/points.py`); paper (load: Fig. 3, Fig. 5 (d, e); frame interval: Table 4) |
+| 35 | [ownership.svg](figures/ownership.svg) | post-route ownership by trust layer and the controls | paper (Table 4) |
+| 36 | [latency_budget.svg](figures/latency_budget.svg) | frame latency against the deadline; conditional tails | paper (Fig. 3c, Table 4) |
+| 38 | [frame_funnel.svg](figures/frame_funnel.svg) | where 10,000 frames go | paper (Fig. 3b); counts derived from the optimized rates |
+| 39 | [paired_controls.svg](figures/paired_controls.svg) | paired CIFAR-100 controls, after the paper's Fig. 4 | paper (Table 5); intervals recomputed by `accord.stats` |
+| 40 | [tost_power.svg](figures/tost_power.svg) | Proposition 2: standard error and power of the equivalence test | code (`accord.stats.paired`); the two points are paper |
+| 41 | [zero_event_bounds.svg](figures/zero_event_bounds.svg) | zero-event Clopper–Pearson bounds and Table 6's endpoints | code (`accord.stats.bounds`); n per endpoint is paper |
+| 42 | [breadth.svg](figures/breadth.svg) | breadth over four tasks, after the paper's Fig. 5: composite plane, ClusterViG ratios, 48 co-designed builds, q6 closure and plane-service demand | paper (Fig. 5; scatter points read from its vector graphics by `scripts/read_paper_fig5.py`) |
+| 44 | [model_campaign.svg](figures/model_campaign.svg) | event-free units and zero-event bounds of the seeded C++ campaigns | code (`ledger/model_campaign.json`, written by `scripts/run_campaign.py --full`) |
+| 45 | [attack_matrix.svg](figures/attack_matrix.svg) | which checker obligation or gate stage stops each of the 23 injected faults | code (`ledger/model_campaign.json`) |
+| 46 | [scheduler_ablation.svg](figures/scheduler_ablation.svg) | gap-gain against level scheduling on four operand regimes | code (`ledger/model_campaign.json`) |
+| 47 | [design_space.svg](figures/design_space.svg) | proposal width and pool size on synthetic operands | code (`ledger/model_studies.json`, written by `scripts/run_studies.py`) |
+| 48 | [bounds_realized.svg](figures/bounds_realized.svg) | certifiable depth and omission bound against what the model realizes | code (`ledger/model_studies.json`) |
 
 `python scripts/make_figures.py` (without `--docs`) writes the paper's Figs. 2, 4 and 5 as PNG with their CSV files
 to `outputs/figures/`.
@@ -86,25 +87,25 @@ to `outputs/figures/`.
 
 | Fig. | File | Shows | Numbers | Document |
 |---|---|---|---|---|
-| 48 | [soc_overlay.svg](../gnnacc/docs/figures/soc_overlay.svg) | the Ultra96-V2 overlay | code (`create_overlay.tcl`) | ARCHITECTURE.md, Fig. 1 |
-| 49 | [ip_datapath.svg](../gnnacc/docs/figures/ip_datapath.svg) | inside the IP | code (`gnnacc.hpp`) | ARCHITECTURE.md, Fig. 2 |
-| 50 | [tiling_schedule.svg](../gnnacc/docs/figures/tiling_schedule.svg) | tiles and loop iterations of one call | code (iteration model, a lower bound) | ARCHITECTURE.md, Fig. 3 |
-| 51 | [register_map.svg](../gnnacc/docs/figures/register_map.svg) | AXI4-Lite register map with pointer types and bundles | code (`gnnacc_emulated.py`, kernel pragmas) | INTERFACE.md, Fig. 1 |
-| 52 | [call_flow.svg](../gnnacc/docs/figures/call_flow.svg) | what one call does, in order | code | ARCHITECTURE.md, Fig. 4 |
-| 53 | [host_stack.svg](../gnnacc/docs/figures/host_stack.svg) | the host software from the notebook to the IP | code | pynq/README.md |
-| 54 | [build_flow.svg](../gnnacc/docs/figures/build_flow.svg) | the overlay build and its timing gate | code (`ultra96_overlay/`) | ultra96_overlay/README.md |
-| 55 | [pl18_recorded_run.svg](../gnnacc/docs/figures/pl18_recorded_run.svg) | the epochs printed by the uploaded PL-18 notebook | the recorded log | NOTEBOOK.md, Fig. 4 |
-| 56 | [memory_layout.svg](../gnnacc/docs/figures/memory_layout.svg) | CSR and dense buffers, strides, status words | code | INTERFACE.md, Fig. 2 |
-| 57 | [quantization.svg](../gnnacc/docs/figures/quantization.svg) | the quantiser, widths and bounds, a GAT head as a call | code | ARCHITECTURE.md, Fig. 5 |
-| 58 | [status_words.svg](../gnnacc/docs/figures/status_words.svg) | the status words, flag bits and codes | code (`gnnacc.hpp`, `gnnacc_ref.py`) | INTERFACE.md, Fig. 3 |
-| 59 | [ps_pl_sequence.svg](../gnnacc/docs/figures/ps_pl_sequence.svg) | one evaluation batch between the PS and the PL | code | INTERFACE.md, Fig. 4 |
-| 60 | [notebook_dataflow.svg](../gnnacc/docs/figures/notebook_dataflow.svg) | the notebook's feature cache and one batch | code | NOTEBOOK.md, Fig. 1 |
-| 61 | [bram_estimates.svg](../gnnacc/docs/figures/bram_estimates.svg) | BRAM18 per build | code (array-size estimate, `tools/gnnacc_resources.py`) | ARCHITECTURE.md, Fig. 7 |
-| 62 | [iteration_model.svg](../gnnacc/docs/figures/iteration_model.svg) | loop iterations per head and per batch | code (iteration model, a lower bound) | ARCHITECTURE.md, Fig. 8 |
-| 63 | [accumulator_bounds.svg](../gnnacc/docs/figures/accumulator_bounds.svg) | worst-case accumulator ranges | code (quantiser and widths in `gnnacc.hpp`) | ARCHITECTURE.md, Fig. 6 |
-| 64 | [gat_error.svg](../gnnacc/docs/figures/gat_error.svg) | GAT aggregation error against its bound | code (`gat_pl.aggregate_reference`, seeded random inputs) | NOTEBOOK.md, Fig. 3 |
-| 65 | [verification.svg](../gnnacc/docs/figures/verification.svg) | each layer and what it is compared against | code | REVISION_NOTES.md, Fig. 1 |
-| 66 | [mutation_results.svg](../gnnacc/docs/figures/mutation_results.svg) | the 35 kernel mutants and the testbench that caught each | recorded run (`gnnacc/docs/figures/data/mutation_results.json`, from `mutation_test.py --json`) | REVISION_NOTES.md, Fig. 2 |
+| 49 | [soc_overlay.svg](../gnnacc/docs/figures/soc_overlay.svg) | the Ultra96-V2 overlay | code (`create_overlay.tcl`) | ARCHITECTURE.md, Fig. 1 |
+| 50 | [ip_datapath.svg](../gnnacc/docs/figures/ip_datapath.svg) | inside the IP | code (`gnnacc.hpp`) | ARCHITECTURE.md, Fig. 2 |
+| 51 | [tiling_schedule.svg](../gnnacc/docs/figures/tiling_schedule.svg) | tiles and loop iterations of one call | code (iteration model, a lower bound) | ARCHITECTURE.md, Fig. 3 |
+| 52 | [register_map.svg](../gnnacc/docs/figures/register_map.svg) | AXI4-Lite register map with pointer types and bundles | code (`gnnacc_emulated.py`, kernel pragmas) | INTERFACE.md, Fig. 1 |
+| 53 | [call_flow.svg](../gnnacc/docs/figures/call_flow.svg) | what one call does, in order | code | ARCHITECTURE.md, Fig. 4 |
+| 54 | [host_stack.svg](../gnnacc/docs/figures/host_stack.svg) | the host software from the notebook to the IP | code | pynq/README.md |
+| 55 | [build_flow.svg](../gnnacc/docs/figures/build_flow.svg) | the overlay build and its timing gate | code (`ultra96_overlay/`) | ultra96_overlay/README.md |
+| 56 | [pl18_recorded_run.svg](../gnnacc/docs/figures/pl18_recorded_run.svg) | the epochs printed by the uploaded PL-18 notebook | the recorded log | NOTEBOOK.md, Fig. 4 |
+| 57 | [memory_layout.svg](../gnnacc/docs/figures/memory_layout.svg) | CSR and dense buffers, strides, status words | code | INTERFACE.md, Fig. 2 |
+| 58 | [quantization.svg](../gnnacc/docs/figures/quantization.svg) | the quantiser, widths and bounds, a GAT head as a call | code | ARCHITECTURE.md, Fig. 5 |
+| 59 | [status_words.svg](../gnnacc/docs/figures/status_words.svg) | the status words, flag bits and codes | code (`gnnacc.hpp`, `gnnacc_ref.py`) | INTERFACE.md, Fig. 3 |
+| 60 | [ps_pl_sequence.svg](../gnnacc/docs/figures/ps_pl_sequence.svg) | one evaluation batch between the PS and the PL | code | INTERFACE.md, Fig. 4 |
+| 61 | [notebook_dataflow.svg](../gnnacc/docs/figures/notebook_dataflow.svg) | the notebook's feature cache and one batch | code | NOTEBOOK.md, Fig. 1 |
+| 62 | [bram_estimates.svg](../gnnacc/docs/figures/bram_estimates.svg) | BRAM18 per build | code (array-size estimate, `tools/gnnacc_resources.py`) | ARCHITECTURE.md, Fig. 7 |
+| 63 | [iteration_model.svg](../gnnacc/docs/figures/iteration_model.svg) | loop iterations per head and per batch | code (iteration model, a lower bound) | ARCHITECTURE.md, Fig. 8 |
+| 64 | [accumulator_bounds.svg](../gnnacc/docs/figures/accumulator_bounds.svg) | worst-case accumulator ranges | code (quantiser and widths in `gnnacc.hpp`) | ARCHITECTURE.md, Fig. 6 |
+| 65 | [gat_error.svg](../gnnacc/docs/figures/gat_error.svg) | GAT aggregation error against its bound | code (`gat_pl.aggregate_reference`, seeded random inputs) | NOTEBOOK.md, Fig. 3 |
+| 66 | [verification.svg](../gnnacc/docs/figures/verification.svg) | each layer and what it is compared against | code | REVISION_NOTES.md, Fig. 1 |
+| 67 | [mutation_results.svg](../gnnacc/docs/figures/mutation_results.svg) | the 35 kernel mutants and the testbench that caught each | recorded run (`gnnacc/docs/figures/data/mutation_results.json`, from `mutation_test.py --json`) | REVISION_NOTES.md, Fig. 2 |
 
 ## Redrawing
 

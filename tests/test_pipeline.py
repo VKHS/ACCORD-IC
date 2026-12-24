@@ -17,6 +17,7 @@ from accord.contract import Contract
 from accord.evidence import trunk
 from accord.gate import Gate
 from accord.pipeline import Faults, run_frame
+from accord.virtual import VirtualBoard
 from accord.witness import make_witness
 
 
@@ -47,6 +48,26 @@ def assert_theorem1(c, ev, r, *, allow_commit=True):
     dz = graph_int.correction(c, graph_int.messages(c, exp, ev.P))
     assert np.array_equal(r.z, zB + dz)
     assert graph_int.range_ok(c, dz)
+
+
+def test_a_frame_without_relations_retires_its_base_logits():
+    """Paper Sec. 3: a post-exit frame with Rhat = 0 legitimately retires its base logits. Nothing was asked for, or every claim was
+    refused; it is the same Commit, over an empty graph, and in the PL no payload row is read for it."""
+    refused = 0
+    for seed in range(12):
+        c, ev, zB, rng = build(seed, "neartie")
+        r = run_frame(c, zB, ev, slack=0)
+        refused += not r.Rhat.any()
+        if not r.Rhat.any():
+            assert r.R.any() and set(r.verdicts.values()) == {"refused"} and r.c_commit == 1 and np.array_equal(r.z, zB)
+        c.lut = np.zeros_like(c.lut)
+        r = run_frame(c, zB, ev)
+        assert not r.exit and not r.R.any() and r.c_commit == 1 and not r.outcome.dz.any() and np.array_equal(r.z, zB)
+        drv = VirtualBoard(c).driver()
+        drv.start()
+        out = drv.infer(zB[None], rng.integers(-60, 61, (1, c.a.N, c.a.D)))[0]
+        assert np.array_equal(out["z"], zB) and not out["exit"] and drv.counters()["checker"]["rows"] == 0
+    assert refused >= 3
 
 
 @pytest.mark.parametrize("regime", ["wide", "narrow", "neartie"])

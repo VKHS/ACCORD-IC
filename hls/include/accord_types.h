@@ -8,6 +8,37 @@ namespace accord {
 
 constexpr int MAXMEM = 4;  // a hostile witness may name more members than R_max
 
+// Two sizes of a pool. Up to sixteen candidates, as at the anchor, are looked at together: what is known of all their keys is one word,
+// and the planes a claim declares are registers. The paper's builds go up to 96 tokens; there both lie in small memories and are
+// worked on a word at a time. The results are the same, the hardware is not.
+constexpr bool SMALL_POOL = NCAND <= 16;
+
+// One bit for each of SIZE small numbers: destinations, payload rows or candidates.
+template <int SIZE, bool ONE_WORD = (SIZE <= 32)> struct Flags;
+template <int SIZE> struct Flags<SIZE, true> {
+    typedef u32 Bit;
+    u32 w = 0;
+    static Bit bit(int i) { return static_cast<u32>(1) << i; }
+    bool has(int i) const { return ((w >> i) & 1u) != 0; }
+    bool has_bit(Bit b) const { return (w & b) != 0; }
+    void put(int i, bool v) { w |= static_cast<u32>(v) << i; }
+    void put_bit(Bit b, bool v) { w |= v ? b : 0u; }
+};
+template <int SIZE> struct Flags<SIZE, false> {
+    static_assert(SIZE <= 128, "two words of 64 bits");
+    typedef int Bit;
+    u64 low = 0, high = 0;
+    static Bit bit(int i) { return i; }
+    bool has(int i) const { return (((i < 64 ? low : high) >> (i & 63)) & 1u) != 0; }
+    bool has_bit(Bit b) const { return has(b); }
+    void put(int i, bool v) {
+        const u64 one = static_cast<u64>(v) << (i & 63);
+        low |= i < 64 ? one : 0;
+        high |= i < 64 ? 0 : one;
+    }
+    void put_bit(Bit b, bool v) { put(b, v); }
+};
+
 // true iff v is a value of the signed format of the given width
 inline bool in_format(i64 v, int bits) {
     const i64 lim = static_cast<i64>(1) << (bits - 1);
@@ -49,6 +80,60 @@ inline void set_payload(Evidence& ev, int j, int c, i64 v) {
     w = (w & ~(static_cast<u64>(0xFF) << at)) | ((static_cast<u64>(v) & 0xFFu) << at);
 }
 
+// The residual planes of every candidate key that a claim declares (bit DB-1 is the MSB plane). In a record they are bytes, four to a
+// word.
+template <int POOL, bool AT_ONCE> struct PlanesOf;
+template <int POOL> struct PlanesOf<POOL, true> {              // a register for each
+    int mask[POOL];
+    int of(int j) const { return mask[j]; }
+    void set(int j, int v) { mask[j] = v; }
+    void from_words(const u32 words[]) {
+        ACCORD_LANES
+        for (int j = 0; j < POOL; ++j) {
+            ACCORD_UNROLL
+            mask[j] = static_cast<int>((words[j / 4] >> (8 * (j % 4))) & 0xFFu);
+        }
+    }
+    void to_words(u32 words[]) const {
+        u64 planes[2] = {0, 0};
+        ACCORD_LANES
+        for (int j = 0; j < POOL; ++j) {
+            ACCORD_UNROLL
+            planes[j / 8] |= static_cast<u64>(static_cast<u32>(mask[j]) & 0xFFu) << (8 * (j % 8));
+        }
+        ACCORD_LANES
+        for (int n = 0; n < (POOL + 3) / 4; ++n) {
+            ACCORD_UNROLL
+            words[n] = half(planes[n / 2], n % 2);
+        }
+    }
+};
+template <int POOL> struct PlanesOf<POOL, false> {             // a memory of the record's words
+    static constexpr int WORDS = (POOL + 3) / 4;
+    static constexpr u32 LAST = 0xFFFFFFFFu >> (8 * (4 * WORDS - POOL));        // the bytes of the last word that stand for a candidate
+    u32 w[WORDS];
+    int of(int j) const { return static_cast<int>((w[j / 4] >> (8 * (j % 4))) & 0xFFu); }
+    void set(int j, int v) {
+        const int at = 8 * (j % 4);
+        w[j / 4] = (w[j / 4] & ~(0xFFu << at)) | ((static_cast<u32>(v) & 0xFFu) << at);
+    }
+    void from_words(const u32 words[]) {
+    words_in:
+        for (int n = 0; n < WORDS; ++n) {
+            ACCORD_PIPELINE
+            w[n] = words[n] & (n == WORDS - 1 ? LAST : 0xFFFFFFFFu);
+        }
+    }
+    void to_words(u32 words[]) const {
+    words_out:
+        for (int n = 0; n < WORDS; ++n) {
+            ACCORD_PIPELINE
+            words[n] = w[n];
+        }
+    }
+};
+typedef PlanesOf<NCAND, SMALL_POOL> Planes;
+
 // A claim, not a permission (Table 2, left column).
 struct Witness {
     i64 frame;
@@ -59,7 +144,7 @@ struct Witness {
     int nmem;
     int members[MAXMEM];   // candidate slots of the destination's pool
     int qmask;             // revealed residual planes of q_i (bit DB-1 is the MSB plane)
-    int cmask[NCAND];      // revealed residual planes of every candidate key
+    Planes cmask;          // revealed residual planes of every candidate key
     bool tie_claim;
     bool rescue;
     u16 digest;

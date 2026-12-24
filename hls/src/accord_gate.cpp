@@ -7,7 +7,7 @@ bool GCT::allocate(const Grant& g) {
     const bool ok = g.frame == frame_ && g.epoch == epoch_ && g.dest >= 0 && g.dest < N && !has(g.dest)
                     && g.nmem >= 0 && g.nmem <= RMAX && checker_verify_token(g);
     if (ok) {
-        used_ |= static_cast<u32>(1) << g.dest;
+        used_.put(g.dest, true);
         words_[g.dest] = (static_cast<u32>(g.r_commit) & 3u) | ((static_cast<u32>(g.nmem) & 3u) << 2) | (g.rescue ? 1u << 4 : 0u)
                          | ((static_cast<u32>(g.members[0]) & 0xFFu) << 8) | ((static_cast<u32>(g.members[1]) & 0xFFu) << 16);
     }

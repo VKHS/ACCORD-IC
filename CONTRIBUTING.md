@@ -38,7 +38,8 @@ timing, payload) go into `hostile` in `hw/path/run.py`, which plays them to the 
 base engine, and `hw/ultra96/bringup.py --overlay --network FOLDER --ips FOLDER` runs them on the simulated overlay.
 
 **A design point.** [`examples/my_contract.py`](examples/my_contract.py) makes a contract with other sizes and word lengths and
-simulates both IPs for it (`--csim`). Everything else is generated from the contract. A size that fails is worth an issue.
+simulates both IPs for it (`--csim`). Everything else is generated from the contract. The twelve points of the paper's breadth, up to 96 tokens, are one command
+each: `python contract/gen_contract.py --point 96 128 --json n96.json`. A size that fails is worth an issue.
 
 **A request rule.** The table that decides which tokens ask for neighbours is data in the contract (`lut` in
 `accord/contract.py`), so a new rule needs no new hardware.
@@ -86,6 +87,9 @@ Each says where to start and how to see that it is done.
 
 * **The paper's networks.** `accord.train.cli` has the recipe for CIFAR-10 and CIFAR-100: 360 epochs, five seeds. Done when a contract and an engine trained on CIFAR run
   on the simulated overlay and the test accuracy with and without relations is reported beside the paper's. The hardware needs no change for it.
+* **A base engine for 64 tokens.** The relation path takes 16 to 96 tokens (`make points`), the base engine here gives 16: its last map is 4 × 4. With one stride less
+  in `accord/model/spec.py` the map is 8 × 8, and the last stages need more multipliers to keep the frame interval (`FOLDING` in `accord/engine.py`). Done when a network
+  with 64 tokens goes from images to visible logits in `hw/path/run.py`.
 * **Another board.** `hw/rtl/accord_ultra96.v` has one AXI4 port for registers, one for memory and nothing vendor-specific inside, so a KV260 or a ZCU104 is a block design and a
   part away. `accord_system.v` alone has one AXI4-Stream input, one output and one AXI4-Lite port.
 * **Proofs on the generated checker.** The paper proves that the Graph Commit Table is written only on a token of the checker.

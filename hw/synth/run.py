@@ -78,14 +78,15 @@ def leaves(mods: dict, module: str) -> dict:
 def run_yosys(build: Path, files: list[Path], top: str, family: str, flatten: bool, soft: bool = False, data: Path | None = None,
               params: dict | None = None) -> dict:
     """Synthesise ``top`` with these parameters in a folder of its own, beside the memory files its modules read; returns the
-    modules of the netlist."""
+    modules of the netlist. A loop that clears a memory of more than 4,000 words has to be allowed."""
+    deep = max([2 ** v for k, v in (params or {}).items() if k.startswith("AW_")], default=0) > 4000
     if build.exists():
         shutil.rmtree(build)
     build.mkdir(parents=True)
     for f in [*files, *(data.glob("*.mem") if data else ())]:
         shutil.copy(f, build)
     synth = f"synth_xilinx -family {family} -top {top} -noiopad" + (" -flatten" if flatten else "")
-    lines = ["read_verilog -defer -sv " + " ".join(f.name for f in files),
+    lines = [f"read_verilog -defer -sv {'-unroll-limit 65536 ' if deep else ''}" + " ".join(f.name for f in files),
              f"hierarchy -top {top}" + "".join(f" -chparam {k} {v}" for k, v in (params or {}).items())]
     if soft:                                    # products the source wants in LUTs: taken away before the mapping to DSP blocks
         lines += [f"{synth} -run begin:map_dsp", "select -set soft w:*in_luts* %ci1 t:$mul %i", "chtype -set $__soft_mul @soft", f"{synth} -run map_dsp:"]
@@ -99,14 +100,19 @@ def run_yosys(build: Path, files: list[Path], top: str, family: str, flatten: bo
     return json.loads((build / "netlist.json").read_text())["modules"]
 
 
-def shell(build: Path, family: str, design: str) -> dict:
-    """The shell as hw/rtl/accord_system.v instantiates it for a design: the depths of the queues follow the number of classes."""
+def contract_of(design: str):
     sys.path.insert(0, str(ROOT))
-    from accord import shell as sh
     from accord.demo import Digits, hls_load_contract
-    p = sh.parameters(Digits().contract if design == "digits" else hls_load_contract(), True)
+    return Digits().contract if design == "digits" else hls_load_contract()
+
+
+def shell(build: Path, family: str, contract) -> dict:
+    """The shell as hw/rtl/accord_system.v instantiates it for a contract: the depths of the queues follow the packets, and these the
+    number of classes and tokens."""
+    from accord import shell as sh
+    p = sh.parameters(contract, True)
     p = {"ENTER_WORDS": p.pop("IMAGE_WORDS"), "FRAME_DROP": 1, **p}
-    mods = run_yosys(build / f"shell_{design}", [SRC / f for f in SHELL], "accord_pl_shell", family, False, params=p)
+    mods = run_yosys(build, [SRC / f for f in SHELL], "accord_pl_shell", family, False, params=p)
     top = mods["accord_pl_shell"]["cells"]
     blocks = {i: dict(layer=layer, **count(leaves(mods, top[i]["type"]))) for i, layer in LAYER.items()}
     total = count(leaves(mods, "accord_pl_shell"))
@@ -143,7 +149,7 @@ def base_engine(build: Path, family: str, tables: Path | None) -> dict:
 
 def synthesise(build: Path, family: str) -> dict:
     with ThreadPoolExecutor(2) as pool:
-        shells, ar = {d: pool.submit(shell, build, family, d) for d in DESIGNS}, pool.submit(around, build, family)
+        shells, ar = {d: pool.submit(shell, build / f"shell_{d}", family, contract_of(d)) for d in DESIGNS}, pool.submit(around, build, family)
         shells, ar = {d: f.result() for d, f in shells.items()}, ar.result()
     ver = subprocess.run([yosys(), "-V"], capture_output=True, text=True).stdout.split("(")[0].strip()
     return {"tool": ver, "flow": f"synth_xilinx -family {family}; no placement, routing or timing; not a Vivado result",

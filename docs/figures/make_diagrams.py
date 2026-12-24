@@ -931,14 +931,15 @@ def _timer_mutants() -> int:
 
 
 def _mutant_counts() -> tuple:
-    """(all mutants, mutants in every run) of tests/test_hls_csim.py, read from the test file itself."""
+    """(all mutants, mutants in every run) of the kernels, read from the files that list them."""
     import re
-    txt = (ROOT / "tests" / "test_hls_csim.py").read_text(encoding="utf-8")
-    block = txt[txt.index("MUTANTS = ["):txt.index("# Equivalent in practice")]
-    names = re.findall(r'^    \("([^"]+)",', block, re.M)
-    sample = txt[txt.index("SAMPLE = {"):]
-    sample = sample[:sample.index("}")]
-    return len(names), len(re.findall(r'"([^"]+)"', sample))
+    every, always = 0, 0
+    for test, end in (("test_hls_csim", "# Equivalent in practice"), ("test_points", "\nSAMPLE = {")):
+        txt = (ROOT / "tests" / f"{test}.py").read_text(encoding="utf-8")
+        every += len(re.findall(r'^    \("([^"]+)",', txt[txt.index("MUTANTS = ["):txt.index(end)], re.M))
+        sample = txt[txt.index("SAMPLE = {"):]
+        always += len(re.findall(r'"([^"]+)"', sample[:sample.index("}")]))
+    return every, always
 
 
 def fig_verification_map() -> SVG:
@@ -976,7 +977,8 @@ def fig_verification_map() -> SVG:
     ])
     nmut, nsample = _mutant_counts()
     y = group(y, "spec_bg", "C++ kernels and the two IP top levels (tests/test_hls_csim.py, make csim)", [
-        ("golden vectors from the reference, every output bit, on two contracts", "scripts/make_golden.py", "pass"),
+        ("golden vectors from the reference, every output bit, on two contracts and at the twelve points of the paper's breadth",
+         "scripts/make_golden.py; test_points.py", "pass"),
         ("attacks a vector cannot express: modified, replayed or second grants, second Commit",
          "hls/tb/tb_accord.cpp", "pass"),
         ("the two IPs and the payload buffer: every golden case, stale packets, the frame window, bursts",
@@ -1031,6 +1033,8 @@ def fig_verification_map() -> SVG:
          "test_open_hls.py, hls/bambu/build.py --check (Bambu)", "pass"),
         ("a second contract with other sizes and word lengths, and one with the paper's sizes and load",
          "hw/path/run.py --contract stress, --contract load", "pass"),
+        ("16 to 96 tokens and lattice widths of 64 to 256, each under the load the paper reports for it",
+         "hw/path/points.py (Bambu), test_points.py", "pass"),
     ])
     s.rect(10, y, 940, 40 + 46 * 2, kind="note", rx=10, sw=1.6, dash="6 4")
     s.text(22, y + 22, "Needs the AMD tools or the board", size=F_TITLE, bold=True, color=MUTED)

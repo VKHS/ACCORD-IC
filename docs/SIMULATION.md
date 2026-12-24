@@ -93,6 +93,44 @@ of the paper's design.
 With the contract `stress` no frame of the burst is late: the gate holds five frames at a time, and it serves them in less than the
 deadline.
 
+## Other numbers of tokens, other lattice widths
+
+The paper's breadth is 48 builds: four tasks at twelve points, N ∈ {16, 32, 64, 96} tokens and D ∈ {64, 128, 256} (Fig. 5). The two IPs, the
+queues between them and the driver follow the sizes in a contract, so any of these points goes the same way as the anchor. The two
+slices through the anchor were simulated, because for them the paper prints what the load was: how many sets close on their q6 codes and
+how many planes are served per set.
+
+![the relation path at other points](figures/points.svg)
+
+| N | D | sets per frame | closed at q6 (paper) | planes per set | trunk | certification | after the last claim | a frame every | LUT | DSP | block RAM |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 16 | 64 | 3.55 | 78.9 % (80 %) | 0.27 | 3,454 | 1,197 | 1,404 | 4,031 | 22,523 | 82 | 15.5 % |
+| 16 | 128 | 3.60 | 84.7 % (87 %) | 0.19 | 6,046 | 1,157 | 1,442 | 6,617 | 23,100 | 82 | 16.0 % |
+| 16 | 256 | 3.65 | 87.0 % (91 %) | 0.16 | 11,166 | 1,142 | 1,418 | 11,747 | 23,375 | 82 | 18.8 % |
+| 32 | 128 | 7.05 | 79.8 % (80 %) | 0.28 | 12,094 | 2,864 | 1,881 | 13,139 | 25,162 | 82 | 21.8 % |
+| 64 | 128 | 14.00 | 72.3 % (72 %) | 0.40 | 24,190 | 10,182 | 1,931 | 27,162 | 27,571 | 82 | 31.0 % |
+| 96 | 128 | 20.98 | 65.6 % (65 %) | 0.50 | 27,070 | 23,383 | 2,177 | 33,489 | 29,408 | 98 | 40.7 % |
+
+The frames are random, but chosen: together they ask for the paper's 17 % and 5 % of the destinations at degree 1 and 2, and their sets close as
+early as the paper reports for CIFAR-100 at the point. Cycles are means over 40 frames, one at a time; *a frame every* is the interval of 50 frames back to
+back of which 74 % exit, each with its logits behind its lattice. Every visible word of every run is the one of the integer reference.
+
+* The trunk costs N · D. From 16 to 64 tokens it takes 4.0 times as long; the build with 96 tokens has two units, one for `q` and `k` and one for the
+  payload, and gets by with 27,070 cycles instead of 36,286.
+* Certification costs N sets, each with a pass over N candidates, and with more candidates fewer sets close early: from 1,157 cycles at 16 tokens to
+  23,383 at 96.
+* The checker follows the producer at every size. After the last claim it needs 1,404 to 2,177 cycles, most of them for the 100 classes.
+
+```bash
+python3 hw/path/points.py --only 96x128 --no-cells                          # one point: Verilog, frames, cycles (two minutes; needs Bambu)
+make points                                                                 # all six with their cells, against the record (an hour)
+python3 contract/gen_contract.py --point 96 256 --json build/my.json        # any of the twelve, for the flow of OPEN_HLS.md
+make -C hls csim-manifest MANIFEST=build/my.json SCALE=0.05                 # ... and its C simulation
+```
+
+These are sizes and loads, not the paper's builds: the tables are random, and there is no base engine for more than 16 tokens here. How the paper's
+gives 32, 64 or 96 is not stated in it.
+
 ## Beside the paper
 
 ![cycles beside the paper's](figures/cycles_and_paper.svg)

@@ -29,6 +29,32 @@
 #include "accord_trunk.h"
 
 namespace accord {
+namespace {
+
+// The record of a claim about a large pool onto the stream, sealed with the digest over its words: those with the planes come out of
+// their memory as they are sent.
+template <class Pool> inline void send_claim(axis_stream& s, i64 id, i64 epoch, int dest, int R, const ArcsResult& res, const Pool& tc) {
+    u32 first[3];
+    claim_words(to_witness<ButThePlanes>(id, epoch, dest, R, res), first);
+    first[0] = head_word(id, epoch, WK_WITNESS);
+    u16 crc = 0xFFFF;
+    ACCORD_LANES
+    for (int n = 0; n < 3; ++n) {
+        ACCORD_UNROLL
+        s.write(axis_make(first[n], false));
+        crc = crc16_word(crc, first[n]);
+    }
+planes:
+    for (int n = 0; n < WIT_WORDS - 4; ++n) {
+        ACCORD_PIPELINE
+        const u32 x = tc.known.w[n];
+        s.write(axis_make(x, false));
+        crc = crc16_word(crc, x);
+    }
+    s.write(axis_make(crc, true));
+}
+
+}  // namespace
 
 void producer_certify(i64 id, i64 epoch, const i64 zB[NCLS], const Ranking& rank, const Scores& sc, int scheduler, i64 slack,
                       axis_stream& m_witness, u32 counters[PC_COUNT]) {
@@ -39,9 +65,13 @@ destinations:
         const int R = request(rank, i);
         if (R == 0) continue;
         const ArcsResult res = ca_arcs(sc, i, R, slack, scheduler, budget);
-        u32 words[WIT_WORDS];
-        pack_witness(to_witness(id, epoch, i, R, res), words);
-        write_sealed(m_witness, words);
+        [[maybe_unused]] u32 words[WIT_WORDS];
+        if constexpr (SMALL_POOL) {
+            pack_witness(to_witness(id, epoch, i, R, res), words);
+            write_sealed(m_witness, words);
+        } else {
+            send_claim(m_witness, id, epoch, i, R, res, res.tc);
+        }
         counters[R == 1 ? PC_REQ_R1 : PC_REQ_R2] += 1;
         counters[PC_STOP0 + res.tq] += 1;
         counters[PC_W] += static_cast<u32>(res.W);
@@ -68,7 +98,7 @@ void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream&
 #endif
     static u32 cnt[PC_COUNT];
     static u64 token[LAT_WORDS];
-    static u64 sums[TRUNK_ROWS];
+    static TrunkSums<TRUNK_UNITS> sums;
     static Scores sc;
     static u32 head = 0, number = 0;
     static bool begun = false;                // a frame has been announced and waits for its slot

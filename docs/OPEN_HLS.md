@@ -61,6 +61,9 @@ hold them to the same result, bit for bit.
 * **Two products per bound, not four.** The words that agree with what is known of a word have the sign of its q6 code, so the signs say
   which ends of the two intervals make the smallest and the largest product.
 * **The checker follows the producer.** It takes the evidence as it comes and judges each claim while the producer works on the next.
+* **A pool larger than 16 lies in memories.** For the anchor's 15 candidates, one word holds what is known of all their keys, and the planes a claim
+  declares are registers. A build with 32, 64 or 96 tokens keeps both in the words of the witness record, and a claim is sent straight out of them. With
+  96 tokens a set that closes on its q6 codes costs the producer about 600 cycles, 380 of them for the bounds of 95 candidates.
 
 | Work | Cycles of the RTL |
 |---|---|
@@ -116,6 +119,9 @@ python3 hw/path/run.py --contract load --gen build/bambu/load/verilog --check
 ```
 
 [SIMULATION.md](SIMULATION.md) says what these runs showed.
+
+More contracts of the kind of `load` come from `contract/gen_contract.py --point N D`: the twelve points of the paper's breadth, 16 to 96 tokens and
+lattice widths of 64 to 256. `hw/path/points.py` takes six of them from the contract to cycles and cells.
 
 ## Your own network
 

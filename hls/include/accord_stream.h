@@ -243,11 +243,7 @@ inline void unpack_witness(const u32 in[WIT_WORDS], Witness& w) {
         ACCORD_UNROLL
         w.members[m] = static_cast<int>((in[2] >> (8 * m)) & 0xFFu);
     }
-    ACCORD_LANES
-    for (int j = 0; j < NCAND; ++j) {
-        ACCORD_UNROLL
-        w.cmask[j] = static_cast<int>((in[3 + j / 4] >> (8 * (j % 4))) & 0xFFu);
-    }
+    w.cmask.from_words(in + 3);
     w.digest = static_cast<u16>(in[WIT_WORDS - 1] & 0xFFFFu);
 }
 inline void write_record(axis_stream& s, const u32 words[WIT_WORDS]) {
