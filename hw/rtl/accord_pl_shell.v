@@ -19,6 +19,12 @@
 // written. T_GUARD is the time that may take: the timer reports a frame as expired T_GUARD cycles before T_MAX, so
 // that every frame has left the gate by T_MAX (accord/shell.py, guard()).
 //
+// The timer sees the two handshakes it observes through a register, and `expired` comes out of one, so that no path
+// runs from the streams through the timer into the control of the checker IP. The limit of the timer is lower by these LATE
+// cycles, and `expired` rises in the cycle in which the age of the frame exceeds T_MAX - T_GUARD. After a frame has left it
+// takes LATE cycles longer to fall; the checker IP looks at it again when it has written its counters and taken in the logits
+// of the next frame, dozens of cycles later.
+//
 // No logic joins the layers: every instance connects one port group to another, and the only signals that
 // cross are the ones drawn in Fig. 1. hw/formal reads from the netlist of this module that the base path and the timer do
 // not depend on any producer-side input, and proves its blocks. It is part of accord_path.v, which hw/path simulates and the
@@ -139,7 +145,7 @@ module accord_pl_shell #(
     wire [AW_WITNESS+1:0]  occ_witness;
     wire [AW_OUT+1:0]      occ_out;
     wire [31:0]            elapsed, frames, passed_over;
-    wire                   retire_strobe, overflow;
+    wire                   retire_strobe, overflow, late;
 
     // ---------------------------------------------------------------------------------------- base path
     accord_axis_fifo #(.AW(AW_BASE), .DW(32)) base_fifo (
@@ -179,12 +185,21 @@ module accord_pl_shell #(
         .b_addr(pb_addr), .b_en(pb_en), .b_dout(pb_dout));
 
     // ---------------------------------------------------------------------------------------- trusted layer
-    accord_deadline_timer #(.T_MAX(T_MAX - T_GUARD), .IN_WORDS(ENTER_WORDS), .OUT_WORDS(OUT_WORDS), .DEPTH(TIMER_DEPTH),
+    localparam integer LATE = 2;             // cycles from a handshake to the timer and from the timer to `expired`
+    reg entered, sent, verdict;
+    always @(posedge clk) begin
+        entered <= rst_n & enter_tvalid & enter_tready;
+        sent    <= rst_n & s_out_tvalid & s_out_tready;
+        verdict <= rst_n & late;
+    end
+    assign expired = verdict;
+
+    accord_deadline_timer #(.T_MAX(T_MAX - T_GUARD - LATE), .IN_WORDS(ENTER_WORDS), .OUT_WORDS(OUT_WORDS), .DEPTH(TIMER_DEPTH),
                             .AGE_BITS(AGE_BITS)) deadline_timer (
         .clk(clk), .rst_n(rst_n),
-        .in_tvalid(enter_tvalid), .in_tready(enter_tready),
-        .out_tvalid(s_out_tvalid), .out_tready(s_out_tready),
-        .expired(expired), .elapsed(elapsed), .frames(frames), .retired(retired),
+        .in_tvalid(entered), .in_tready(1'b1),
+        .out_tvalid(sent), .out_tready(1'b1),
+        .expired(late), .elapsed(elapsed), .frames(frames), .retired(retired),
         .retire_strobe(retire_strobe), .overflow(overflow));
 
     // ---------------------------------------------------------------------------------------- observer

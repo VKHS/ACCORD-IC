@@ -15,7 +15,7 @@ and routed for the ZU3EG, and no number here is a measurement. The table at the 
 3. [The tap](#3-the-tap-the-base-engine-is-never-held-back)
 4. [The two IPs](#4-the-two-ips)
 5. [The shell](#5-the-shell-queues-payload-buffer-deadline-probe)
-6. [Time](#6-time) · 7. [Cells](#7-cells) · 8. [Building it](#8-building-it) · 9. [What was run](#9-what-was-run-and-what-was-not)
+6. [Time](#6-time) · 7. [Cells and paths](#7-cells-and-paths) · 8. [Building it](#8-building-it) · 9. [What was run](#9-what-was-run-and-what-was-not)
 
 ## 1. The overlay: PS and PL
 
@@ -33,7 +33,7 @@ The clock is `pl_clk0` at 200 MHz for everything, so there is no clock crossing.
 
 | Module | What it does |
 |---|---|
-| `accord_reg_bridge.v` | takes the accesses of the PS (AXI4 with IDs and bursts) and gives them, word by word, to one of two register blocks; an address nobody has answers with an error and not with silence |
+| `accord_reg_bridge.v` | takes the accesses of the PS (AXI4 with IDs and bursts) and gives them, word by word, to one of two register blocks, with registers on both sides; an address nobody has answers with an error and not with silence |
 | `accord_axil_decoder.v` | inside the accelerator: probe, producer IP, checker IP |
 | `accord_dma.v` | a read channel for images and a write channel for results, with the registers of the AXI DMA in direct mode; bursts of at most 16 beats that stay inside 128 bytes; it asks only for what its queue can take, so no beat waits on the port |
 | `accord_system.v` | the accelerator: base engine and relation path |
@@ -196,13 +196,15 @@ paper's Fig. 1.
 
 Frames enter and leave in the same order, so the timer keeps one saturating cycle counter per frame in the system. A counter
 starts with the header word of the frame's image and is released by the last word of its output packet; `expired` says that the
-oldest frame is too old. The timer watches two handshakes and drives neither stream, and nothing of the producer reaches it.
+oldest frame is too old. The timer watches two handshakes and drives neither stream, and nothing of the producer reaches it. It sees them
+through a register, and its verdict leaves through another, so that no path runs from the streams through the timer into the checker IP; the two
+cycles are taken off its limit. `hw/formal/verdict.v` proves on the shell that `expired` rises in the same cycle as it would without the registers.
 
 A deadline that passes just after the checker IP has looked is noticed at its next look; then the output packet is still to be
 written, and frames that waited behind this one leave after it. The timer therefore expires `T_GUARD` cycles before `T_max` =
 80,000 (0.40 ms at 200 MHz). `accord.shell.guard` derives the band from the loops of the source: twice the longest piece of work,
 the output packet with its stream stalled as long as the envelope allows, and the way out for the other frames that can be in the
-system: 2,032 cycles with 10 classes. On the generated checker IP the longest reaction observed is 557 cycles, over 490 deadlines
+system: 2,032 cycles with 10 classes. On the generated checker IP the longest reaction observed is 557 cycles, over 437 deadlines
 in every phase of the service.
 
 ![a deadline in every phase](figures/path_deadline.svg)
@@ -241,9 +243,9 @@ same quantities for this one.
 | Cycles | This repository, simulated RTL | Paper, optimized build, measured |
 |---|---|---|
 | base logits ready | 30,380 (100 classes), 30,199 (digits) | 30.8k |
-| an image that exits, whole overlay, call to result in memory | 30,612 | – |
-| an image that does not exit, 100 classes, at the paper's load | 32,745 to 33,369 | p99 of all frames 31.6k, p99.9 36.0k |
-| frame interval | 21,133 (100 classes), 20,878 (digits), 21,433 (digits, overlay with its DMA) | 31.0k |
+| an image that exits, whole overlay, call to result in memory | 30,701 | – |
+| an image that does not exit, 100 classes, at the paper's load | 32,378 to 33,019 | p99 of all frames 31.6k, p99.9 36.0k |
+| frame interval | 21,134 (100 classes), 20,889 (digits), 21,431 (digits, overlay with its DMA) | 31.0k |
 
 The relation path adds little because its trunk works along with the engine:
 
@@ -252,20 +254,39 @@ The relation path adds little because its trunk works along with the engine:
 The run with 100 classes has the sizes of the paper's CIFAR-100 design and random tables; its images are chosen so that they ask for as
 many relations, and close them as early, as the paper reports.
 
-A cycle count is a property of this RTL. That it runs at 200 MHz is the target the HLS tool scheduled for and has to be
-confirmed by place and route.
+A cycle count is a property of this RTL. That it runs at 200 MHz has to be confirmed by place and route; section 7 says what is known
+about the paths.
 
-## 7. Cells
+## 7. Cells and paths
 
 ![cells by trust layer](figures/path_area.svg)
 
 `hw/synth/run.py --all` maps the whole design with Yosys, for the digits (10 classes, the overlay you can build) and, with
-`--design load`, for the sizes of the paper's design. At those sizes it takes 50.1k LUTs, 51.4k flip-flops, 282 DSP blocks and
-111 block RAMs, which are 71 %, 36 %, 78 % and 51 % of the ZU3EG. The paper's design is smaller: 31.1k, 47.6k, 75 and 46 after
+`--design load`, for the sizes of the paper's design. At those sizes it takes 47.8k LUTs, 53.3k flip-flops, 257 DSP blocks and
+107 block RAMs, which are 68 %, 38 %, 71 % and 50 % of the ZU3EG. The paper's design is smaller: 31.1k, 47.6k, 75 and 46 after
 routing. Its base engine and this one are of similar size in LUTs; the difference lies in the DSP blocks of the engine and in the two
 IPs, for which the paper uses Vitis HLS.
 
-This is an estimate without placement, routing or timing.
+**What the netlist says about the clock.** A clock period has to cover the longest path from one register to the next, and how long a path
+takes is known only after place and route. The netlist says how many levels of logic lie on it, counted as Vivado's timing report counts them.
+
+| Levels on the deepest path; register inputs behind more than ten | digits, 10 classes | 100 classes, the paper's sizes |
+|---|---|---|
+| shell | 8; none | 8; none |
+| base engine | 8; none | 7; none |
+| producer IP | 10; none | 10; none |
+| checker IP | 12; 51 of 29,915 | 11; 42 of 31,563 |
+| the whole overlay, mapped as one design | 12; 43 of 98,713 | 10; none |
+
+For comparison, the same tools give [PicoRV32](https://github.com/YosysHQ/picorv32) with its AXI port six levels at most, and its README reports 1.4 ns
+for it on a Kintex UltraScale+ device one speed grade faster than the ZU3EG of the board.
+
+What keeps the paths short: the state machines of the IPs have one register bit per state, their schedule leaves 27 % of the period free, and the kernels
+say how wide a number is ([OPEN_HLS.md](OPEN_HLS.md#the-schedule-and-the-clock)); registers stand where the control of one block would run on into the
+next, around the timer and in the bridge to the PS. Paths through a multiplier are not in the table. In the generated Verilog the registers of a product stand
+behind it, and Vivado takes them into the DSP block, which Yosys does not.
+
+These are estimates without placement and routing. The timing report of an implemented design would replace them.
 
 ## 8. Building it
 
@@ -298,6 +319,15 @@ A network of your own can run as RTL first, without Vivado: `hw/ultra96/bringup.
    script, and no bitstream is delivered.
 3. The folder `board/` holds what the board needs: `accord.bit`, `accord.hwh`, contract, tables, `overlay.json`.
 
+If 200 MHz is missed, `timing_summary.rpt` names the paths, and there are two ways on. A slower clock is enough for a first session on the board; the
+deadline stays 80,000 cycles and lasts longer. A tighter schedule makes the paths of the IPs shorter and costs cycles:
+
+```bash
+ACCORD_CLOCK_MHZ=150 make overlay
+python3 hls/bambu/build.py --contract digits --period 3 --out build/ips
+hw/ultra96/build_overlay.sh models/digits/contract.json models/digits/engine.npz build/overlay build/ips
+```
+
 On the board:
 
 ```bash
@@ -323,7 +353,7 @@ is one of the open tasks in [CONTRIBUTING.md](../CONTRIBUTING.md).
 | **The accelerator as RTL** | `hw/rtl/accord_system.v`, `models/digits/rtl` | images in, logits out, under the PS driver: every visible word, flag and counter as in the reference, alone, back to back, with pauses, and with a producer that is started late; with the digits, and with 100 classes and the paper's load |
 | The relation path on its own | `hw/rtl/accord_path.v`, `hw/gen` | seven scenarios on each of two contracts and one at the paper's sizes and load; a hostile producer; a deadline in every phase |
 | **The overlay as RTL** | `hw/rtl/accord_ultra96.v` | from port to port, with a memory that is late and pauses, and checks the AXI rules |
-| Hand-written blocks | `hw/rtl/` | proved by k-induction at the parameters used; layer separation read from the netlist; Yosys cell estimate; 58 injected defects found |
+| Hand-written blocks | `hw/rtl/` | proved by k-induction at the parameters used; layer separation read from the netlist; Yosys cell estimate; 64 injected defects found |
 | Overlay scripts | `hw/ultra96/overlay.tcl`, `build_overlay.sh` | run under a recording stand-in that checks cells, connections, parameters and error exits; **not run in Vivado** |
 | HLS script | `hls/scripts/run_hls.tcl` | run under a recording stand-in; **not run in Vitis HLS** |
 | Bring-up, energy campaign, reduction | `hw/ultra96/bringup.py`, `hw/measure/`, `accord/measure/` | the comparison on the simulated overlay, the reduction on constructed traces; **no board run** |

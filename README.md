@@ -36,16 +36,16 @@ make demo-rtl         # images through the whole accelerator as RTL; needs veril
 
 ```text
 frame  outcome       cycles in the system    at 200 MHz  equal to the reference
-    0  commit              36,314            181.6 us   yes
-    1  commit              35,395            177.0 us   yes
-    2  commit              36,795            184.0 us   yes
-    3  commit              38,226            191.1 us   yes
-    4  commit              35,020            175.1 us   yes
+    0  commit              36,073            180.4 us   yes
+    1  commit              34,968            174.8 us   yes
+    2  commit              36,962            184.8 us   yes
+    3  commit              38,448            192.2 us   yes
+    4  commit              34,592            173.0 us   yes
   ...
     8  exit                30,268            151.3 us   yes
     9  exit                30,268            151.3 us   yes
   ...
-PASS images    12 digits, every word equal; exits after 30,268 cycles, relations add 1,683 to 8,027  [7 s]
+PASS images    12 digits, every word equal; exits after 30,268 cycles, relations add 1,555 to 8,249  [7 s]
 ```
 
 Each row is a handwritten digit. The base engine, a convolutional network in 3 to 6 bits, reads it and is sure of its answer, or it
@@ -71,10 +71,10 @@ repository through an open HLS tool. Every word is compared with the integer ref
 | Against full 10-bit service | equal accuracy within ±0.25 pp, **51.0 %** lower energy–delay product | – |
 | Neighbour sets certified from 6 of 10 bits | **87 %** | 78 % on the digits |
 | Base logits ready | 30.8k cycles | **30,380** cycles with 100 classes |
-| An image every | 31.0k cycles | **21,133** cycles |
-| Result of an image that needs relations | p99 of all images 31.6k cycles | 32,745 to 33,369 cycles at the paper's load |
+| An image every | 31.0k cycles | **21,134** cycles |
+| Result of an image that needs relations | p99 of all images 31.6k cycles | 32,378 to 33,019 cycles at the paper's load |
 | Wrong neighbours made visible | 0 in the board campaigns | **0** among 114 million in the C++ model, 0 of 2.63 million injected faults |
-| LUTs of the ZU3EG | 31.1k after routing | 50.1k (Yosys estimate) |
+| LUTs of the ZU3EG | 31.1k after routing | 47.8k (Yosys estimate) |
 
 The right column has not been on a board. The overlay is complete and simulated from port to port, and the step that is missing is a Vivado
 build ([what was run, and what was not](docs/HARDWARE.md#9-what-was-run-and-what-was-not)). [Three kinds of numbers](#three-kinds-of-numbers) keeps
@@ -227,7 +227,7 @@ checker takes them up, reads the granted rows and commits.*
 
 <img src="docs/figures/system_stream.svg" width="100%" alt="Images back to back">
 
-*Figure 16. Images back to back. The next image enters while the last one is still being worked on, so a result leaves every 20,878 cycles although each
+*Figure 16. Images back to back. The next image enters while the last one is still being worked on, so a result leaves every 20,889 cycles although each
 image takes more than 30,000. Relation work hides behind the engine: it changes when a result leaves, and not how often.*
 
 <img src="docs/figures/cycles_and_paper.svg" width="100%" alt="Cycles of this RTL beside those the paper reports">
@@ -297,8 +297,8 @@ by record and is never far behind it. Below, one record at a scale at which its 
 
 <img src="docs/figures/path_budget.svg" width="100%" alt="What the relation path adds after the base logits, and what a requested destination costs">
 
-*Figure 26. (a) What the relation path adds after the base logits: at the paper's load 2,875 cycles on average, a tenth of the engine's latency. (b) What a
-requested destination costs: 130 cycles if six bits are enough, and more with every plane that has to be disclosed.*
+*Figure 26. (a) What the relation path adds after the base logits: at the paper's load 2,506 cycles on average, 8 % of the engine's latency. (b) What a
+requested destination costs: 133 cycles if six bits are enough, and more with every plane that has to be disclosed.*
 
 ### The shell
 
@@ -320,7 +320,7 @@ expires a guard band before `T_max`. Fourteen mutated timers are each caught by 
 
 <img src="docs/figures/path_deadline.svg" width="100%" alt="A deadline in every phase of the service">
 
-*Figure 29. The deadline of one frame moved over its whole service, 490 times. The checker looks at the timer between any two pieces of
+*Figure 29. The deadline of one frame moved over its whole service, 437 times. The checker looks at the timer between any two pieces of
 its work; the longest reaction is 557 cycles, a quarter of the guard band.*
 
 <img src="docs/figures/layer_cones.svg" width="100%" alt="Which inputs of the shell reach which outputs">
@@ -444,20 +444,20 @@ All values are the paper's; the scatter points of (a) and (c) were read from its
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 641 tests pass (each part is skipped where its tool is missing: `ap_int.h`, PyTorch and Brevitas, tclsh, Icarus Verilog, Yosys and Z3, Verilator, Bambu, nbclient) | `pytest` |
+| Test suite | 651 tests pass (each part is skipped where its tool is missing: `ap_int.h`, PyTorch and Brevitas, tclsh, Icarus Verilog, Yosys and Z3, Verilator, Bambu, nbclient) | `pytest` |
 | **The complete accelerator as RTL**, image in, logits out | digits alone, back to back, with pauses, and with a producer that is started late: every visible word, flag and counter equals the reference; the same with 100 classes at the paper's load | `make path` |
 | **The Ultra96-V2 overlay as RTL**, from port to port of the PS | 5 scenario runs reproduce their record; every word as in the reference at any speed of the memory; no AXI rule broken | `make ultra96` |
 | **The base engine** | lattice and logits equal the integer model, with 10 and with 100 classes | `make engine` |
 | The relation path alone, both IPs as generated Verilog | 15 scenario runs on three contracts reproduce their record, also with a producer that lies in 21 ways and with a deadline in every phase | `make path` |
-| The generated Verilog belongs to the sources | regenerated and compared file by file | `make hls-open` |
-| Proofs of the shell, the tap, the control blocks, the decoder, the DMA and the bridge; separation of the layers | all 18 instances proved by k-induction at the parameters of the design, 27 covers reached; 10 of 10 cone checks pass | `make formal` |
-| Defects injected into the RTL | 64 of 64 caught: 52 by a proof, 6 by the cone check, 6 by the comparison of the base engine | `make mutation` |
+| The generated Verilog belongs to the sources | regenerated and compared file by file; the rewritten state machines equal the tool's in every state | `make hls-open` |
+| Proofs of the shell, the tap, the control blocks, the decoder, the DMA and the bridge; separation of the layers | all 19 instances proved by k-induction at the parameters of the design, 29 covers reached; 10 of 10 cone checks pass | `make formal` |
+| Defects injected into the RTL | 70 of 70 caught: 58 by a proof, 6 by the cone check, 6 by the comparison of the base engine | `make mutation` |
 | C simulation of the kernels and the two IPs, two design points | 0 mismatches against the golden vectors; every attack refused; every top-level check passes | `make csim` |
 | Word lengths | every narrowed signal inside its derived width; same results with `ap_int` storage and datapaths | `make csim-widths` |
-| Mutation testing of the kernels and top levels | 88 of 88 mutants detected | `make mutation` |
+| Mutation testing of the kernels and top levels | 95 of 95 mutants detected | `make mutation` |
 | Seeded campaigns of the C++ kernels | 8.2 million honest frames and 2.6 million injected faults in 23 classes: no identity, visibility, admission or liveness event | `make campaign` (smoke), `make campaign-full` |
 | RTL lint, timer testbench | no warning; 32 checks pass; 14 of 14 mutated timers caught | `make rtl` |
-| Cell estimate | the overlay at the sizes of the paper's design: 50,093 LUT, 51,436 FF, 282 DSP, 111 RAMB36 (Yosys, UltraScale+; not a Vivado result) | `make synth-all` |
+| Cell estimate | the overlay at the sizes of the paper's design: 47,757 LUT, 53,320 FF, 257 DSP, 107 RAMB36 (Yosys, UltraScale+; not a Vivado result) | `make synth-all` |
 | PS driver without hardware | on the integer model, on the RTL of the accelerator and on the RTL of the overlay, with equal results and counters; a notebook | `make demo`, `make demo-rtl`, `make notebook` |
 | The paper's derived numbers | 183 of 183 agree within rounding | `make numbers` |
 | GNNACC tests and C simulation for Q = 1, 2, 4, 8 | every test passes | `make gnnacc-test`, `make gnnacc-csim` |

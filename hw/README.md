@@ -10,7 +10,7 @@ The programmable logic of the Ultra96-V2 overlay, everything around the C++ of `
 | `path/` | the accelerator as RTL under the PS driver: digits one at a time, in a burst, with pauses; and the relation path alone with overload, faults, every deadline, a producer that lies; `points.py`: the relation path with other numbers of tokens and lattice widths | Verilator, g++ (`make path`, `make demo-rtl`); with Bambu and Yosys `make points` |
 | `sbe/` | the base engine alone, against its integer model | Verilator, g++ (`make engine`) |
 | `formal/` | proofs of the hand-written blocks and the cone check of the layers | Yosys, SymbiYosys, Z3 (`make formal`) |
-| `synth/` | cell estimate of the blocks and of the overlay | Yosys (`make synth-estimate`, `make synth-all`) |
+| `synth/` | cell estimate of the blocks and of the overlay, and how many levels of logic stand between two registers | Yosys (`make synth-estimate`, `make synth-all`) |
 | `measure/` | the energy campaign on the board | PYNQ on the board |
 
 ## Blocks to take away

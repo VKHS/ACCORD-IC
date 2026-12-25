@@ -111,11 +111,12 @@ void accord_producer(axis_stream& s_frame, axis_stream& m_evidence, axis_stream&
         number = axis_word(s_frame.read());
         begun = true;
     }
+    const i32 ahead = static_cast<i32>(number - *retired);                // frames in flight before this one; negative if it has left
     // the frame window: NONREUSE frames are in flight, so the slot of this frame is still in use
-    if (static_cast<i32>(number - *retired) >= NONREUSE) return;
+    if (ahead >= NONREUSE) return;
     begun = false;
     const i64 id = head_id(head), epoch = head_epoch(head);
-    bool left = static_cast<i32>(*retired - number) > 0;                  // this frame has retired already
+    bool left = ahead < 0;                                                // this frame has retired already
 
     if (!left) m_evidence.write(axis_make(head_word(id, epoch, 0), false));
 tokens:
@@ -130,7 +131,7 @@ tokens:
     const Ranking rank = read_logits(s_frame, zB);
     const int order = *scheduler;             // the PS's settings, as they are when the frame's logits are here
     const i64 limit = *slack;
-    left = left | (static_cast<i32>(*retired - number) > 0);
+    left = left | (static_cast<i32>(number - *retired) < 0);
     const bool leaves = exits(rank);          // a frame that exits through the base engine costs no more relation work
     const bool skipped = !leaves && left;     // nobody waits for its result any more
     cnt[PC_FRAMES] += 1;

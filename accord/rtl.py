@@ -19,9 +19,9 @@ checker IP as the open HLS flow generates them from hls/ (hls/bambu/build.py).
 produce. Verilator turns either into a library (hw/path/model.cpp); the library also plays the DMA channels and the
 AXI4-Lite master at its pins.
 
-So a number read here is a number of clock cycles of generated RTL. It is not a measurement on a device: the
-schedule is the one of the open HLS tool for a 5 ns clock, no place and route has confirmed that clock on the
-ZU3EG, and the PS costs no time except for its register accesses.
+So a number read here is a number of clock cycles of generated RTL. It is not a measurement on a device: no place
+and route has confirmed the clock of 200 MHz on the ZU3EG, and the PS costs no time except for its register
+accesses.
 
 ``GateRtl`` is the same without the producer IP: the caller plays the producer, word by word, against the RTL of
 the trusted side.

@@ -14,7 +14,7 @@
     "AW": 6,
     "DW": 32
    },
-   "seconds": 2.7,
+   "seconds": 2.4,
    "instances": [
     "base_fifo",
     "out_fifo"
@@ -33,7 +33,7 @@
     "AW": 8,
     "DW": 32
    },
-   "seconds": 3.4,
+   "seconds": 2.8,
    "instances": [
     "witness_fifo"
    ],
@@ -51,7 +51,7 @@
     "AW": 11,
     "DW": 32
    },
-   "seconds": 3.5,
+   "seconds": 3.1,
    "instances": [
     "evidence_fifo",
     "frame_tap.words"
@@ -70,7 +70,7 @@
     "AW": 3,
     "DW": 32
    },
-   "seconds": 1.0,
+   "seconds": 1.1,
    "instances": [
     "frame_tap.numbers"
    ],
@@ -88,7 +88,7 @@
     "AW": 5,
     "DW": 64
    },
-   "seconds": 2.0,
+   "seconds": 1.7,
    "instances": [
     "dma.img.queue"
    ],
@@ -106,7 +106,7 @@
     "AW": 5,
     "DW": 66
    },
-   "seconds": 2.2,
+   "seconds": 1.5,
    "instances": [
     "dma.out.queue"
    ],
@@ -124,7 +124,7 @@
     "AW": 2,
     "DW": 4
    },
-   "seconds": 0.5,
+   "seconds": 0.4,
    "covers_reached": 2,
    "covers": 2,
    "what": "capacity; one arbitrary word comes out unchanged, once and in order; master side stable"
@@ -139,7 +139,7 @@
     "WORDS": 523,
     "DROP": 1
    },
-   "seconds": 55.2,
+   "seconds": 34.8,
    "instances": [
     "frame_tap"
    ],
@@ -158,7 +158,7 @@
     "WORDS": 4,
     "DROP": 1
    },
-   "seconds": 0.5,
+   "seconds": 0.6,
    "covers_reached": 2,
    "covers": 2,
    "what": "the base engine is never held back; a frame is taken whole or passed over whole, and every word of a taken one has its place"
@@ -171,7 +171,7 @@
    "parameters": {
     "AW": 9
    },
-   "seconds": 10.3,
+   "seconds": 7.7,
    "instances": [
     "payload_buffer"
    ],
@@ -186,18 +186,18 @@
    "kind": "prove",
    "status": "pass",
    "parameters": {
-    "T_MAX": 77968,
+    "T_MAX": 77966,
     "IN_WORDS": 769,
     "OUT_WORDS": 12,
     "DEPTH": 16,
     "AGE_BITS": 18
    },
-   "seconds": 3.3,
+   "seconds": 4.1,
    "instances": [
     "deadline_timer"
    ],
    "method": "k-induction",
-   "assertions": 16,
+   "assertions": 17,
    "induction_depth": 2,
    "what": "one arbitrary frame keeps its counter; elapsed and expired are its age; overflow stays"
   },
@@ -213,10 +213,42 @@
     "DEPTH": 4,
     "AGE_BITS": 4
    },
-   "seconds": 1.6,
+   "seconds": 1.8,
    "covers_reached": 4,
    "covers": 4,
    "what": "one arbitrary frame keeps its counter; elapsed and expired are its age; overflow stays"
+  },
+  {
+   "block": "verdict",
+   "task": "prove",
+   "kind": "prove",
+   "status": "pass",
+   "parameters": {},
+   "seconds": 49.6,
+   "instances": [
+    "shell"
+   ],
+   "method": "k-induction",
+   "assertions": 14,
+   "induction_depth": 3,
+   "what": "the registers around the timer: `expired` rises in the same cycle as without them, and falls two cycles after a frame has left"
+  },
+  {
+   "block": "verdict",
+   "task": "cover",
+   "kind": "cover",
+   "status": "pass",
+   "parameters": {
+    "T_MAX": 7,
+    "T_GUARD": 1,
+    "ENTER_WORDS": 2,
+    "OUT_WORDS": 3,
+    "TIMER_DEPTH": 4
+   },
+   "seconds": 9.5,
+   "covers_reached": 2,
+   "covers": 2,
+   "what": "the registers around the timer: `expired` rises in the same cycle as without them, and falls two cycles after a frame has left"
   },
   {
    "block": "probe",
@@ -227,7 +259,7 @@
     "OW": 13,
     "HIST_SHIFT": 12
    },
-   "seconds": 2.1,
+   "seconds": 4.5,
    "instances": [
     "probe"
    ],
@@ -245,7 +277,7 @@
     "OW": 4,
     "HIST_SHIFT": 1
    },
-   "seconds": 0.7,
+   "seconds": 0.9,
    "covers_reached": 3,
    "covers": 3,
    "what": "AXI4-Lite responses; maxima follow their inputs; one arbitrary histogram bin counts its retirements"
@@ -256,7 +288,7 @@
    "kind": "prove",
    "status": "pass",
    "parameters": {},
-   "seconds": 1.2,
+   "seconds": 0.9,
    "instances": [
     "producer.regs",
     "checker_ip.regs"
@@ -272,7 +304,7 @@
    "kind": "cover",
    "status": "pass",
    "parameters": {},
-   "seconds": 1.3,
+   "seconds": 1.0,
    "covers_reached": 3,
    "covers": 3,
    "what": "AXI4-Lite responses; every call of an IP was asked for, and none is begun twice; one arbitrary register byte and counter"
@@ -283,7 +315,7 @@
    "kind": "prove",
    "status": "pass",
    "parameters": {},
-   "seconds": 0.6,
+   "seconds": 0.7,
    "instances": [
     "control"
    ],
@@ -298,7 +330,7 @@
    "kind": "cover",
    "status": "pass",
    "parameters": {},
-   "seconds": 0.4,
+   "seconds": 0.6,
    "covers_reached": 3,
    "covers": 3,
    "what": "one answer per request, one at a time, from the block that was addressed; nothing reaches another block"
@@ -311,7 +343,7 @@
    "parameters": {
     "AW": 5
    },
-   "seconds": 7.6,
+   "seconds": 5.7,
    "instances": [
     "dma.img"
    ],
@@ -328,7 +360,7 @@
    "parameters": {
     "AW": 5
    },
-   "seconds": 1.3,
+   "seconds": 1.1,
    "covers_reached": 3,
    "covers": 3,
    "what": "exactly the beats that hold a transfer's words, in bursts AXI allows; the queue takes every beat that comes; requests and words keep still"
@@ -341,7 +373,7 @@
    "parameters": {
     "AW": 5
    },
-   "seconds": 9.5,
+   "seconds": 7.0,
    "instances": [
     "dma.out"
    ],
@@ -358,7 +390,7 @@
    "parameters": {
     "AW": 5
    },
-   "seconds": 1.1,
+   "seconds": 0.8,
    "covers_reached": 4,
    "covers": 4,
    "what": "every word at its place and none beyond the buffer, in bursts AXI allows whose beats are all there; requests and beats keep still"
@@ -369,12 +401,12 @@
    "kind": "prove",
    "status": "pass",
    "parameters": {},
-   "seconds": 2.6,
+   "seconds": 2.3,
    "instances": [
     "bridge"
    ],
    "method": "k-induction",
-   "assertions": 26,
+   "assertions": 30,
    "induction_depth": 3,
    "what": "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error; nothing is taken in reset"
   },
@@ -384,7 +416,7 @@
    "kind": "cover",
    "status": "pass",
    "parameters": {},
-   "seconds": 0.7,
+   "seconds": 1.2,
    "covers_reached": 3,
    "covers": 3,
    "what": "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error; nothing is taken in reset"

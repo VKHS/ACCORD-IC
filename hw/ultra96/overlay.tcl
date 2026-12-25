@@ -5,6 +5,9 @@
 #   <verilog>   the directory hw/ultra96/collect.py has filled: RTL, generated IPs, base engine, memory images, parameters.tcl
 #   <out_dir>   project and results: accord.bit, accord.hwh, timing.json, timing_summary.rpt, utilization.rpt
 #
+# The clock is the paper's, 200 MHz. ACCORD_CLOCK_MHZ in the environment asks for another one, for a first try on a board say; the
+# deadline stays the contract's number of cycles then, and lasts longer.
+#
 # The block design has three cells: the PS, its reset, and `accord`, the module hw/rtl/accord_ultra96.v, which holds the whole
 # accelerator with its DMA. Two AXI connections join them: M_AXI_HPM0_FPD to the registers, and the DMA to S_AXI_HP0_FPD. The
 # PS moves images and results and reads counters; nothing else leaves the programmable logic.
@@ -20,7 +23,7 @@ if {$argc != 2} { puts "usage: vivado -mode batch -source overlay.tcl -tclargs <
 set verilog   [file normalize [lindex $argv 0]]
 set out_dir   [file normalize [lindex $argv 1]]
 set part      xczu3eg-sbva484-1-e
-set clock_mhz 200
+set clock_mhz [expr {[info exists ::env(ACCORD_CLOCK_MHZ)] ? $::env(ACCORD_CLOCK_MHZ) : 200}]
 if {![file exists [file join $verilog parameters.tcl]]} { puts "ERROR: $verilog holds no design (hw/ultra96/collect.py)"; exit 1 }
 source [file join $verilog parameters.tcl]
 
@@ -63,8 +66,12 @@ make_wrapper -files [get_files accord_bd.bd] -top
 add_files -norecurse [glob [file join $out_dir project accord_overlay.gen sources_1 bd accord_bd hdl accord_bd_wrapper.v]]
 set_property top accord_bd_wrapper [current_fileset]
 update_compile_order -fileset sources_1
-# keep the hierarchy, so that the report can say what each layer takes
-set_property STEPS.SYNTH_DESIGN.ARGS.FLATTEN_HIERARCHY none [get_runs synth_1]
+# One synthesis run for everything, so that its options reach the accelerator as well. It optimises across the hierarchy and names
+# the cells after it, so the report can still say what each layer takes. Registers may move through logic, and the implementation
+# goes on improving paths after routing.
+set_property synth_checkpoint_mode None [get_files accord_bd.bd]
+set_property STEPS.SYNTH_DESIGN.ARGS.RETIMING true [get_runs synth_1]
+set_property strategy Performance_ExplorePostRoutePhysOpt [get_runs impl_1]
 launch_runs impl_1 -to_step write_bitstream -jobs 4
 wait_on_run impl_1
 open_run impl_1

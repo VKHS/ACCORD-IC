@@ -1,6 +1,6 @@
 {
  "tool": "Yosys 0.72+25",
- "flow": "synth_xilinx -family xcup; no placement, routing or timing; not a Vivado result",
+ "flow": "synth_xilinx -family xcup; no placement or routing; not a Vivado result",
  "shell": {
   "digits": {
    "blocks": {
@@ -66,8 +66,8 @@
     },
     "deadline_timer": {
      "layer": "trusted",
-     "lut": 587,
-     "ff": 386,
+     "lut": 597,
+     "ff": 388,
      "carry": 101,
      "bram36": 0,
      "bram18": 0,
@@ -76,8 +76,8 @@
     },
     "probe": {
      "layer": "observer",
-     "lut": 443,
-     "ff": 308,
+     "lut": 442,
+     "ff": 341,
      "carry": 50,
      "bram36": 0,
      "bram18": 0,
@@ -86,8 +86,8 @@
     }
    },
    "glue": {
-    "lut": 1,
-    "ff": 0,
+    "lut": 4,
+    "ff": 3,
     "carry": 0,
     "bram36": 0,
     "bram18": 0,
@@ -95,13 +95,18 @@
     "dsp": 0
    },
    "total": {
-    "lut": 1183,
-    "ff": 987,
+    "lut": 1195,
+    "ff": 1025,
     "carry": 233,
     "bram36": 5,
     "bram18": 1,
     "lutram": 17,
     "dsp": 0
+   },
+   "paths": {
+    "ends": 3466,
+    "deepest": 8,
+    "over_10": 0
    }
   },
   "load": {
@@ -168,8 +173,8 @@
     },
     "deadline_timer": {
      "layer": "trusted",
-     "lut": 577,
-     "ff": 386,
+     "lut": 594,
+     "ff": 388,
      "carry": 101,
      "bram36": 0,
      "bram18": 0,
@@ -178,8 +183,8 @@
     },
     "probe": {
      "layer": "observer",
-     "lut": 443,
-     "ff": 308,
+     "lut": 442,
+     "ff": 341,
      "carry": 50,
      "bram36": 0,
      "bram18": 0,
@@ -188,8 +193,8 @@
     }
    },
    "glue": {
-    "lut": 1,
-    "ff": 0,
+    "lut": 4,
+    "ff": 3,
     "carry": 0,
     "bram36": 0,
     "bram18": 0,
@@ -197,13 +202,18 @@
     "dsp": 0
    },
    "total": {
-    "lut": 1185,
-    "ff": 933,
+    "lut": 1204,
+    "ff": 971,
     "carry": 241,
     "bram36": 5,
     "bram18": 3,
     "lutram": 7,
     "dsp": 0
+   },
+   "paths": {
+    "ends": 2929,
+    "deepest": 8,
+    "over_10": 0
    }
   }
  },
@@ -216,17 +226,27 @@
    "bram36": 0,
    "bram18": 0,
    "lutram": 0,
-   "dsp": 0
+   "dsp": 0,
+   "paths": {
+    "ends": 2,
+    "deepest": 3,
+    "over_10": 0
+   }
   },
   "bridge": {
    "layer": "control",
-   "lut": 155,
-   "ff": 119,
+   "lut": 183,
+   "ff": 195,
    "carry": 18,
    "bram36": 0,
    "bram18": 0,
    "lutram": 0,
-   "dsp": 0
+   "dsp": 0,
+   "paths": {
+    "ends": 325,
+    "deepest": 5,
+    "over_10": 0
+   }
   },
   "dma": {
    "layer": "data",
@@ -236,7 +256,12 @@
    "bram36": 0,
    "bram18": 0,
    "lutram": 10,
-   "dsp": 0
+   "dsp": 0,
+   "paths": {
+    "ends": 1505,
+    "deepest": 6,
+    "over_10": 0
+   }
   }
  },
  "pl": {
@@ -245,23 +270,33 @@
    "ips": {
     "producer": {
      "layer": "speculative",
-     "lut": 8850,
-     "ff": 9406,
-     "carry": 1088,
-     "bram36": 12,
+     "lut": 7837,
+     "ff": 10579,
+     "carry": 968,
+     "bram36": 8,
      "bram18": 0,
-     "lutram": 149,
-     "dsp": 38
+     "lutram": 277,
+     "dsp": 29,
+     "paths": {
+      "ends": 26075,
+      "deepest": 10,
+      "over_10": 0
+     }
     },
     "checker": {
      "layer": "trusted",
-     "lut": 13065,
-     "ff": 12821,
-     "carry": 1320,
+     "lut": 11695,
+     "ff": 13418,
+     "carry": 1066,
      "bram36": 16,
      "bram18": 0,
-     "lutram": 361,
-     "dsp": 44
+     "lutram": 367,
+     "dsp": 28,
+     "paths": {
+      "ends": 31563,
+      "deepest": 11,
+      "over_10": 42
+     }
     }
    },
    "engine": {
@@ -365,6 +400,11 @@
      "bram18": 71,
      "lutram": 127,
      "dsp": 200
+    },
+    "paths": {
+     "ends": 43405,
+     "deepest": 7,
+     "over_10": 0
     }
    },
    "device": {
@@ -380,23 +420,33 @@
    "ips": {
     "producer": {
      "layer": "speculative",
-     "lut": 8639,
-     "ff": 9576,
-     "carry": 1126,
+     "lut": 7558,
+     "ff": 10526,
+     "carry": 961,
      "bram36": 1,
      "bram18": 0,
-     "lutram": 121,
-     "dsp": 38
+     "lutram": 105,
+     "dsp": 29,
+     "paths": {
+      "ends": 24250,
+      "deepest": 10,
+      "over_10": 0
+     }
     },
     "checker": {
      "layer": "trusted",
-     "lut": 12616,
-     "ff": 12017,
-     "carry": 1331,
+     "lut": 11089,
+     "ff": 13242,
+     "carry": 1034,
      "bram36": 9,
      "bram18": 0,
-     "lutram": 159,
-     "dsp": 44
+     "lutram": 161,
+     "dsp": 28,
+     "paths": {
+      "ends": 29915,
+      "deepest": 12,
+      "over_10": 51
+     }
     }
    },
    "engine": {
@@ -500,6 +550,11 @@
      "bram18": 65,
      "lutram": 30,
      "dsp": 180
+    },
+    "paths": {
+     "ends": 40264,
+     "deepest": 8,
+     "over_10": 0
     }
    },
    "device": {
@@ -508,6 +563,36 @@
     "ff": 141120,
     "bram36": 216,
     "dsp": 360
+   }
+  }
+ },
+ "as_one": {
+  "digits": {
+   "lut": 47392,
+   "ff": 51065,
+   "carry": 5359,
+   "bram36": 55,
+   "bram18": 67,
+   "lutram": 323,
+   "dsp": 237,
+   "paths": {
+    "ends": 98713,
+    "deepest": 12,
+    "over_10": 43
+   }
+  },
+  "load": {
+   "lut": 49287,
+   "ff": 51819,
+   "carry": 5529,
+   "bram36": 69,
+   "bram18": 75,
+   "lutram": 788,
+   "dsp": 257,
+   "paths": {
+    "ends": 104774,
+    "deepest": 10,
+    "over_10": 0
    }
   }
  }

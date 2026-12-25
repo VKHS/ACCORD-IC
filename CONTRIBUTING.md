@@ -59,7 +59,8 @@ Each says where to start and how to see that it is done.
 
 * **A Vivado build for the Ultra96-V2.** The one thing nobody has done yet. `make overlay` needs Vivado and nothing else, and writes the bitstream, a timing
   report and the utilisation by trust layer into `build/overlay`. Done when the two reports are in an issue, whatever they say: whether 200 MHz is met is the open
-  question of this repository.
+  question of this repository. [HARDWARE.md](docs/HARDWARE.md#8-building-it) has two ways on if it is not, a slower clock and a tighter schedule, and the worst paths of
+  the report say where the sources would have to change.
 * **A run on an Ultra96-V2**, with the files of that build: `hw/ultra96/bringup.py --board board --out bringup.json` compares every word of 297 images with the
   reference and prints what the probe counted. Done when the report is in an issue; `ledger/measured.json` is the place for its numbers.
 * **A new attack** on the checker, as above. Done when it is in `hostile` and the RTL and the reference agree on it.
@@ -73,15 +74,15 @@ Each says where to start and how to see that it is done.
 * **The IPs from Vitis HLS in the overlay.** `hls/scripts/run_hls.tcl` builds the two IPs with the paper's tool. Each needs a wrapper with the ports of
   `hw/rtl/accord_producer_ip.v` and `accord_checker_ip.v`, and `hw/ultra96/collect.py` an option to take them. Done when the overlay simulates with the Verilog
   Vitis writes, or when its block design validates.
-* **A faster last step.** With 100 classes half of what the relation path adds comes after the last claim: the correction multiplies one class after the other.
-  `hls/include/accord_graph.h` has the loop. Done when the stage `after the end record` of `contracts.load` in `ledger/rtl_path.json` falls and the C simulation still
-  agrees.
-* **A cheaper deadline timer.** `hw/rtl/accord_deadline_timer.v` has sixteen counters of 18 bits and takes 587 of the shell's
-  1,183 LUTs. One free-running counter and a queue of entry times would do. Its properties (`ifdef FORMAL`) stay as they are;
+* **A faster last step.** With 100 classes two fifths of what the relation path adds come after the last claim. The correction reads eight channels of a class in a cycle
+  (`HEAD_WORDS` in `hls/include/accord_graph.h`), three cycles per class, and the output packet takes two more, because the open tool cannot write a stream in a pipelined
+  loop. Done when the stage `after the end record` of `contracts.load` in `ledger/rtl_path.json` falls and the C simulation still agrees.
+* **A cheaper deadline timer.** `hw/rtl/accord_deadline_timer.v` has sixteen counters of 18 bits and takes 597 of the shell's
+  1,195 LUTs. One free-running counter and a queue of entry times would do. Its properties (`ifdef FORMAL`) stay as they are;
   done when `make formal` passes and `make synth-estimate` shows fewer cells.
 * **Fewer DSP blocks in the base engine.** It takes 180 with ten classes; the paper reports 57 for its base path. Where the products of a stage are built, and how many
   there are per cycle, is one line per stage in `accord/engine.py` (`FOLDING`). Done when `make engine` still passes and `make synth-all` shows a better balance.
-* **A smaller checker.** The generated checker takes 12.6k LUTs, the paper's gate 3.9k. `make synth-all` shows where they are.
+* **A smaller checker.** The generated checker takes 11.1k LUTs, the paper's gate 3.9k. `make synth-all` shows where they are.
 
 ### A project
 

@@ -62,7 +62,7 @@ def test_every_proof_and_every_cone_check_passes_and_equals_the_ledger(tmp_path)
     assert parts["path"] == ["control", "shell", "producer", "checker_ip"] and parts["system"] == ["base_engine", "relation_path"]
     assert parts["ultra96"] == ["bridge", "dma", "accelerator"] and parts["dma"] == ["img", "out"] and parts["dma_mm2s"] == parts["dma_s2mm"] == ["queue"]
     assert len(parts["pl_shell"]) == 8 and parts["frame_tap"] == ["words", "numbers"]
-    want = [*parts["pl_shell"], *(f"frame_tap.{k}" for k in parts["frame_tap"]),          # the shell with the queues of its tap
+    want = ["shell", *parts["pl_shell"], *(f"frame_tap.{k}" for k in parts["frame_tap"]),  # the shell, its blocks and the queues of its tap
             "control", "producer.regs", "checker_ip.regs",                                 # the control logic around the IPs
             "bridge", *(f"dma.{k}" for k in parts["dma"]), *(f"dma.{k}.queue" for k in parts["dma"])]          # and around the accelerator
     assert sorted(instances) == sorted(want)
@@ -95,7 +95,7 @@ def test_the_proofs_are_for_the_parameters_the_shell_has_at_the_anchor():
             ("axis_fifo", "read"): {"AW": 5, "DW": 64}, ("axis_fifo", "write"): {"AW": 5, "DW": 66}, ("dma_mm2s", "prove"): {"AW": 5},
             ("dma_s2mm", "prove"): {"AW": 5}, ("tdp_ram", "prove"): {"AW": P["AW_PAYLOAD"]},
             ("frame_tap", "prove"): {"AW": P["AW_FRAME"], "WORDS": P["FRAME_WORDS"], "DROP": 1},
-            ("deadline_timer", "prove"): {"T_MAX": P["T_MAX"] - P["T_GUARD"], "IN_WORDS": P["IMAGE_WORDS"], "OUT_WORDS": P["OUT_WORDS"],
+            ("deadline_timer", "prove"): {"T_MAX": P["T_MAX"] - P["T_GUARD"] - 2, "IN_WORDS": P["IMAGE_WORDS"], "OUT_WORDS": P["OUT_WORDS"],
                                           "DEPTH": P["TIMER_DEPTH"], "AGE_BITS": age_bits},
             ("probe", "prove"): {"OW": 13, "HIST_SHIFT": P["HIST_SHIFT"]}}
     assert P["AW_OUT"] == P["AW_BASE"] and P["AW_FRAME"] == P["AW_EVIDENCE"]      # one proof covers two queues of a size
@@ -136,7 +136,8 @@ PROOF_MUTANTS = [
     ("deadline_timer", "an age counter wraps at its top", "if (live[k] && age[k] != {AGE_BITS{1'b1}}) age[k] <= age[k] + 1'b1;",
      "if (live[k]) age[k] <= age[k] + 1'b1;"),
     ("probe", "the read response is withdrawn before it is taken", "end else if (s_axi_rready) s_axi_rvalid <= 1'b0;", "end else s_axi_rvalid <= 1'b0;"),
-    ("probe", "the slowest frame is forgotten", "if (elapsed > max_age) max_age <= elapsed;", ""),
+    ("probe", "the slowest frame is forgotten", "if (age > max_age) max_age <= age;", ""),
+    ("probe", "a frame that retires as the statistics are cleared is counted", "left <= rst_n & ~clear & retire_strobe;", "left <= rst_n & retire_strobe;"),
     ("probe", "a queue's highest occupancy is not kept", "if (now_evidence > max_evidence) max_evidence <= now_evidence;", ""),
     ("ip_regs", "a start is given in the cycle of done, before the IP is back in its first state", "wire give    = owed & idle;", "wire give    = owed & (idle | done);"),
     ("ip_regs", "an IP that restarts itself runs once", "(wr_ctrl & s_axi_wdata[0]) | (done & restart)", "(wr_ctrl & s_axi_wdata[0])"),
@@ -160,22 +161,28 @@ PROOF_MUTANTS = [
     ("reg_bridge", "an address beside the blocks reaches the DMA", "block = {a[27:9] == 19'h8, a[27:10] == 18'h0};", "block = {a[12], a[27:10] == 18'h0};"),
     ("reg_bridge", "an error in the middle of a write burst is forgotten", "if (resp > worst) worst <= resp;", "worst <= resp;"),
     ("reg_bridge", "an address is taken in reset and never answered", "assign s_awready = wstate == IDLE & rst_n;", "assign s_awready = wstate == IDLE;"),
+    ("reg_bridge", "a word goes to the block of the word before it", "            wto   <= block(wnext);\n", ""),
+    ("reg_bridge", "a read is answered with the word of the other block", "rto[1] ? m_rdata[63:32] : rto[0] ? m_rdata[31:0]", "rto[1] ? m_rdata[31:0] : rto[0] ? m_rdata[63:32]"),
     ("frame_tap", "a frame is taken without room for all of it", "wire          fits    = occupancy <= ROOM & n_ready;", "wire          fits    = n_ready;"),
     ("frame_tap", "a full queue holds the base engine back", "assign s_tready = DROP != 0 ? 1'b1 :", "assign s_tready = DROP != 0 ? q_ready :"),
     ("frame_tap", "the rest of a frame that was passed over is taken", "wire          chosen  = heading ? (DROP == 0 | fits) : keep;",
      "wire          chosen  = heading ? (DROP == 0 | fits) : 1'b1;"),
     ("frame_tap", "the number of a frame goes out again and again", "told <= second;", "told <= 1'b0;"),
+    ("verdict", "the cycles of the registers are not taken off the limit", "localparam integer LATE = 2;", "localparam integer LATE = 0;"),
+    ("verdict", "the timer sees a frame leave before it has seen it enter", ".out_tvalid(sent),", ".out_tvalid(s_out_tvalid & s_out_tready),"),
+    ("verdict", "the verdict passes no register", "assign expired = verdict;", "assign expired = late;"),
 ] + [("deadline_timer", name, old, new) for name, old, new in TIMER_MUTANTS]
 PROOF_SAMPLE = {"a full queue takes a word", "the read port reads at the write port's address", "a retirement counts twice",
-                "starts at the second word of a packet", "a stalled output word counts as retired",
+                "starts again at the second word of a packet", "a stalled output word counts as retired",
                 "a start is given in the cycle of done, before the IP is back in its first state", "the empty quarter never answers",
                 "a read burst runs over its 128 bytes", "a transfer ends with beats in the queue", "an address beside the blocks reaches the DMA",
-                "a full queue holds the base engine back"}
+                "a full queue holds the base engine back", "the cycles of the registers are not taken off the limit"}
+FILE_OF = {"verdict": "accord_pl_shell.v"}                  # a proof whose block has another name
 
 
 @pytest.mark.parametrize("block,name,old,new", [m for m in PROOF_MUTANTS if FULL or m[1] in PROOF_SAMPLE], ids=lambda v: v if " " in str(v) else None)
 def test_a_block_with_a_defect_fails_its_proof(tmp_path, block, name, old, new):
-    root = mutated(tmp_path, f"accord_{block}.v", old, new)
+    root = mutated(tmp_path, FILE_OF.get(block, f"accord_{block}.v"), old, new)
     r = run(root, "--only", "proofs", "--block", block, "--timeout", "300")
     assert r.returncode == 1 and "FAIL" in r.stdout, f"the proofs of {block} pass with: {name}\n{r.stdout}{r.stderr}"
 
@@ -185,7 +192,7 @@ CONE_MUTANTS = [
     ("the producer can stall the base path", "base path", ".m_axis_tready(m_base_tready)", ".m_axis_tready(m_base_tready & ~s_evidence_tvalid)"),
     ("the read port can write the payload buffer", "payload write port", ".a_we(pa_we)", ".a_we(pa_we | {4{pb_en}})"),
     ("the probe's bus reaches the output path", "output path", ".s_axis_tvalid(s_out_tvalid)", ".s_axis_tvalid(s_out_tvalid & ~s_axi_arvalid)"),
-    ("the timer listens to the producer", "deadline timer", ".in_tvalid(enter_tvalid)", ".in_tvalid(enter_tvalid | s_witness_tvalid)"),
+    ("the timer listens to the producer", "deadline timer", "entered <= rst_n & enter_tvalid", "entered <= rst_n & (enter_tvalid | s_witness_tvalid)"),
     ("the tap holds the base engine back", "stream of the base engine", ".DROP(FRAME_DROP)", ".DROP(0)"),
     ("witness records can change the evidence queue", "evidence queue", ".s_axis_tdata(s_evidence_tdata)", ".s_axis_tdata(s_evidence_tdata ^ s_witness_tdata)"),
 ]

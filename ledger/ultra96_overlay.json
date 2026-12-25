@@ -12,26 +12,26 @@
    },
    "relation_frames": {
     "in_system": {
-     "min": 31883,
-     "median": 35495.0,
-     "max": 38225
+     "min": 31755,
+     "median": 35067.0,
+     "max": 38447
     },
     "for_the_ps": {
-     "min": 32206,
-     "median": 35834.0,
-     "max": 38615
+     "min": 32148,
+     "median": 35447.0,
+     "max": 38830
     }
    },
    "exit_frames": {
     "in_system": {
      "min": 30267,
-     "median": 30267.5,
+     "median": 30267.0,
      "max": 30269
     },
     "for_the_ps": {
-     "min": 30557,
-     "median": 30612.0,
-     "max": 30649
+     "min": 30695,
+     "median": 30701.0,
+     "max": 30715
     }
    },
    "traffic": {
@@ -60,12 +60,12 @@
     "base logits": 0,
     "exit": 24
    },
-   "cycles": 685850,
-   "cycles_per_frame": 21432.8,
-   "frames_per_second_at_200_mhz": 9331.5,
+   "cycles": 685797,
+   "cycles_per_frame": 21431.2,
+   "frames_per_second_at_200_mhz": 9332.2,
    "max_in_system": 2,
    "passed_over": 0,
-   "largest_age": 40390,
+   "largest_age": 40623,
    "expired": 0
   },
   "memory": {
@@ -76,9 +76,9 @@
     "jitter": 0,
     "idle_share": 0.0,
     "for_the_ps": {
-     "min": 35619,
-     "median": 36546.0,
-     "max": 37061
+     "min": 35295,
+     "median": 36439.0,
+     "max": 37271
     }
    },
    "ordinary": {
@@ -86,9 +86,9 @@
     "jitter": 20,
     "idle_share": 0.2,
     "for_the_ps": {
-     "min": 35748,
-     "median": 36634.0,
-     "max": 37144
+     "min": 35380,
+     "median": 36442.0,
+     "max": 37370
     }
    },
    "slow": {
@@ -96,9 +96,9 @@
     "jitter": 200,
     "idle_share": 0.6,
     "for_the_ps": {
-     "min": 36192,
-     "median": 37128.0,
-     "max": 37446
+     "min": 35752,
+     "median": 36952.0,
+     "max": 37880
     }
    }
   },
@@ -111,7 +111,7 @@
     "exit"
    ],
    "expired": 2,
-   "largest_age": 78017,
+   "largest_age": 78015,
    "t_max": 80000,
    "lattices_passed_over": 1,
    "payload_written": 0
@@ -132,7 +132,7 @@
      "words": 35149
     }
    },
-   "cycles_for_4096_words": 5474
+   "cycles_for_4096_words": 5531
   }
  }
 }

@@ -40,7 +40,7 @@ base engine (hw/rtl/accord_path.v). Both IPs are the Verilog the open HLS flow g
                back to back. The lattice comes ahead of the logits, token by token, at the times at which the base engine delivers it
 
 Cycle counts are cycles of this RTL. They are no measurement on a device, and the clock rate they are quoted with
-(200 MHz, the paper's) is the target the HLS tool scheduled for, not a timing report.
+(200 MHz, the paper's) has not been confirmed by place and route.
 
 Needs: verilator 5 and g++ (apt install verilator g++ make). The Verilog of the IPs is in hw/gen; making it anew
 needs the HLS tool (hls/bambu/build.py).

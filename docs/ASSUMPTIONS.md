@@ -140,7 +140,7 @@ Every number in the calibration report is a held-out statistic and is labelled `
   IPs do not, so a reset of the path means loading the bitstream again.
 * The PL model (`accord/pl.py`) has no clock. Cycles come from the simulation of the RTL (`hw/path`, `hw/sbe`, `hw/ultra96`).
 * The guard band of the deadline (2,032 cycles at the anchor) is a bound counted in loop iterations of the source, at two
-  cycles each. On the generated checker IP the longest reaction observed is 557 cycles, over 490 deadlines
+  cycles each. On the generated checker IP the longest reaction observed is 557 cycles, over 437 deadlines
   (`ledger/rtl_path.json`). For the output of another HLS tool it has to be measured again.
 * The producer knows a frame by the number the tap puts behind its header, for its frame window and for skipping frames that have left the gate.
   Both rules rest on the tap and the deadline timer seeing the same frames in the same order, which the base engine guarantees. A mistake there

@@ -407,8 +407,8 @@ def deadline(out: pathlib.Path, name: str = "path_deadline", ext: str = ".png") 
     ax.axhline(d["guard"], color=fs.INK2, lw=fs.pt(1.4), ls=(0, (5, 3)), zorder=2)
     ax.text(30, d["guard"] - 45, f"guard band: the timer expires {d['guard']:,} cycles before T_max", fontsize=7.5, color=fs.INK, va="top")
     k = int(np.argmax(np.where(isl, y, -1)))
-    side = 1 if x[k] < d["service_cycles"] * 0.7 else -1
-    ax.annotate(f"longest: {y[k]:,} cycles", (x[k], y[k]), xytext=(x[k] + side * 260, y[k] + 420), fontsize=7.5, color=fs.INK,
+    side, between = 1 if x[k] < d["service_cycles"] * 0.7 else -1, 500 * (y[k] // 500) + 250          # the text stands between two grid lines
+    ax.annotate(f"longest: {y[k]:,} cycles", (x[k], y[k]), xytext=(x[k] + side * 260, between if between > y[k] + 100 else between + 500), fontsize=7.5, color=fs.INK,
                 ha="left" if side > 0 else "right", va="center", arrowprops=dict(arrowstyle="-", color=fs.BASE, lw=fs.pt(1), shrinkA=0, shrinkB=fs.pt(3)), zorder=6)
     first = int(x[~isl].min())
     ax.text(first - 60, 1330, "after the last look at the timer,\nthe one of the Commit", fontsize=7.5, color=fs.INK2, ha="right", va="center", linespacing=1.25)

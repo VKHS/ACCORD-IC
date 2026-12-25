@@ -198,6 +198,9 @@ def test_the_overlay_has_the_papers_clock_deadline_and_queue_depths(tmp_path):
     c = Digits().contract
     check_parameters(got, c, engine=True)
     assert got["T_MAX"] == ANCHOR.T_MAX == 80_000
+    # one synthesis run whose options reach the accelerator, and an implementation that aims at the clock
+    assert prop[("accord_bd.bd", "synth_checkpoint_mode")] == "None" and prop[("synth_1", "STEPS.SYNTH_DESIGN.ARGS.RETIMING")] == "true"
+    assert prop[("impl_1", "strategy")] == "Performance_ExplorePostRoutePhysOpt"
     # the defaults of the sources are the anchor's, so a simulation without parameters is a simulation of this design
     for module, engine in (("accord_ultra96", True), ("accord_system", True), ("accord_pl_shell", False)):
         src = (RTL / f"{module}.v").read_text()
@@ -235,6 +238,13 @@ def check_parameters(got: dict, c, engine: bool = False):
 @pytest.mark.parametrize("engine", [False, True])
 def test_the_parameters_follow_the_contract(make, engine):
     check_parameters(shell.parameters(make(), engine), make(), engine)
+
+
+@needs_tcl
+def test_another_clock_can_be_asked_for_and_is_written_down(tmp_path):
+    r, out, rec = build(tmp_path, collected(tmp_path), ACCORD_CLOCK_MHZ=150)
+    assert r.returncode == 0 and ["prop", "ps", "CONFIG.PSU__CRL_APB__PL0_REF_CTRL__FREQMHZ", "150"] in rec
+    assert json.loads((out / "timing.json").read_text())["clock_mhz"] == 150 and "at 150 MHz" in r.stdout
 
 
 @needs_tcl
@@ -367,14 +377,14 @@ def test_deadline_timer_rtl_passes_its_testbench(tmp_path):
 # (what the edit breaks, text in the RTL, replacement)
 TIMER_MUTANTS = [
     ("expires one cycle early", "head_age > T_MAX", "head_age >= T_MAX"),
-    ("starts at the second word of a packet", "(in_word == 16'd0)", "(in_word == 16'd1)"),
+    ("starts again at the second word of a packet", "at_header <= in_word == IN_WORDS - 1;", "at_header <= in_word == 16'd0;"),
     ("a retired frame keeps its counter", "head <= head + 1'b1;", "head <= head;"),
     ("a frame without a counter goes unnoticed", "if (push & ~push_ok) overflow <= 1'b1;", ""),
     ("a stalled word counts", "wire in_beat   = in_tvalid & in_tready;", "wire in_beat   = in_tvalid;"),
-    ("retires one word early", "(out_word == OUT_WORDS - 1) & (count != 0)", "(out_word == OUT_WORDS - 2) & (count != 0)"),
+    ("retires one word early", "out_word == OUT_WORDS - 2;", "out_word == OUT_WORDS - 3;"),
     ("a new frame inherits an old age", "age[tail]  <= {AGE_BITS{1'b0}};", "age[tail]  <= age[tail];"),
-    ("a stray output packet frees a counter", "(out_word == OUT_WORDS - 1) & (count != 0)", "(out_word == OUT_WORDS - 1)"),
-    ("every output word counts as a retired frame", "wire out_last  = out_beat & (out_word == OUT_WORDS - 1);", "wire out_last  = out_beat;"),
+    ("a stray output packet frees a counter", "wire pop       = out_last & (count != 0);", "wire pop       = out_last;"),
+    ("every output word counts as a retired frame", "wire out_last  = out_beat & at_last;", "wire out_last  = out_beat;"),
     ("a stalled output word counts as retired", "wire out_beat  = out_tvalid & out_tready;", "wire out_beat  = out_tvalid;"),
     ("the retired count survives a reset", "retired <= 32'd0;", ""),
     ("the retired count stops while no frame is tracked", "if (out_last) retired <= retired + 32'd1;", "if (pop) retired <= retired + 32'd1;"),

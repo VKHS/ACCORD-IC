@@ -8,6 +8,8 @@
     python3 hls/bambu/build.py --contract my.json   a contract of your own (Contract.to_json()), into build/bambu/my
     ... --write      into the folder the repository keeps for that contract: hw/gen (test), models/digits/rtl (digits)
     ... --check      the same, compared with that folder file by file
+    ... --period 4   a schedule for this clock period and no other (below), into build/
+    ... --plain      the state machines as the tool writes them, to compare (below), into build/
 
 The sources are the ones Vitis HLS builds (hls/scripts/run_hls.tcl); checker.cpp and producer.cpp next to this file
 only give the two top-level functions a plain name and this tool's interface directives. What comes out, per
@@ -18,14 +20,24 @@ contract:
     *.mem                                         initial contents of the memories ($readmemb, by file name)
     manifest.json                                 tool, options, contract, sources and what the tool reports
 
-One line of the tool's output is corrected, in every stream that is read without blocking. In the release used here
-such a read, when the stream is empty, stays pending and swallows the next word, which nobody then sees
-(hls/bambu/axis_read.cpp reproduces it in a few lines). ``corrected`` below cancels the pending read; the number of
-places is checked, so a release that writes this module differently is noticed.
+Two things are done to the tool's output:
 
-The clock target is 5 ns on a device of the tool's own library. It has none for the ZU3EG, so the schedule is one
-for a device of the same family of LUTs and DSP blocks, not a timing statement about the board. For cycles that
-does not matter: they are a property of the schedule, and hw/path runs the generated Verilog cycle by cycle.
+* One line is corrected, in every stream that is read without blocking. In the release used here such a read, when the
+  stream is empty, stays pending and swallows the next word, which nobody then sees (hls/bambu/axis_read.cpp reproduces
+  it in a few lines). ``corrected`` below cancels the pending read; the number of places is checked, so a release that
+  writes this module differently is noticed.
+* The state machine is written as one register bit per state (controller.py). Few register inputs are then left behind more
+  than ten levels of logic, and 9 % of the LUTs are saved (docs/OPEN_HLS.md has the numbers). With Verilator installed the
+  two forms are compared in every state.
+
+The board's clock is 5 ns. The schedule is made for 3.65 ns: 27 % of the period stay free for what the tool does not
+know, the reserve Vitis HLS keeps by default. The tool's library has no ZU3EG, so its delays are those of a device of
+the same family of LUTs and DSP blocks in the fastest grade, and the schedule is not a timing statement about the board.
+The cycles are a property of the schedule, and hw/path counts them in the generated Verilog.
+
+Whether the tool finds a schedule in which a loop starts an iteration every cycle can hang on a few hundredths of a
+nanosecond, in either direction. If a loop of an IP misses it at 3.65 ns, the periods next to it are tried as well, and
+the schedule with the fewest slow loops is taken. The manifest says which period each IP has.
 
 The executable is taken from --bambu, $BAMBU or the path (docs/OPEN_HLS.md says where to get it).
 """
@@ -49,12 +61,15 @@ KEPT = {"test": ROOT / "hw" / "gen", "digits": ROOT / "models" / "digits" / "rtl
 MANIFESTS = {"digits": ROOT / "models" / "digits" / "contract.json"}
 sys.path.insert(0, str(ROOT))
 
+sys.path.insert(0, str(HERE))
+import controller                                                                                    # noqa: E402
+
 RELEASE = "2026.11"
 DEVICE = "xcku060-3ffva1156"
-PERIOD_NS = 5
-OPTIONS = ["--std=c++17", "--compiler=I386_CLANG16", "-O2", "--generate-interface=INFER", f"--clock-period={PERIOD_NS}",
-           f"--device-name={DEVICE}", "--do-not-chain-memories"]
+CLOCK_NS, RESERVE = 5, 0.27                                          # the board's clock, and the part of it the schedule leaves free
+PERIODS = (round(CLOCK_NS * (1 - RESERVE), 2), 3.8, 3.5, 4.0)        # what the IPs are scheduled for: the first, unless a loop asks for another
 IPS = {"checker": ("chk_", 3), "producer": ("prd_", 1)}             # prefix; streams that are read without blocking
+SLOW = {"checker": 10, "producer": 6}                                # loops that cannot start an iteration every cycle (docs/OPEN_HLS.md says which)
 LIBRARY = "accord_hls_lib.v"
 BUILT_IN = ("test", "stress", "load")                                # the contracts of accord.demo
 
@@ -84,6 +99,10 @@ def source_digests() -> dict:
 
 
 # ------------------------------------------------------------------------------------------- the tool
+OPTIONS = ["--std=c++17", "--compiler=I386_CLANG16", "-O2", "--generate-interface=INFER", f"--device-name={DEVICE}", "--do-not-chain-memories"]
+ONE_BIT_PER_STATE = "--fsm-encoding=one-hot"                         # the form controller.py reads
+
+
 def find_tool(given: str | None = None) -> str | None:
     for cand in (given, os.environ.get("BAMBU"), "bambu"):
         if cand and shutil.which(cand):
@@ -105,12 +124,12 @@ def tool_command(exe: str) -> list[str]:
     return [exe]
 
 
-def run_tool(exe: str, which: str, contract_dir: Path, work: Path, timeout: int) -> Path:
+def run_tool(exe: str, which: str, contract_dir: Path, work: Path, timeout: int, period: float, options: list) -> Path:
     """One IP through the tool, in a new directory. Returns the directory."""
     if work.exists():
         shutil.rmtree(work)
     work.mkdir(parents=True)
-    cmd = [*tool_command(exe), str(HERE / f"{which}.cpp"), f"--top-fname=accord_{which}_hls", *OPTIONS, "-v2",
+    cmd = [*tool_command(exe), str(HERE / f"{which}.cpp"), f"--top-fname=accord_{which}_hls", *options, f"--clock-period={period:g}", "-v2",
            f"-I{HLS / 'include'}", f"-I{HLS / 'src'}", f"-I{contract_dir}"]
     r = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=timeout)
     (work / "log.txt").write_text(r.stdout + r.stderr, encoding="utf-8")
@@ -126,8 +145,22 @@ def report(log: str) -> dict:
     def number(what: str) -> int:
         got = re.findall(what + r":?\s+(\d+)", log)
         return int(got[-1]) if got else -1
-    return {"states": number("Number of states"), "loops_ii1": len(re.findall(r"\bII=1 solution found", log)),
-            "loops_ii2": len(re.findall(r"\bII=2 solution found", log)), "flip_flops": number(r"Total number of flip-flops in function \S+")}
+    fast, loops = len(re.findall(r"\bII=1 solution found", log)), len(re.findall(r"\bII=\d+ solution found|pipelining not possible for loop", log))
+    return {"states": number("Number of states"), "loops_every_cycle": fast, "other_loops": loops - fast,
+            "flip_flops": number(r"Total number of flip-flops in function \S+")}
+
+
+def schedule(exe: str, which: str, contract_dir: Path, work: Path, timeout: int, periods: tuple, options: list) -> tuple[Path, float]:
+    """One IP with the period of these at which the fewest loops are slow; the first that leaves none but those that always
+    are ends the search. Returns the directory and the period."""
+    best = None
+    for k, period in enumerate(periods):
+        where = run_tool(exe, which, contract_dir, work / f"{which}_{period:g}", timeout, period, options)
+        slow = report((where / "log.txt").read_text(encoding="utf-8"))["other_loops"]
+        best = min(best or (slow, k), (slow, k))
+        if slow <= SLOW[which]:
+            break
+    return work / f"{which}_{periods[best[1]]:g}", periods[best[1]]
 
 
 # ------------------------------------------------------------------------------------ the tool's output
@@ -185,15 +218,16 @@ def library_modules(text: str) -> tuple[str, dict]:
     return parts[0].rstrip() + "\n\n", mods
 
 
-def assemble(works: dict, out: Path, meta: dict) -> None:
-    """The files of both IPs into one directory, with the manifest."""
+def assemble(works: dict, out: Path, meta: dict, plain: bool = False) -> int:
+    """The files of both IPs into one directory, with the manifest. Returns how often the two forms of the state machines were
+    compared (0 without Verilator, and when they are left as they are)."""
     if out.exists():
         for old in [*out.glob("accord_*.v"), *out.glob("*.mem"), out / "manifest.json"]:
             old.unlink(missing_ok=True)
     out.mkdir(parents=True, exist_ok=True)
     note = ("// Generated from the C++ sources in hls/ by hls/bambu/build.py; do not edit. manifest.json in this directory\n"
             "// names the tool, its options, the contract and the sources.\n")
-    head, library, reports = "", {}, {}
+    head, library, reports, machines, texts = "", {}, {}, {}, {}
     for which, work in works.items():
         text = without_banner((work / f"accord_{which}_hls.v").read_text(encoding="utf-8"))
         text, ids = renumbered(corrected(text, which))
@@ -203,6 +237,10 @@ def assemble(works: dict, out: Path, meta: dict) -> None:
             assert text.count(f'"{name}"') >= 1, m.name
             text = text.replace(f'"{name}"', f'"{IPS[which][0]}{name}"')
             (out / f"{IPS[which][0]}{name}").write_bytes(m.read_bytes())
+        if not plain:
+            tools = text
+            text, machines[which] = controller.rewrite(tools)
+            texts[which] = (tools, text, work / "controller")
         (out / f"accord_{which}_hls.v").write_text(note + text, encoding="utf-8")
         h, mods = library_modules(without_banner((work / "panda_libtech.v").read_text(encoding="utf-8")))
         head = head or h
@@ -212,9 +250,13 @@ def assemble(works: dict, out: Path, meta: dict) -> None:
         reports[which] = report((work / "log.txt").read_text(encoding="utf-8"))
     (out / LIBRARY).write_text(note + head + "".join(library[k] for k in sorted(library)), encoding="utf-8")
     files = sorted([*out.glob("accord_*.v"), *out.glob("*.mem")])
-    manifest = {**meta, "corrected_stream_reads": {w: n for w, (_, n) in IPS.items()}, "report": reports,
+    manifest = {**meta, "corrected_stream_reads": {w: n for w, (_, n) in IPS.items()}, "state_machines": machines, "report": reports,
                 "sources": source_digests(), "files": {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in files}}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
+    if plain or shutil.which("verilator") is None:
+        return 0
+    with ThreadPoolExecutor(len(texts)) as pool:
+        return sum(pool.map(lambda t: controller.compare(*t), texts.values()))
 
 
 # -------------------------------------------------------------------------------------------- driver
@@ -228,13 +270,15 @@ def contract_header(contract: str, out: Path) -> str:
     return re.search(r"contract ([0-9a-f]{16})", r.stdout).group(1)
 
 
-def build(contract: str, out: Path, work: Path, exe: str, timeout: int = 1800) -> dict:
+def build(contract: str, out: Path, work: Path, exe: str, timeout: int = 1800, periods: tuple = PERIODS, plain: bool = False) -> dict:
     fingerprint = contract_header(contract, work / "include" / "accord_contract.h")
+    options = OPTIONS if plain else [*OPTIONS, ONE_BIT_PER_STATE]
     with ThreadPoolExecutor(len(IPS)) as pool:
-        works = dict(zip(IPS, pool.map(lambda w: run_tool(exe, w, work / "include", work / w, timeout), IPS)))
+        got = dict(zip(IPS, pool.map(lambda w: schedule(exe, w, work / "include", work, timeout, periods, options), IPS)))
     version, revision = tool_version(exe)
-    assemble(works, out, {"tool": f"Bambu (PandA) {version}", "revision": revision, "options": OPTIONS, "contract": fingerprint})
-    return json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+    n = assemble({w: where for w, (where, _) in got.items()}, out, {"tool": f"Bambu (PandA) {version}", "revision": revision, "options": options,
+                 "schedule_ns": {w: period for w, (_, period) in got.items()}, "contract": fingerprint}, plain)
+    return {**json.loads((out / "manifest.json").read_text(encoding="utf-8")), "compared": n}
 
 
 def main(argv=None) -> int:
@@ -242,6 +286,9 @@ def main(argv=None) -> int:
     ap.add_argument("--contract", default="test", help="test, digits, stress, load or a contract manifest (.json)")
     ap.add_argument("--out", type=Path, default=None, help="where the Verilog goes")
     ap.add_argument("--bambu", default=None, help="the tool's executable")
+    ap.add_argument("--period", type=float, default=None, help=f"clock period to schedule for, in ns (default {PERIODS[0]:g}, the {CLOCK_NS} ns of the "
+                    f"board's clock less a reserve of {100 * RESERVE:.0f} %%, or one next to it). Less gives shorter paths and more cycles")
+    ap.add_argument("--plain", action="store_true", help="leave the state machines as the tool writes them")
     ap.add_argument("--write", action="store_true", help="regenerate the folder the repository keeps for this contract")
     ap.add_argument("--check", action="store_true", help="compare the result with that folder")
     args = ap.parse_args(argv)
@@ -252,12 +299,18 @@ def main(argv=None) -> int:
     name = args.contract if args.contract in BUILT_IN else Path(args.contract).stem
     if (args.write or args.check) and args.contract not in KEPT:
         ap.error("the repository keeps the Verilog of " + " and ".join(KEPT))
+    if (args.write or args.check) and (args.period is not None or args.plain):
+        ap.error("the repository keeps the schedule this script finds, with rewritten state machines; anything else goes to build/ or to --out")
     kept = KEPT.get(args.contract)
     work = ROOT / "build" / "bambu" / name
     out = kept if args.write else (args.out or work / "verilog")
-    m = build(args.contract, out.resolve(), work / "work", exe)
+    m = build(args.contract, out.resolve(), work / "work", exe, periods=(args.period,) if args.period else PERIODS, plain=args.plain)
     for which, r in m["report"].items():
-        print(f"{which:9} {r['states']} states, {r['loops_ii1']} loops that start an iteration every cycle, {r['loops_ii2']} every second one")
+        print(f"{which:9} {r['states']} states at {m['schedule_ns'][which]:g} ns, {r['loops_every_cycle']} loops that start an iteration every cycle, "
+              f"{r['other_loops']} others")
+    if not args.plain:
+        print("state machines rewritten with one bit per state" + (f" and compared with the tool's in {m['compared']:,} settings" if m["compared"] else
+                                                                   "; not compared with the tool's (needs verilator)"))
     print(f"{m['tool']}, contract {m['contract']}: {len(m['files'])} files in {out}")
     if args.check:
         want = json.loads((kept / "manifest.json").read_text(encoding="utf-8"))

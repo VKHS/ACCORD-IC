@@ -104,6 +104,13 @@ def test_the_hardware_document_quotes_its_runs():
            f"{k(total['lut'])} LUTs, {k(total['ff'])} flip-flops, {total['dsp']} DSP blocks and {total['bram36'] + total['bram18'] / 2:.0f} block RAMs",
            f"which are {100 * share['lut']:.0f} %, {100 * share['ff']:.0f} %, {100 * share['dsp']:.0f} % and {100 * share['bram']:.0f} % of the ZU3EG",
            f"{ENGINE['100']['dense_equivalent_parameters']:,} parameters at {ENGINE['100']['stored_bits_per_parameter']:.2f} bits")
+    # the table of the longest paths
+    def paths(p: dict) -> str:
+        return f"{p['deepest']}; " + (f"{p['over_10']} of {p['ends']:,}" if p["over_10"] else "none")
+    pl = SYNTH["pl"]
+    rows = {"shell": lambda x: SYNTH["shell"][x], "base engine": lambda x: pl[x]["engine"], "producer IP": lambda x: pl[x]["ips"]["producer"],
+            "checker IP": lambda x: pl[x]["ips"]["checker"], "the whole overlay, mapped as one design": lambda x: SYNTH["as_one"][x]}
+    quotes("docs/HARDWARE.md", *(f"| {name} | {paths(of('digits')['paths'])} | {paths(of('load')['paths'])} |" for name, of in rows.items()))
     for ip, n in (("producer", st_.PC_COUNT), ("checker", st_.CC_COUNT)):
         assert re.search(rf"\| {ip} IP \| `ap_ctrl`[^|]* {n} counters", text("docs/HARDWARE.md")), ip
 
@@ -160,9 +167,15 @@ def test_the_open_flow_document_quotes_its_runs():
            f"| an exit, from the last base logit to the last word of the result | {im['exit_frames']['min'] - im['base_logits_ready']['min']} |",
            f"{after['min']} to {after['max']} with 10 classes",
            f"{load['requested_per_frame']} requested destinations per admitted frame, {load['degree_2_share']:.0f} % of them at degree 2, {load['closed_at']['q6']} % closed at q6")
-    # the fit per destination, from the recorded destinations
     import csv
     import numpy as np
+    # the first claim of the recorded frame: from its last word to the first word of a payload row
+    of: dict = {}
+    for x in csv.DictReader(open(ROOT / "docs" / "figures" / "data" / "path_frame_events.csv")):
+        of.setdefault(x["stage"], []).append((int(x["first_cycle"]), int(x["last_cycle"])))
+    taken = of["record"][0][1]
+    quotes("docs/OPEN_HLS.md", f"reading the first granted row | {min(a for a, _ in of['row read'] if a > taken) - taken - 1} |")
+    # the fit per destination, from the recorded destinations
     rows = list(csv.DictReader(open(ROOT / "docs" / "figures" / "data" / "path_records.csv")))
     q, w, cycles = (np.array([float(x[c]) for x in rows]) for c in ("query_planes", "candidate_transactions", "cycles"))
     _, per_query, per_candidate = np.linalg.lstsq(np.stack([np.ones(len(q)), q, w], 1), cycles, rcond=None)[0]

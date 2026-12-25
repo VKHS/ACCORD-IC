@@ -11,8 +11,9 @@ Two kinds of check:
 proofs   SymbiYosys with the Z3 solver. Each RTL block carries its properties in an ``ifdef FORMAL`` section;
          the .sby files of this directory prove them by k-induction for every instance of the shell, with the
          parameters it has at the anchor (accord.shell.parameters), for the register blocks and the address
-         decoder of hw/rtl/accord_path.v, and for the DMA channels and the bridge of hw/rtl/accord_ultra96.v. The covers
-         run on small instances and must all be reached, which shows that the properties are not satisfied vacuously.
+         decoder of hw/rtl/accord_path.v, and for the DMA channels and the bridge of hw/rtl/accord_ultra96.v. verdict.v
+         holds the shell itself to its timer. The covers run on small instances and must all be reached, which shows that
+         the properties are not satisfied vacuously.
 
 cones    Yosys on the shell at the anchor parameters. For every group of outputs the inputs in its cone of
          influence are listed from the flattened netlist (through registers and memories) and compared with
@@ -50,6 +51,8 @@ PROOFS = [
     ("tdp_ram", {"prove": ["payload_buffer"]}, "the read port returns what the write port wrote last and changes nothing"),
     ("deadline_timer", {"prove": ["deadline_timer"], "cover": None},
      "one arbitrary frame keeps its counter; elapsed and expired are its age; overflow stays"),
+    ("verdict", {"prove": ["shell"], "cover": None},
+     "the registers around the timer: `expired` rises in the same cycle as without them, and falls two cycles after a frame has left"),
     ("probe", {"prove": ["probe"], "cover": None},
      "AXI4-Lite responses; maxima follow their inputs; one arbitrary histogram bin counts its retirements"),
     ("ip_regs", {"prove": ["producer.regs", "checker_ip.regs"], "cover": None},
@@ -126,8 +129,13 @@ def parameters_of(name: str, task: str) -> dict:
     return {k: int(v) for k, v in re.findall(r"-set (\w+) (\d+)", m.group(1))} if m else {}
 
 
+def properties(name: str) -> Path:
+    """The file with the properties of a proof: the block itself, or a module of this directory that holds the block to them."""
+    return HERE / f"{name}.v" if (HERE / f"{name}.v").is_file() else ROOT / "hw" / "rtl" / f"accord_{name}.v"
+
+
 def run_proof(name: str, task: str, instances: list | None, build: Path, timeout: int) -> dict:
-    t = tools()
+    t, source = tools(), properties(name)
     prefix = build / name
     t0 = time.time()
     cmd = [t["sby"], "-f", "--prefix", str(prefix), "--yosys", t["yosys"], "--smtbmc", t["smtbmc"], f"{name}.sby", task]
@@ -144,13 +152,13 @@ def run_proof(name: str, task: str, instances: list | None, build: Path, timeout
         res["instances"] = instances
         res["method"] = "k-induction" if "successful proof by k-induction" in log else "none"
         m = re.findall(r"Trying induction in step (\d+)", log)
-        res["assertions"] = len(re.findall(r"\bassert\s*\(", (ROOT / "hw/rtl" / f"accord_{name}.v").read_text().split("`ifdef FORMAL")[1]))
+        res["assertions"] = len(re.findall(r"\bassert\s*\(", source.read_text().split("`ifdef FORMAL")[-1]))
         res["induction_depth"] = (max(map(int, m)) - min(map(int, m))) if m and rc == 0 else None
         if rc != 0:
             res["failed"] = sorted(set(re.findall(r"Assert failed in \w+: (\S+)", log)))
     else:
-        res["covers_reached"] = len(set(re.findall(r"Reached cover statement in step \d+ at \w+: (\S+)", log)))
-        res["covers"] = len(re.findall(r"\bcover\s*\(", (ROOT / "hw/rtl" / f"accord_{name}.v").read_text()))
+        res["covers_reached"] = len(set(re.findall(rf"Reached cover statement in step \d+ at \S+: ({source.name}\S+)", log)))
+        res["covers"] = len(re.findall(r"\bcover\s*\(", source.read_text()))
         if res["covers_reached"] != res["covers"]:
             res["status"] = "fail"
     return res

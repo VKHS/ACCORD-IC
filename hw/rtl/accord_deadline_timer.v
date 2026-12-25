@@ -52,13 +52,14 @@ module accord_deadline_timer #(
     reg [AB-1:0] head, tail;
     reg [AB:0]   count;
     reg [15:0]   in_word, out_word;
+    reg          at_header, at_last;                               // the next word that comes is a header; is the last of a packet
     integer      k;
 
     wire in_beat   = in_tvalid & in_tready;
     wire out_beat  = out_tvalid & out_tready;
-    wire push      = in_beat & (in_word == 16'd0);                 // the header word of an entering packet
-    wire out_last  = out_beat & (out_word == OUT_WORDS - 1);       // the last word of an output packet
-    wire pop       = out_beat & (out_word == OUT_WORDS - 1) & (count != 0);   // ... which frees the oldest counter
+    wire push      = in_beat & at_header;                          // the header word of an entering packet
+    wire out_last  = out_beat & at_last;                           // the last word of an output packet
+    wire pop       = out_last & (count != 0);                      // ... which frees the oldest counter
     wire push_ok   = push & (count != DEPTH || pop);
 
     always @(posedge clk) begin
@@ -68,6 +69,8 @@ module accord_deadline_timer #(
             count <= {(AB+1){1'b0}};
             in_word <= 16'd0;
             out_word <= 16'd0;
+            at_header <= 1'b1;
+            at_last <= OUT_WORDS == 1;
             retired <= 32'd0;
             overflow <= 1'b0;
             for (k = 0; k < DEPTH; k = k + 1) begin
@@ -77,8 +80,14 @@ module accord_deadline_timer #(
         end else begin
             for (k = 0; k < DEPTH; k = k + 1)
                 if (live[k] && age[k] != {AGE_BITS{1'b1}}) age[k] <= age[k] + 1'b1;
-            if (in_beat)  in_word  <= (in_word  == IN_WORDS - 1) ? 16'd0 : in_word + 16'd1;
-            if (out_beat) out_word <= (out_word == OUT_WORDS - 1)  ? 16'd0 : out_word + 16'd1;
+            if (in_beat) begin
+                in_word   <= (in_word == IN_WORDS - 1) ? 16'd0 : in_word + 16'd1;
+                at_header <= in_word == IN_WORDS - 1;
+            end
+            if (out_beat) begin
+                out_word  <= at_last ? 16'd0 : out_word + 16'd1;
+                at_last   <= at_last ? OUT_WORDS == 1 : out_word == OUT_WORDS - 2;
+            end
             if (out_last) retired <= retired + 32'd1;
             if (pop) begin
                 live[head] <= 1'b0;
@@ -133,6 +142,8 @@ module accord_deadline_timer #(
     wire [FW-1:0] f_ahead = f_id - f_popped;    // frames that retire before the followed one
     wire [AB-1:0] f_slot  = f_id[AB-1:0];
     wire [AB-1:0] f_rel   = f_k - head;
+    wire [AGE_BITS-1:0] f_age_k = age[f_k];     // what that counter holds: hw/formal/verdict.v compares two timers
+    wire          f_live_k = live[f_k];
     wire [7:0]    f_words = retired[7:0] * OUT_WORDS + out_word[7:0];     // modulo 256, as f_beats
 
     always @(posedge clk) begin
@@ -163,6 +174,7 @@ module accord_deadline_timer #(
         // the timer counts the words and the frames as the specification does
         assert (in_word == f_in_word && out_word == f_out_word);
         assert (in_word < IN_WORDS && out_word < OUT_WORDS);
+        assert (at_header == (in_word == 16'd0) && at_last == (out_word == OUT_WORDS - 1));
         assert (count <= DEPTH && count == f_count);
         assert (head == f_popped[AB-1:0] && tail == f_pushed[AB-1:0]);
         assert (live[f_k] == ({1'b0, f_rel} < count));

@@ -3,6 +3,8 @@
 // The probe only observes. It has no output into the data path; the PS reads it over AXI4-Lite. It records
 // the quantities the paper reports for its queues and tails (Fig. 1: depth and maximum occupancy of every
 // queue; latency of a frame against T_max), so that a board run can state them for this design.
+// The time of a frame is taken into a register when the frame retires and recorded one cycle later, so that
+// the statistics put no logic behind the timer's counters.
 //
 // Registers (byte offsets, 32 bits each, read-only unless noted):
 //   0x00  ID            0x41435244 ("ACRD"). A write to this address clears the statistics below.
@@ -89,18 +91,25 @@ module accord_probe #(
     reg [31:0] hist [0:BINS-1];        // a small memory without reset: a bin counts only once it is in `used`
     reg [BINS-1:0] used;               // bins written since the last clear; any other bin reads as zero
     reg        expired_q;
+    reg        left;                   // a frame retired in the cycle before ...
+    reg [31:0] age;                    // ... after this many cycles in the system
 
     wire [15:0] now_base     = {{(16-OW){1'b0}}, occ_base};
     wire [15:0] now_evidence = {{(16-OW){1'b0}}, occ_evidence};
     wire [15:0] now_witness  = {{(16-OW){1'b0}}, occ_witness};
     wire [15:0] now_out      = {{(16-OW){1'b0}}, occ_out};
     wire [15:0] now_frame    = {{(16-OW){1'b0}}, occ_frame};
-    wire [31:0] bin_wide     = elapsed >> HIST_SHIFT;
+    wire [31:0] bin_wide     = age >> HIST_SHIFT;
     wire [4:0]  bin          = (bin_wide > 32'd31) ? 5'd31 : bin_wide[4:0];
     wire [31:0] hist_bin     = used[bin] ? hist[bin] : 32'd0;
 
+    always @(posedge clk) begin
+        left <= rst_n & ~clear & retire_strobe;
+        age  <= elapsed;
+    end
+
     always @(posedge clk)
-        if (rst_n && !clear && retire_strobe) hist[bin] <= hist_bin + 32'd1;
+        if (rst_n && !clear && left) hist[bin] <= hist_bin + 32'd1;
 
     always @(posedge clk) begin
         if (!rst_n || clear) begin
@@ -119,9 +128,9 @@ module accord_probe #(
         end else begin
             if (frames[15:0] > max_frames) max_frames <= frames[15:0];
             if (expired & ~expired_q)      expired_events <= expired_events + 32'd1;
-            if (retire_strobe) begin
-                last_age  <= elapsed;
-                if (elapsed > max_age) max_age <= elapsed;
+            if (left) begin
+                last_age  <= age;
+                if (age > max_age) max_age <= age;
                 used[bin] <= 1'b1;
             end
             if (payload_write) payload_wr <= payload_wr + 32'd1;
@@ -197,8 +206,8 @@ module accord_probe #(
         if ($past(wr)) assert (s_axi_bvalid);
         if ($past(rd)) assert (s_axi_rvalid);
     end
-    // The maxima follow their inputs. One arbitrary histogram bin is followed: it counts the retirements
-    // whose time in the system falls into it, and no others.
+    // The maxima follow their inputs. One arbitrary histogram bin is followed: with the frame that is just being
+    // recorded, it has counted the retirements whose time in the system falls into it, and no others.
     (* anyconst *) reg [4:0] f_bin;
     reg [31:0] f_count;
     wire       f_hit = retire_strobe & ((f_bin == 5'd31) ? (elapsed >> HIST_SHIFT) >= 32'd31
@@ -212,7 +221,7 @@ module accord_probe #(
         else if (clear && f_count != 32'd0) f_cleared <= 1'b1;
     always @(posedge clk) if (f_past && rst_n) begin
         assert (max_age >= last_age);
-        assert ((used[f_bin] ? hist[f_bin] : 32'd0) == f_count);
+        assert ((used[f_bin] ? hist[f_bin] : 32'd0) + {31'd0, left & (bin == f_bin)} == f_count);
         if ($past(rst_n && !clear)) begin
             assert (max_base >= $past(now_base) && max_evidence >= $past(now_evidence));
             assert (max_witness >= $past(now_witness) && max_out >= $past(now_out) && max_frame >= $past(now_frame));

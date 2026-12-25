@@ -1,0 +1,29 @@
+# The registers around the deadline timer, on the shell itself (verdict.v).
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc z3
+
+[script]
+read -sv accord_axis_fifo.v accord_tdp_ram.v accord_probe.v accord_frame_tap.v accord_pl_shell.v
+read -formal accord_deadline_timer.v verdict.v
+cover: chparam -set T_MAX 7 -set T_GUARD 1 -set ENTER_WORDS 2 -set OUT_WORDS 3 -set TIMER_DEPTH 4 verdict
+prep -flatten -top verdict
+memory_map
+
+[files]
+../rtl/accord_axis_fifo.v
+../rtl/accord_tdp_ram.v
+../rtl/accord_probe.v
+../rtl/accord_deadline_timer.v
+../rtl/accord_frame_tap.v
+../rtl/accord_pl_shell.v
+verdict.v

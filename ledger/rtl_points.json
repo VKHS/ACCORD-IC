@@ -2,13 +2,13 @@
  "what": "the relation path (hw/rtl/accord_path.v with the IPs of hls/bambu) at the N-D points of the paper's breadth, with random tables and the paper's load at each point; hw/path/points.py",
  "cycles": "cycles of this RTL: no measurement on a device, and no timing report for 200 MHz",
  "cells": "Yosys, synth_xilinx -family xcup; both IPs and the shell around them, without a base engine; no placement, routing or timing",
- "sources": "5ebb13ec4e5750da",
+ "sources": "c199e52835c15252",
  "points": {
   "16x64": {
    "trunk_units": 1,
    "contract": "8c1210b08434581f",
    "frames": 130,
-   "cycles": 632818,
+   "cycles": 627285,
    "equals_reference": true,
    "load": {
     "requested_per_frame": 3.55,
@@ -18,38 +18,38 @@
    },
    "stages": {
     "trunk": {
-     "min": 3454,
-     "median": 3454.0,
-     "max": 3454,
-     "mean": 3454.0,
+     "min": 3518,
+     "median": 3518.0,
+     "max": 3518,
+     "mean": 3518.0,
      "n": 40
     },
     "certification": {
-     "min": 830,
-     "median": 1280.0,
-     "max": 1398,
-     "mean": 1197.2,
+     "min": 836,
+     "median": 1315.0,
+     "max": 1436,
+     "mean": 1225.8,
      "n": 40
     },
     "after the end record": {
-     "min": 1206,
-     "median": 1400.0,
-     "max": 1613,
-     "mean": 1404.0,
+     "min": 824,
+     "median": 989.0,
+     "max": 1202,
+     "mean": 1000.5,
      "n": 40
     },
     "per record": {
-     "min": 130,
-     "median": 186.0,
-     "max": 916,
-     "mean": 314.9,
+     "min": 133,
+     "median": 189.0,
+     "max": 945,
+     "mean": 322.9,
      "n": 142
     }
    },
    "in_system": {
-    "min": 5517,
-    "median": 6099.0,
-    "max": 6462
+    "min": 5237,
+    "median": 5754.0,
+    "max": 6150
    },
    "most_words": {
     "evidence": 33,
@@ -57,8 +57,8 @@
     "frame": 324
    },
    "interval": {
-    "every_frame_with_relations": 4666.3,
-    "with_the_papers_exits": 4031.3,
+    "every_frame_with_relations": 4759.5,
+    "with_the_papers_exits": 4103.0,
     "exits": 37
    },
    "paper": {
@@ -70,26 +70,36 @@
    },
    "cells": {
     "producer": {
-     "lut": 8477,
-     "ff": 9029,
-     "carry": 1066,
-     "bram36": 12,
+     "lut": 7504,
+     "ff": 10696,
+     "carry": 960,
+     "bram36": 8,
      "bram18": 0,
-     "lutram": 149,
-     "dsp": 38
+     "lutram": 277,
+     "dsp": 29,
+     "paths": {
+      "ends": 26331,
+      "deepest": 10,
+      "over_10": 0
+     }
     },
     "checker": {
-     "lut": 12863,
-     "ff": 12821,
-     "carry": 1293,
+     "lut": 11664,
+     "ff": 13420,
+     "carry": 1054,
      "bram36": 16,
      "bram18": 0,
-     "lutram": 361,
-     "dsp": 44
+     "lutram": 367,
+     "dsp": 28,
+     "paths": {
+      "ends": 31568,
+      "deepest": 11,
+      "over_10": 76
+     }
     },
     "shell": {
-     "lut": 1183,
-     "ff": 929,
+     "lut": 1202,
+     "ff": 967,
      "carry": 239,
      "bram36": 4,
      "bram18": 3,
@@ -97,19 +107,19 @@
      "dsp": 0
     },
     "total": {
-     "lut": 22523,
-     "ff": 22779,
-     "carry": 2598,
-     "bram36": 32,
+     "lut": 20370,
+     "ff": 25083,
+     "carry": 2253,
+     "bram36": 28,
      "bram18": 3,
-     "lutram": 517,
-     "dsp": 82
+     "lutram": 651,
+     "dsp": 57
     },
     "share_pct": {
-     "lut": 31.9,
-     "ff": 16.1,
-     "bram": 15.5,
-     "dsp": 22.8
+     "lut": 28.9,
+     "ff": 17.8,
+     "bram": 13.7,
+     "dsp": 15.8
     }
    }
   },
@@ -117,7 +127,7 @@
    "trunk_units": 1,
    "contract": "608909d58ca45695",
    "frames": 130,
-   "cycles": 967862,
+   "cycles": 958132,
    "equals_reference": true,
    "load": {
     "requested_per_frame": 3.6,
@@ -127,38 +137,38 @@
    },
    "stages": {
     "trunk": {
-     "min": 6046,
-     "median": 6046.0,
-     "max": 6046,
-     "mean": 6046.0,
+     "min": 6078,
+     "median": 6078.0,
+     "max": 6078,
+     "mean": 6078.0,
      "n": 40
     },
     "certification": {
-     "min": 953,
-     "median": 1280.0,
-     "max": 1398,
-     "mean": 1156.7,
+     "min": 962,
+     "median": 1315.0,
+     "max": 1436,
+     "mean": 1180.6,
      "n": 40
     },
     "after the end record": {
-     "min": 1152,
-     "median": 1437.5,
-     "max": 1624,
-     "mean": 1442.3,
+     "min": 834,
+     "median": 1055.5,
+     "max": 1207,
+     "mean": 1048.3,
      "n": 40
     },
     "per record": {
-     "min": 130,
-     "median": 165.0,
-     "max": 930,
-     "mean": 300.8,
+     "min": 133,
+     "median": 168.0,
+     "max": 959,
+     "mean": 307.4,
      "n": 144
     }
    },
    "in_system": {
-    "min": 8342,
-    "median": 8666.5,
-    "max": 9066
+    "min": 8000,
+    "median": 8321.5,
+    "max": 8719
    },
    "most_words": {
     "evidence": 17,
@@ -166,8 +176,8 @@
     "frame": 548
    },
    "interval": {
-    "every_frame_with_relations": 7225.8,
-    "with_the_papers_exits": 6616.9,
+    "every_frame_with_relations": 7282.2,
+    "with_the_papers_exits": 6655.6,
     "exits": 37
    },
    "paper": {
@@ -179,26 +189,36 @@
    },
    "cells": {
     "producer": {
-     "lut": 8850,
-     "ff": 9406,
-     "carry": 1088,
-     "bram36": 12,
+     "lut": 7837,
+     "ff": 10579,
+     "carry": 968,
+     "bram36": 8,
      "bram18": 0,
-     "lutram": 149,
-     "dsp": 38
+     "lutram": 277,
+     "dsp": 29,
+     "paths": {
+      "ends": 26075,
+      "deepest": 10,
+      "over_10": 0
+     }
     },
     "checker": {
-     "lut": 13065,
-     "ff": 12821,
-     "carry": 1320,
+     "lut": 11695,
+     "ff": 13418,
+     "carry": 1066,
      "bram36": 16,
      "bram18": 0,
-     "lutram": 361,
-     "dsp": 44
+     "lutram": 367,
+     "dsp": 28,
+     "paths": {
+      "ends": 31563,
+      "deepest": 11,
+      "over_10": 42
+     }
     },
     "shell": {
-     "lut": 1185,
-     "ff": 933,
+     "lut": 1204,
+     "ff": 971,
      "carry": 241,
      "bram36": 5,
      "bram18": 3,
@@ -206,19 +226,19 @@
      "dsp": 0
     },
     "total": {
-     "lut": 23100,
-     "ff": 23160,
-     "carry": 2649,
-     "bram36": 33,
+     "lut": 20736,
+     "ff": 24968,
+     "carry": 2275,
+     "bram36": 29,
      "bram18": 3,
-     "lutram": 517,
-     "dsp": 82
+     "lutram": 651,
+     "dsp": 57
     },
     "share_pct": {
-     "lut": 32.7,
-     "ff": 16.4,
-     "bram": 16.0,
-     "dsp": 22.8
+     "lut": 29.4,
+     "ff": 17.7,
+     "bram": 14.1,
+     "dsp": 15.8
     }
    }
   },
@@ -226,7 +246,7 @@
    "trunk_units": 1,
    "contract": "699f9a4267596444",
    "frames": 130,
-   "cycles": 1631539,
+   "cycles": 1620950,
    "equals_reference": true,
    "load": {
     "requested_per_frame": 3.65,
@@ -236,38 +256,38 @@
    },
    "stages": {
     "trunk": {
-     "min": 11166,
-     "median": 11166.0,
-     "max": 11166,
-     "mean": 11166.0,
+     "min": 11198,
+     "median": 11198.0,
+     "max": 11198,
+     "mean": 11198.0,
      "n": 40
     },
     "certification": {
-     "min": 953,
-     "median": 1076.0,
-     "max": 1521,
-     "mean": 1141.7,
+     "min": 962,
+     "median": 1088.0,
+     "max": 1562,
+     "mean": 1163.8,
      "n": 40
     },
     "after the end record": {
-     "min": 1226,
-     "median": 1413.0,
-     "max": 1588,
-     "mean": 1417.7,
+     "min": 797,
+     "median": 1027.5,
+     "max": 1174,
+     "mean": 1017.3,
      "n": 40
     },
     "per record": {
-     "min": 130,
-     "median": 165.0,
-     "max": 784,
-     "mean": 287.1,
+     "min": 133,
+     "median": 168.0,
+     "max": 810,
+     "mean": 293.2,
      "n": 146
     }
    },
    "in_system": {
-    "min": 13499,
-    "median": 13795.5,
-    "max": 14053
+    "min": 13156,
+    "median": 13434.5,
+    "max": 13711
    },
    "most_words": {
     "evidence": 7,
@@ -275,8 +295,8 @@
     "frame": 996
    },
    "interval": {
-    "every_frame_with_relations": 12325.7,
-    "with_the_papers_exits": 11746.7,
+    "every_frame_with_relations": 12379.8,
+    "with_the_papers_exits": 11777.2,
     "exits": 37
    },
    "paper": {
@@ -288,26 +308,36 @@
    },
    "cells": {
     "producer": {
-     "lut": 8713,
-     "ff": 9578,
-     "carry": 1168,
-     "bram36": 16,
+     "lut": 7483,
+     "ff": 10767,
+     "carry": 1021,
+     "bram36": 12,
      "bram18": 0,
-     "lutram": 149,
-     "dsp": 38
+     "lutram": 277,
+     "dsp": 29,
+     "paths": {
+      "ends": 26609,
+      "deepest": 10,
+      "over_10": 0
+     }
     },
     "checker": {
-     "lut": 13465,
-     "ff": 12825,
-     "carry": 1407,
+     "lut": 11836,
+     "ff": 13441,
+     "carry": 1100,
      "bram36": 16,
      "bram18": 0,
-     "lutram": 361,
-     "dsp": 44
+     "lutram": 367,
+     "dsp": 28,
+     "paths": {
+      "ends": 31673,
+      "deepest": 11,
+      "over_10": 34
+     }
     },
     "shell": {
-     "lut": 1197,
-     "ff": 942,
+     "lut": 1222,
+     "ff": 980,
      "carry": 244,
      "bram36": 7,
      "bram18": 3,
@@ -315,19 +345,19 @@
      "dsp": 0
     },
     "total": {
-     "lut": 23375,
-     "ff": 23345,
-     "carry": 2819,
-     "bram36": 39,
+     "lut": 20541,
+     "ff": 25188,
+     "carry": 2365,
+     "bram36": 35,
      "bram18": 3,
-     "lutram": 517,
-     "dsp": 82
+     "lutram": 651,
+     "dsp": 57
     },
     "share_pct": {
-     "lut": 33.1,
-     "ff": 16.5,
-     "bram": 18.8,
-     "dsp": 22.8
+     "lut": 29.1,
+     "ff": 17.8,
+     "bram": 16.9,
+     "dsp": 15.8
     }
    }
   },
@@ -335,7 +365,7 @@
    "trunk_units": 1,
    "contract": "c7ec4054ca6b8095",
    "frames": 130,
-   "cycles": 1931495,
+   "cycles": 1927915,
    "equals_reference": true,
    "load": {
     "requested_per_frame": 7.05,
@@ -345,47 +375,47 @@
    },
    "stages": {
     "trunk": {
-     "min": 12094,
-     "median": 12094.0,
-     "max": 12094,
-     "mean": 12094.0,
+     "min": 12158,
+     "median": 12158.0,
+     "max": 12158,
+     "mean": 12158.0,
      "n": 40
     },
     "certification": {
-     "min": 2365,
-     "median": 2794.0,
-     "max": 3170,
-     "mean": 2864.1,
+     "min": 2422,
+     "median": 2857.0,
+     "max": 3272,
+     "mean": 2942.4,
      "n": 40
     },
     "after the end record": {
-     "min": 1469,
-     "median": 1882.0,
-     "max": 2269,
-     "mean": 1881.0,
+     "min": 1047,
+     "median": 1394.0,
+     "max": 1765,
+     "mean": 1422.7,
      "n": 40
     },
     "per record": {
-     "min": 217,
-     "median": 245.0,
-     "max": 1251,
-     "mean": 391.6,
+     "min": 220,
+     "median": 248.0,
+     "max": 1296,
+     "mean": 402.7,
      "n": 282
     }
    },
    "in_system": {
-    "min": 16145,
-    "median": 16858.5,
-    "max": 17426
+    "min": 15803,
+    "median": 16529.5,
+    "max": 17113
    },
    "most_words": {
     "evidence": 17,
-    "witness": 48,
+    "witness": 36,
     "frame": 1028
    },
    "interval": {
-    "every_frame_with_relations": 14975.9,
-    "with_the_papers_exits": 13138.7,
+    "every_frame_with_relations": 15120.0,
+    "with_the_papers_exits": 13213.2,
     "exits": 37
    },
    "paper": {
@@ -397,26 +427,36 @@
    },
    "cells": {
     "producer": {
-     "lut": 8756,
-     "ff": 8989,
-     "carry": 1092,
-     "bram36": 15,
+     "lut": 7619,
+     "ff": 10161,
+     "carry": 974,
+     "bram36": 11,
      "bram18": 0,
-     "lutram": 114,
-     "dsp": 38
+     "lutram": 242,
+     "dsp": 29,
+     "paths": {
+      "ends": 25197,
+      "deepest": 11,
+      "over_10": 12
+     }
     },
     "checker": {
-     "lut": 15213,
-     "ff": 13497,
-     "carry": 1394,
-     "bram36": 21,
+     "lut": 13408,
+     "ff": 14111,
+     "carry": 1129,
+     "bram36": 23,
      "bram18": 0,
-     "lutram": 319,
-     "dsp": 44
+     "lutram": 317,
+     "dsp": 28,
+     "paths": {
+      "ends": 32360,
+      "deepest": 12,
+      "over_10": 1281
+     }
     },
     "shell": {
-     "lut": 1193,
-     "ff": 948,
+     "lut": 1223,
+     "ff": 986,
      "carry": 247,
      "bram36": 10,
      "bram18": 2,
@@ -424,19 +464,19 @@
      "dsp": 0
     },
     "total": {
-     "lut": 25162,
-     "ff": 23434,
-     "carry": 2733,
-     "bram36": 46,
+     "lut": 22250,
+     "ff": 25258,
+     "carry": 2350,
+     "bram36": 44,
      "bram18": 2,
-     "lutram": 440,
-     "dsp": 82
+     "lutram": 566,
+     "dsp": 57
     },
     "share_pct": {
-     "lut": 35.7,
-     "ff": 16.6,
-     "bram": 21.8,
-     "dsp": 22.8
+     "lut": 31.5,
+     "ff": 17.9,
+     "bram": 20.8,
+     "dsp": 15.8
     }
    }
   },
@@ -444,7 +484,7 @@
    "trunk_units": 1,
    "contract": "dbf3964cde833d7f",
    "frames": 130,
-   "cycles": 4186030,
+   "cycles": 4215044,
    "equals_reference": true,
    "load": {
     "requested_per_frame": 14.0,
@@ -454,38 +494,38 @@
    },
    "stages": {
     "trunk": {
-     "min": 24190,
-     "median": 24190.0,
-     "max": 24190,
-     "mean": 24190.0,
+     "min": 24318,
+     "median": 24318.0,
+     "max": 24318,
+     "mean": 24318.0,
      "n": 40
     },
     "certification": {
-     "min": 8562,
-     "median": 10022.0,
-     "max": 12310,
-     "mean": 10181.8,
+     "min": 8737,
+     "median": 10337.0,
+     "max": 12771,
+     "mean": 10489.8,
      "n": 40
     },
     "after the end record": {
-     "min": 1625,
-     "median": 1924.0,
-     "max": 2577,
-     "mean": 1931.2,
+     "min": 1273,
+     "median": 1526.5,
+     "max": 2049,
+     "mean": 1542.5,
      "n": 40
     },
     "per record": {
-     "min": 411,
-     "median": 446.0,
-     "max": 2442,
-     "mean": 715.8,
+     "min": 413,
+     "median": 448.0,
+     "max": 2524,
+     "mean": 737.8,
      "n": 560
     }
    },
    "in_system": {
-    "min": 34636,
-    "median": 36134.0,
-    "max": 38451
+    "min": 34557,
+    "median": 36196.0,
+    "max": 38667
    },
    "most_words": {
     "evidence": 17,
@@ -493,8 +533,8 @@
     "frame": 1956
    },
    "interval": {
-    "every_frame_with_relations": 34401.4,
-    "with_the_papers_exits": 27162.3,
+    "every_frame_with_relations": 34840.1,
+    "with_the_papers_exits": 27363.8,
     "exits": 37
    },
    "paper": {
@@ -506,26 +546,36 @@
    },
    "cells": {
     "producer": {
-     "lut": 8850,
-     "ff": 9200,
-     "carry": 1128,
-     "bram36": 17,
+     "lut": 7768,
+     "ff": 10360,
+     "carry": 982,
+     "bram36": 13,
      "bram18": 0,
-     "lutram": 179,
-     "dsp": 38
+     "lutram": 306,
+     "dsp": 29,
+     "paths": {
+      "ends": 26147,
+      "deepest": 11,
+      "over_10": 279
+     }
     },
     "checker": {
-     "lut": 17450,
-     "ff": 14893,
-     "carry": 1410,
+     "lut": 15492,
+     "ff": 15378,
+     "carry": 1105,
      "bram36": 26,
      "bram18": 2,
-     "lutram": 247,
-     "dsp": 44
+     "lutram": 253,
+     "dsp": 28,
+     "paths": {
+      "ends": 34180,
+      "deepest": 12,
+      "over_10": 1007
+     }
     },
     "shell": {
-     "lut": 1271,
-     "ff": 965,
+     "lut": 1293,
+     "ff": 1003,
      "carry": 251,
      "bram36": 22,
      "bram18": 2,
@@ -533,19 +583,19 @@
      "dsp": 0
     },
     "total": {
-     "lut": 27571,
-     "ff": 25058,
-     "carry": 2789,
-     "bram36": 65,
+     "lut": 24553,
+     "ff": 26741,
+     "carry": 2338,
+     "bram36": 61,
      "bram18": 4,
-     "lutram": 433,
-     "dsp": 82
+     "lutram": 566,
+     "dsp": 57
     },
     "share_pct": {
-     "lut": 39.1,
-     "ff": 17.8,
-     "bram": 31.0,
-     "dsp": 22.8
+     "lut": 34.8,
+     "ff": 18.9,
+     "bram": 29.2,
+     "dsp": 15.8
     }
    }
   },
@@ -553,7 +603,7 @@
    "trunk_units": 2,
    "contract": "1a32f317f31ed12d",
    "frames": 130,
-   "cycles": 5796223,
+   "cycles": 5879075,
    "equals_reference": true,
    "load": {
     "requested_per_frame": 20.98,
@@ -563,47 +613,47 @@
    },
    "stages": {
     "trunk": {
-     "min": 27070,
-     "median": 27070.0,
-     "max": 27070,
-     "mean": 27070.0,
+     "min": 27262,
+     "median": 27262.0,
+     "max": 27262,
+     "mean": 27262.0,
      "n": 40
     },
     "certification": {
-     "min": 20806,
-     "median": 23074.0,
-     "max": 28132,
-     "mean": 23383.3,
+     "min": 21471,
+     "median": 23846.0,
+     "max": 29220,
+     "mean": 24178.9,
      "n": 40
     },
     "after the end record": {
-     "min": 1962,
-     "median": 2099.0,
-     "max": 3143,
-     "mean": 2176.8,
+     "min": 1620,
+     "median": 1731.0,
+     "max": 2472,
+     "mean": 1794.0,
      "n": 40
     },
     "per record": {
-     "min": 595,
-     "median": 637.0,
-     "max": 3911,
-     "mean": 1104.8,
+     "min": 597,
+     "median": 639.0,
+     "max": 4027,
+     "mean": 1142.7,
      "n": 839
     }
    },
    "in_system": {
-    "min": 49924,
-    "median": 52289.5,
-    "max": 57238
+    "min": 50428,
+    "median": 52850.5,
+    "max": 58193
    },
    "most_words": {
-    "evidence": 33,
-    "witness": 84,
-    "frame": 2800
+    "evidence": 32,
+    "witness": 56,
+    "frame": 2808
    },
    "interval": {
-    "every_frame_with_relations": 50501.7,
-    "with_the_papers_exits": 33489.1,
+    "every_frame_with_relations": 51485.4,
+    "with_the_papers_exits": 33886.2,
     "exits": 37
    },
    "paper": {
@@ -615,26 +665,36 @@
    },
    "cells": {
     "producer": {
-     "lut": 10677,
-     "ff": 11119,
-     "carry": 1351,
-     "bram36": 24,
+     "lut": 9622,
+     "ff": 12113,
+     "carry": 1270,
+     "bram36": 20,
      "bram18": 0,
-     "lutram": 171,
-     "dsp": 54
+     "lutram": 298,
+     "dsp": 45,
+     "paths": {
+      "ends": 29714,
+      "deepest": 14,
+      "over_10": 376
+     }
     },
     "checker": {
-     "lut": 17452,
-     "ff": 15048,
-     "carry": 1859,
+     "lut": 15969,
+     "ff": 15836,
+     "carry": 1602,
      "bram36": 37,
      "bram18": 4,
-     "lutram": 247,
-     "dsp": 44
+     "lutram": 253,
+     "dsp": 28,
+     "paths": {
+      "ends": 35971,
+      "deepest": 13,
+      "over_10": 516
+     }
     },
     "shell": {
-     "lut": 1279,
-     "ff": 965,
+     "lut": 1296,
+     "ff": 1003,
      "carry": 251,
      "bram36": 24,
      "bram18": 2,
@@ -642,19 +702,19 @@
      "dsp": 0
     },
     "total": {
-     "lut": 29408,
-     "ff": 27132,
-     "carry": 3461,
-     "bram36": 85,
+     "lut": 26887,
+     "ff": 28952,
+     "carry": 3123,
+     "bram36": 81,
      "bram18": 6,
-     "lutram": 425,
-     "dsp": 98
+     "lutram": 558,
+     "dsp": 73
     },
     "share_pct": {
-     "lut": 41.7,
-     "ff": 19.2,
-     "bram": 40.7,
-     "dsp": 27.2
+     "lut": 38.1,
+     "ff": 20.5,
+     "bram": 38.9,
+     "dsp": 20.3
     }
    }
   }

@@ -1,42 +1,42 @@
 stage,first_cycle,last_cycle
 base packet,0,10
 lattice,0,522
-trunk,11,6045
-payload rows,381,6058
-evidence taken,93,6057
-output packet,14046,14070
-certification,6046,13611
-record,6656,6663
-record,7511,7518
-record,7641,7648
-record,8816,8823
-record,9268,9275
-record,10116,10123
-record,11044,11051
-record,11503,11510
-record,12351,12358
-record,13519,13526
-record,13597,13611
-record checked,6660,6675
-record checked,7515,7530
-record checked,7842,7857
-record checked,8825,8840
-record checked,9273,9288
-record checked,10128,10143
-record checked,11053,11068
-record checked,11508,11523
-record checked,12355,12370
-record checked,13529,13544
-record checked,13820,13835
-row read,6809,6823
-row read,6832,6846
-row read,7664,7678
-row read,7687,7701
-row read,8974,8988
-row read,8997,9011
-row read,9422,9436
-row read,9445,9459
-row read,10282,10296
-row read,11653,11667
-row read,12504,12518
-row read,12527,12541
+trunk,11,6077
+payload rows,383,6090
+evidence taken,93,6081
+output packet,14388,14412
+certification,6078,14009
+record,6720,6727
+record,7616,7623
+record,7749,7756
+record,8977,8984
+record,9458,9465
+record,10347,10354
+record,11319,11326
+record,11807,11814
+record,12696,12703
+record,13917,13924
+record,13995,14009
+record checked,6728,6743
+record checked,7623,7638
+record checked,7924,7939
+record checked,8980,8995
+record checked,9468,9483
+record checked,10352,10367
+record checked,11328,11343
+record checked,11812,11827
+record checked,12699,12714
+record checked,13924,13939
+record checked,14189,14204
+row read,6879,6893
+row read,6902,6916
+row read,7774,7788
+row read,7797,7811
+row read,9131,9145
+row read,9154,9168
+row read,9619,9633
+row read,9642,9656
+row read,10508,10522
+row read,11959,11973
+row read,12850,12864
+row read,12873,12887

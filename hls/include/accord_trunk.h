@@ -74,7 +74,15 @@ rows:
         r += last ? 1 : 0;
     }
 }
-inline u32 score_field(i32 sum, int shift) { return static_cast<u32>(sat(rne_shift(sum, shift), BR)) & 0xFFFFu; }
+// A sum rounded to its role format: rne_shift and sat of accord_arith.h on 32 bits, which a trunk sum never leaves. A value fits a
+// format exactly if the bits above it are all copies of its sign, and that takes no comparison of whole words.
+inline i32 rounded(i32 sum, int shift, int bits) {
+    const i32 down = sum >> shift, rest = sum & ((1 << shift) - 1), half = shift == 0 ? 1 : 1 << (shift - 1);
+    const bool up = (rest > half) | ((rest == half) & ((down & 1) != 0));
+    const i32 v = down + (up ? 1 : 0), above = v >> (bits - 1);
+    return (above == 0) | (above == -1) ? v : (v < 0 ? -(1 << (bits - 1)) : (1 << (bits - 1)) - 1);
+}
+inline u32 score_field(i32 sum, int shift) { return static_cast<u32>(rounded(sum, shift, BR)) & 0xFFFFu; }
 // Two coordinates of q (part QUERY) or k (KEY) as a word of the evidence stream.
 inline u32 score_pair(const TrunkSums<TRUNK_UNITS>& sums, int part, int c) {
     const u64 x = sums.score(c), y = sums.score(c + 1);
@@ -85,8 +93,8 @@ inline u32 score_pair(const TrunkSums<TRUNK_UNITS>& sums, int part, int c) {
 // Word w of the payload row: four signed bytes.
 inline u32 payload_word(const TrunkSums<TRUNK_UNITS>& sums, int w) {
     const u64 x = sums.bytes(2 * w), y = sums.bytes(2 * w + 1);
-    return to_lane(sat(rne_shift(first(x), SP), PAY_BITS), 0) | to_lane(sat(rne_shift(second(x), SP), PAY_BITS), 1)
-           | to_lane(sat(rne_shift(first(y), SP), PAY_BITS), 2) | to_lane(sat(rne_shift(second(y), SP), PAY_BITS), 3);
+    return to_lane(rounded(first(x), SP, PAY_BITS), 0) | to_lane(rounded(second(x), SP, PAY_BITS), 1)
+           | to_lane(rounded(first(y), SP, PAY_BITS), 2) | to_lane(rounded(second(y), SP, PAY_BITS), 3);
 }
 
 // The score words of token i: two coordinates per word onto the evidence stream, q before k, and four per word into the
@@ -129,8 +137,8 @@ inline void trunk(const u64 H[N][LAT_WORDS], i64 frame, i64 epoch, Evidence& ev)
         TrunkSums<TRUNK_UNITS> sums;
         trunk_sums(H[i], sums);
         for (int c = 0; c < DS; ++c) {
-            set_score(ev.s, QUERY, i, c, sat(rne_shift(first(sums.score(c)), SQ), BR));
-            set_score(ev.s, KEY, i, c, sat(rne_shift(second(sums.score(c)), SK), BR));
+            set_score(ev.s, QUERY, i, c, rounded(first(sums.score(c)), SQ, BR));
+            set_score(ev.s, KEY, i, c, rounded(second(sums.score(c)), SK, BR));
         }
         for (int w = 0; w < ROW_WORDS; ++w)
             ev.P[i][w] = static_cast<u64>(payload_word(sums, 2 * w)) | (static_cast<u64>(payload_word(sums, 2 * w + 1)) << 32);

@@ -47,8 +47,19 @@ products:
     }
 }
 
+// Words of the head's table that are read in a cycle: eight channels of a class where the number of channels allows it, else four.
+constexpr int HEAD_WORDS = DM % (2 * LANES) == 0 ? 2 : 1;
+// Four channels of a class: a word of the table and two of the channels, which have W_POOLED bits each.
+inline i64 head_products(u32 w, u64 x, u64 y) {
+    return lane(w, 0) * ACCORD_W(first(x), W_POOLED) + lane(w, 1) * ACCORD_W(second(x), W_POOLED)
+           + lane(w, 2) * ACCORD_W(first(y), W_POOLED) + lane(w, 3) * ACCORD_W(second(y), W_POOLED);
+}
+
 // The shadow state of a frame: the sum per channel of the finished destination messages. No port reads it.
 struct Shadow {
+    // words of the sum that one pass of add() brings up to date. They are read and written in the same memory, so a pass begins a
+    // few cycles after the one before, whatever it does
+    static constexpr int AT_ONCE = PAIRS % 4 == 0 ? 4 : 2;
     u64 pool[PAIRS];                                       // two channels per word
     bool empty;                                            // nothing of this frame is in it yet
 
@@ -56,38 +67,44 @@ struct Shadow {
     void add(const u64 message[PAIRS]) {
         const bool fresh = empty;
     channels:
-        for (int r = 0; r < PAIRS; ++r) {
+        for (int g = 0; g < PAIRS; g += AT_ONCE) {
             ACCORD_PIPELINE
-            const u64 m = message[r], before = pool[r];
-            const i64 even = (fresh ? static_cast<i64>(0) : static_cast<i64>(first(before))) + first(m);
-            const i64 odd = (fresh ? static_cast<i64>(0) : static_cast<i64>(second(before))) + second(m);
-            pool[r] = two(ACCORD_W(even, W_POOL_SUM), ACCORD_W(odd, W_POOL_SUM));
+            ACCORD_LANES
+            for (int k = 0; k < AT_ONCE; ++k) {
+                ACCORD_UNROLL
+                const u64 m = message[g + k], before = pool[g + k];
+                const i64 even = (fresh ? static_cast<i64>(0) : static_cast<i64>(first(before))) + first(m);
+                const i64 odd = (fresh ? static_cast<i64>(0) : static_cast<i64>(second(before))) + second(m);
+                pool[g + k] = two(ACCORD_W(even, W_POOL_SUM), ACCORD_W(odd, W_POOL_SUM));
+            }
         }
         empty = false;
     }
     // dz_G from the finished messages (destinations without a grant contribute zero), and RangeOK: no class is
     // moved by more than the contract allows
     bool correction(i64 dz[NCLS]) const {
-        u64 act[PAIRS];
+        u64 act[PAIRS], act_too[PAIRS];                                           // words 0, 1, 4, 5, ... and words 2, 3, 6, 7, ...
     pooling:
         for (int r = 0; r < PAIRS; ++r) {
             ACCORD_PIPELINE
             const u64 before = pool[r], sum = empty ? 0 : before;
             const i64 even = ACCORD_W(rne_div(first(sum), N), W_POOLED), odd = ACCORD_W(rne_div(second(sum), N), W_POOLED);
-            act[r] = two(even > 0 ? even : 0, odd > 0 ? odd : 0);                 // rho = ReLU (L_rho = 1)
+            const u64 v = two(even > 0 ? even : 0, odd > 0 ? odd : 0);            // rho = ReLU (L_rho = 1)
+            const int group = r / 2, at = group / HEAD_WORDS * 2 + r % 2;
+            if (group % HEAD_WORDS == 0) act[at] = v;
+            if (group % HEAD_WORDS != 0) act_too[at] = v;
         }
         i64 s = 0;
         int b = 0, c = 0;
         bool in_range = true;
     head:
-        for (int n = 0; n < NCLS * (DM / LANES); ++n) {                           // four channels of a class per cycle
+        for (int n = 0; n < NCLS * (DM / LANES / HEAD_WORDS); ++n) {
             ACCORD_PIPELINE
-            const u64 x = act[2 * c], y = act[2 * c + 1];
-            const u32 w = WG4.w[b][c];
-            const i64 p = lane(w, 0) * first(x) + lane(w, 1) * second(x) + lane(w, 2) * first(y) + lane(w, 3) * second(y);
+            i64 p = head_products(WG4.w[b][HEAD_WORDS * c], act[2 * c], act[2 * c + 1]);
+            if constexpr (HEAD_WORDS == 2) p += head_products(WG4.w[b][HEAD_WORDS * c + 1], act_too[2 * c], act_too[2 * c + 1]);
             s = ACCORD_W((c == 0 ? static_cast<i64>(0) : s) + p, W_HEAD_ACC);
             const i64 v = ACCORD_W(sat(rne_shift(s, S_OUT), OUT_BITS), W_DZ);
-            const bool last = c == DM / LANES - 1;
+            const bool last = c == DM / LANES / HEAD_WORDS - 1;
             dz[b] = v;                                                            // the last value stays
             in_range = in_range & ((!last) | ((v <= OUT_RANGE) & (v >= -OUT_RANGE)));
             c = last ? 0 : c + 1;

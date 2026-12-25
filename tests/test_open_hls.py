@@ -4,6 +4,7 @@
   changed since (comments aside); every file is the one the manifest describes;
 * the two IPs fit the design: ports, address widths and module names;
 * no access of an IP goes to a bus it does not have, and every non-blocking stream read is corrected;
+* the state machine that hls/bambu/controller.py writes is the tool's, state by state, and an edit of it is found;
 * with the tool installed ($BAMBU or on the path), a new run gives the same files, and the defect that the build
   corrects still shows in the smallest case.
 """
@@ -58,7 +59,8 @@ def ports(kind: str, module: str) -> dict:
 def test_the_verilog_belongs_to_the_sources(kind):
     m, folder = manifest(kind), flow.KEPT[kind]
     assert m["sources"] == flow.source_digests(), f"hls/ has changed since {folder} was generated: run hls/bambu/build.py --contract {kind} --write"
-    assert m["contract"] == CONTRACT[kind]().digest() and m["options"] == flow.OPTIONS
+    assert m["contract"] == CONTRACT[kind]().digest() and m["options"] == [*flow.OPTIONS, flow.ONE_BIT_PER_STATE] and set(m["schedule_ns"]) == set(flow.IPS)
+    assert all(p in flow.PERIODS for p in m["schedule_ns"].values()) and all(m["report"][w]["other_loops"] == flow.SLOW[w] for w in flow.IPS)
     assert m["tool"].endswith(flow.RELEASE) and len(m["revision"]) == 40
     assert {f.name for f in folder.iterdir()} - {"manifest.json"} == set(m["files"])
     for f, digest in m["files"].items():
@@ -126,6 +128,159 @@ def test_every_stream_read_is_corrected_and_no_access_leaves_the_ip():
         flow.corrected(sample + "  BMEMORY_CTRLN #(.BITSIZE_in1(1)) x ();\n", "producer")
 
 
+# --------------------------------------------------------------------- the state machine, one register bit per state
+MACHINE = """\
+// comments of the tool
+module prd_controller_x(done_port,
+  selector_A,
+  wrenable_reg_0,
+  wrenable_reg_1,
+  OUT_UNBOUNDED_f,
+  OUT_MULTIIF_c,
+  OUT_MULTIIF_v,
+  clock,
+  reset,
+  start_port);
+  // IN
+  input OUT_UNBOUNDED_f;
+  input OUT_MULTIIF_c;
+  input [2:0] OUT_MULTIIF_v;
+  input clock;
+  input reset;
+  input start_port;
+  // OUT
+  output done_port;
+  output selector_A;
+  output wrenable_reg_0;
+  output wrenable_reg_1;
+  parameter [3:0] S_2 = 4'b0100,
+    S_0 = 4'b0001,
+    S_1 = 4'b0010,
+    S_3 = 4'b1000;
+  reg [3:0] present_state=S_2, next_state;
+  reg done_port;
+  reg selector_A;
+  reg wrenable_reg_0;
+  reg wrenable_reg_1;
+
+  always @(posedge clock)
+    if(reset == 1'b0) present_state <= S_2;
+    else present_state <= next_state;
+
+  always @(*)
+  begin
+    done_port = 1'b0;
+    selector_A = 1'b0;
+    wrenable_reg_0 = 1'b0;
+    wrenable_reg_1 = 1'b1;
+    case (present_state)
+      S_2 :
+        if(start_port == 1'b1)
+        begin
+          wrenable_reg_0 = 1'b1;
+          next_state = S_0;
+        end
+        else
+        begin
+          next_state = S_2;
+        end
+      S_0 :
+        begin
+          selector_A = 1'b1;
+          wrenable_reg_0 = 1'b1;
+          casez (OUT_MULTIIF_v)
+            3'b?1? :
+              begin
+                next_state = S_1;
+                selector_A = 1'b0;
+              end
+            3'b??1 :
+              begin
+                next_state = S_3;
+                wrenable_reg_0 = 1'b0;
+              end
+            default:
+              begin
+                next_state = S_0;
+              end
+          endcase
+        end
+      S_1 :
+        begin
+          if(OUT_UNBOUNDED_f == 1'b0)
+            begin
+              next_state = S_1;
+              wrenable_reg_0 = OUT_UNBOUNDED_f;
+            end
+          else if(OUT_MULTIIF_c == 1'b1)
+            begin
+              next_state = S_3;
+              wrenable_reg_0 = OUT_MULTIIF_c;
+            end
+          else
+            begin
+              next_state = S_2;
+              wrenable_reg_1 = OUT_MULTIIF_c;
+            end
+        end
+      S_3 :
+        begin
+          done_port = 1'b1;
+          next_state = S_2;
+        end
+      default :
+        begin
+          next_state = S_2;
+        end
+    endcase
+  end
+endmodule
+module after(x);
+endmodule
+"""
+
+
+def test_the_state_machine_is_written_with_one_bit_per_state():
+    text, what = flow.controller.rewrite(MACHINE)
+    assert what == {"states": 4, "ways": 8, "outputs": 4} and "present_state" not in text and "case (" not in text
+    assert text.startswith("// comments of the tool\nmodule prd_controller_x(done_port,") and text.endswith("endmodule\nmodule after(x);\nendmodule\n")
+    assert "  assign done_port = state[3];" in text and "  wire way_2_0 = state[2] & start_port;" in text
+    # the first arm of a casez that fits is taken: the second is not, while the first holds
+    assert "  wire way_0_1 = state[0] & ~OUT_MULTIIF_v[1] & OUT_MULTIIF_v[0];" in text and "  assign selector_A = way_0_1 | way_0_2;" in text
+    # what the tool writes and this reader does not know stops the build
+    for edit in (("S_0 = 4'b0001", "S_0 = 4'b0011"), ("next_state = S_2;\n        end\n      default", "next_state = S_2 + 1;\n        end\n      default"),
+                 ("    done_port = 1'b0;\n", ""), ("      S_3 :\n", "      S_1 :\n"), ("present_state=S_2", "present_state=S_0")):
+        assert MACHINE.count(edit[0]) >= 1
+        with pytest.raises((ValueError, KeyError)):
+            flow.controller.rewrite(MACHINE.replace(*edit, 1))
+
+
+@pytest.mark.skipif(shutil.which("verilator") is None, reason="needs Verilator")
+def test_the_two_forms_of_the_state_machine_are_compared_in_every_state(tmp_path):
+    text, _ = flow.controller.rewrite(MACHINE)
+    assert flow.controller.compare(MACHINE, text, tmp_path / "same", settings=200) == 800
+    edits = [("assign done_port = state[3];", "assign done_port = 1'b0;"), ("~OUT_MULTIIF_v[1] & OUT_MULTIIF_v[0]", "OUT_MULTIIF_v[0]"),
+             ("way_2_1 | state[3];", "state[3];"), ("way_1_1 & OUT_MULTIIF_c", "way_1_1 & ~OUT_MULTIIF_c")]
+    for k, (old, new) in enumerate(edits):
+        assert text.count(old) == 1, old
+        with pytest.raises(AssertionError, match="differs"):
+            flow.controller.compare(MACHINE, text.replace(old, new), tmp_path / f"edit{k}", settings=200)
+
+
+@kept
+def test_the_state_machines_of_the_repository_have_one_bit_per_state(kind):
+    m, folder = manifest(kind), flow.KEPT[kind]
+    for which in flow.IPS:
+        text, n = (folder / f"accord_{which}_hls.v").read_text(), m["state_machines"][which]["states"]
+        assert n == m["report"][which]["states"] and f"reg [{n - 1}:0] state = {n}'d1 << " in text
+        assert not re.search(r"\b(present|next)_state\b", text) and "case (state)" not in text
+        # every bit of the state has one source, and every output of the machine is driven once
+        module = text[text.rindex("\nmodule ", 0, text.index("wire way_")):text.index("endmodule", text.index("wire way_"))]
+        assert sorted(int(k) for k in re.findall(r"assign next\[(\d+)\] =", module)) == list(range(n))
+        outs = re.findall(r"\n  output (\w+);", module)
+        assert sorted(re.findall(r"assign (\w+) =", module)) == sorted(outs) and len(outs) == m["state_machines"][which]["outputs"]
+
+
 def test_names_of_the_tool_are_renumbered_in_order():
     text, ids = flow.renumbered("wire out_reg_429227; fu_top_429102_430001 x (.a(array_429227_0));")
     assert text == "wire out_reg_n1; fu_top_n2_n3 x (.a(array_n1_0));" and ids == {"429227": "n1", "429102": "n2", "430001": "n3"}
@@ -147,7 +302,7 @@ def test_the_defect_that_the_build_corrects_is_still_there(tmp_path):
     correction it does not. When a release passes as generated, the correction in hls/bambu/build.py can go."""
     exe = flow.find_tool()
     src = ROOT / "hls" / "bambu" / "axis_read.cpp"
-    r = subprocess.run([*flow.tool_command(exe), str(src), "--top-fname=axis_read", *flow.OPTIONS, "-v1"], cwd=tmp_path, capture_output=True, text=True)
+    r = subprocess.run([*flow.tool_command(exe), str(src), "--top-fname=axis_read", *flow.OPTIONS, "--clock-period=5", "-v1"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, (r.stdout + r.stderr)[-2000:]
     text = (tmp_path / "axis_read.v").read_text()
 

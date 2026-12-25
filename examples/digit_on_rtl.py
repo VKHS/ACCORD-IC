@@ -58,7 +58,8 @@ def main() -> int:
     first = {what: (a, b) for what, _, a, b in events}
     events.append(("engine", 0, first["image"][0], first["base packet"][1]))
     width = 84
-    print(f"\n{end - start + 1:,} clock cycles, {(end - start + 1) / 200:,.0f} microseconds at 200 MHz; one character is {(end - start + 1) / width:,.0f} cycles\n")
+    print(f"\n{end - start:,} clock cycles from the first word to the last, {(end - start) / 200:,.0f} microseconds at 200 MHz; "
+          f"one character is {(end - start) / width:,.0f} cycles\n")
     for lane, name in LANES:
         row = [" "] * width
         for what, _, a, b in events:

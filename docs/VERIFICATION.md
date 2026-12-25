@@ -11,30 +11,30 @@ no FINN and no board.
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 641 tests pass, 4 are skipped because they build further simulations (`ACCORD_FULL_RTL=1`) | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`, and `BAMBU` the HLS tool) |
+| Test suite | 651 tests pass, 4 are skipped because they build further simulations (`ACCORD_FULL_RTL=1`) | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`, and `BAMBU` the HLS tool) |
 | **The base engine as RTL** | every lattice word and logit equals the integer model, with 10 and with 100 classes, with and without pauses; `ledger/base_engine.json` reproduces number for number | `make engine` |
 | **The complete accelerator as RTL**, base engine to output stream | four scenarios with digits and one with 100 classes at the paper's load; every visible word, flag and counter equals the integer reference | `make path`, `make path-more` |
 | **The Ultra96-V2 overlay as RTL**, from port to port of the PS, DMA included | five scenarios reproduce `ledger/ultra96_overlay.json` number for number; every output word equals the reference, no AXI rule broken, no byte misplaced in 400 copies | `make ultra96` |
 | **The relation path as RTL**, both IPs as generated Verilog | 7 scenarios on the test contract, 7 on the second and 1 at the paper's load reproduce `ledger/rtl_path.json` number for number | `make path`; the last two after `make path-more` |
 | The relation path as RTL with 16 to 96 tokens and lattice widths of 64 to 256 | six points of the paper's breadth, each from its contract to generated Verilog, 90 frames under the paper's load, cycles and cells; every visible word equals the reference, `ledger/rtl_points.json` reproduces | `make points` (needs Bambu and Yosys; an hour) |
 | The generated Verilog in the repository | what the flow makes of the sources, file by file, for both contracts | `make hls-open` (needs Bambu) |
-| Proofs of the shell, the frame tap, the control blocks of the IPs, the address decoder, the DMA and the register bridge | all 18 instances proved at the parameters of the design (132 assertions in 10 blocks), 27 of 27 covers reached | `make formal` |
+| Proofs of the shell, the frame tap, the control blocks of the IPs, the address decoder, the DMA and the register bridge | all 19 instances proved at the parameters of the design (151 assertions in 11 blocks), 29 of 29 covers reached | `make formal` |
 | Separation of the layers, from the netlist of the shell | 10 of 10 output groups depend on allowed inputs only | `python3 hw/formal/run.py --only cones` |
-| Defects injected into the RTL | 64 of 64 caught: 52 fail a proof, 6 the cone check, 6 the comparison of the base engine | `ACCORD_FULL_MUTATION=1 pytest tests/test_formal.py tests/test_sbe.py` |
+| Defects injected into the RTL | 70 of 70 caught: 58 fail a proof, 6 the cone check, 6 the comparison of the base engine | `ACCORD_FULL_MUTATION=1 pytest tests/test_formal.py tests/test_sbe.py` |
 | C simulation, anchor design point | 235,425 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 6,193 top-level checks, 0 failures | `make -C hls csim` |
 | C simulation, second design point | 152,474 golden comparisons, 0 mismatches; 242 attack checks, 0 failures; 6,001 top-level checks, 0 failures | `make -C hls csim` |
 | C simulation, the other eleven points of the paper's breadth, `N` up to 96 and `D` up to 256 | a small suite of vectors at each: 0 mismatches, 0 failures | `ACCORD_FULL_MUTATION=1 pytest tests/test_points.py` |
 | The same with every narrowed signal range-checked, and with `ap_int` storage and datapaths | the same counts, 0 mismatches, no signal outside its derived width | `make -C hls csim-range`, `make -C hls csim-apint AP_INCLUDE=…` |
-| Mutation testing of the kernels and the IP top levels | all 88 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py tests/test_points.py` |
+| Mutation testing of the kernels and the IP top levels | all 95 mutants detected | `ACCORD_FULL_MUTATION=1 pytest tests/test_hls_csim.py tests/test_points.py` |
 | Seeded campaigns of the C++ kernels | 8.2 million honest frames (113.7 million rank decisions) and 2.63 million injected faults: no identity, visibility, admission or liveness event; no fault escaped | `python scripts/run_campaign.py --full` |
 | Campaign mutants | all 11 kernels with one safety obligation removed produce events | `ACCORD_FULL_MUTATION=1 pytest tests/test_model_campaign.py` |
 | RTL lint and the testbench of the deadline timer | no warning; 32 checks pass; all 14 mutated timers fail the testbench | `make rtl`, `pytest tests/test_overlay_flow.py` |
-| Cell estimate of the overlay | 50,093 LUTs with the sizes of the paper's CIFAR-100 design, 71 % of the ZU3EG; the two IPs, the engine and the shell separately | `make synth-all` for the digits; `python3 hw/synth/run.py --all --design load --rtl build/bambu/load/verilog` for the paper's sizes |
+| Cell estimate of the overlay | 47,757 LUTs with the sizes of the paper's CIFAR-100 design, 68 % of the ZU3EG; the two IPs, the engine and the shell separately | `make synth-all` for the digits; `python3 hw/synth/run.py --all --design load --rtl build/bambu/load/verilog` for the paper's sizes |
 | Training and export of the digits network | the frozen integers give the lattice of the trained model on 597 images; 16 of 5,970 logits differ, by one unit | `scripts/make_digits.py`, `pytest tests/test_torch_model.py tests/test_export.py` |
 | Paper's derived numbers | 183 of 183 recomputed values agree with the printed ones within rounding | `python scripts/regenerate_numbers.py` |
 | GNNACC (`gnnacc/`, see below) | 94 tests pass; 33 of 33 counted mutants detected | `make gnnacc-test`, `python3 gnnacc/hls/mutation_test.py` |
 
-The default `pytest` run samples 27 of the 88 kernel mutants, 5 of the 11 campaign mutants and a third of the RTL defects, and runs short
+The default `pytest` run samples 27 of the 95 kernel mutants, 5 of the 11 campaign mutants and a third of the RTL defects, and runs short
 versions of the longer RTL scenarios; `make mutation` runs all of them. The C-simulation figures are for `SEED = 7`, `SCALE = 1.0` (the
 Makefile defaults).
 
@@ -178,7 +178,7 @@ their results. What they establish:
   reordered, of another destination, frame or epoch, a flood, evidence cut or outside its format, payload rows with a flipped bit, of the frame
   before, or exchanged. Over 400 frames the RTL and the reference give the same output words and the same counters: 42 frames retire their base
   logits, and the others commit exactly what the evidence supports.
-* **Every deadline.** The deadline of one frame is moved over the whole service, 490 times. The frame commits its correction or retires its base
+* **Every deadline.** The deadline of one frame is moved over the whole service, 437 times. The frame commits its correction or retires its base
   logits, never anything else, and it has left at most 557 cycles after the timer expired; the guard band is 2,032. In a burst that is too long the
   last late frame leaves before `T_max`.
 * **Faults.** A pulse on the fault line during a frame, a flipped bit in a granted payload row and one in a row nobody was granted: base logits,
@@ -188,13 +188,16 @@ their results. What they establish:
 * **The Verilog belongs to the sources.** `tests/test_open_hls.py` compares digests of the C++ files with those in the manifests of `hw/gen` and
   `models/digits/rtl` on every run, and with the tool at hand generates the IPs again and compares file by file. It also reproduces the one defect of
   the tool that the flow corrects.
+* **The state machines are the tool's.** `hls/bambu/controller.py` writes the state machine of each IP with one register bit per state. The build compares
+  it with the tool's own, in every state and under a thousand settings of the signals it looks at: all outputs and the next state are equal. The tests do the
+  same for a small machine that uses every form of statement the tool writes, and require that four edits of the result are found.
 
 What a run on this RTL does not show: timing closure, Xilinx' interconnect inside the PS, and the output of Vitis HLS.
 
 ## Proofs, cones, defects
 
 **Proofs** (`hw/formal`, SymbiYosys with Z3). Each hand-written block carries its properties in an `ifdef FORMAL` section. They are proved by
-k-induction, that is for every sequence of inputs of any length, and for the parameters each of the 18 instances has in the design; a test compares
+k-induction, that is for every sequence of inputs of any length, and for the parameters each of the 19 instances has in the design; a test compares
 the parameters of the proofs with those of the design. The proof of a queue assumes one thing of its surroundings, which AXI4-Stream requires: a word
 that is offered stays until it is taken. The blocks on AXI4 and AXI4-Lite assume the same of their requests, and the control block that its core answers
 as `ap_ctrl_hs` says. The others assume nothing but a reset at the start, the memory not even its initial content. The cover statements run on small
@@ -206,12 +209,13 @@ instances, because each is a trace that fills a queue or lets a frame expire; al
 | `accord_axis_fifo` | the queue never holds more than its capacity; one arbitrary word comes out unchanged, once, and as the same number in the sequence as it went in; the occupancy it reports is words in less words out; the master side keeps its word until it is taken |
 | `accord_tdp_ram` | a word read through the read port is the word last written through the write port, or what the memory held at the start if there was none; nothing else changes the memory |
 | `accord_deadline_timer` | against a restatement of its specification from its four pins: words and frames are counted as specified; one arbitrary frame keeps its own counter from its header word until it retires; when it is the oldest, `elapsed` is its age and `expired` its age against the deadline; a counter stops at its top; an overflow stays and holds `expired` high; the retirement strobe is the retirement |
+| `accord_pl_shell` | the registers around the timer (`hw/formal/verdict.v`), against a second timer that stands directly on the two streams: while the oldest frame stays the oldest, `expired` rises in the same cycle; after a frame has left it speaks of that frame for two more cycles; `retired` counts a frame one cycle after its last word |
 | `accord_probe` | AXI4-Lite responses are held until taken and follow requests one for one; the maxima are maxima; one arbitrary histogram bin counts the retirements that fall into it, and counts from zero after a clear |
 | `accord_ip_regs` | AXI4-Lite responses are held until taken; every call of an IP was asked for by a start or by auto-restart, none is begun twice and none is lost, however many states the core needs before it can start again; one arbitrary byte of a register keeps what was written; one arbitrary counter reads as the IP wrote it last |
 | `accord_axil_decoder` | one answer per request, one at a time, from the block that was addressed; no request reaches another block |
 | `accord_dma_mm2s` | exactly the beats that hold the words of a transfer are asked for, in bursts AXI allows; the queue has a place for every beat that comes, so none waits; requests and words keep still until they are taken |
 | `accord_dma_s2mm` | every word that comes is counted and goes into a beat at its place, none beyond the buffer; all beats of a burst are there before it is announced; requests and beats keep still until they are taken |
-| `accord_reg_bridge` | a burst gets one answer per beat, each from the address it names, the last one marked; an address beside the register blocks reaches none of them and is an error; an error of any beat of a write burst is reported; in reset nothing is taken |
+| `accord_reg_bridge` | a burst gets one answer per beat, each from the address it names, the last one marked; a block gets the word the PS gave, and the PS the answer of that block; an address beside the register blocks reaches none of them and is an error; an error of any beat of a write burst is reported; in reset nothing is taken |
 
 **Cones** (`hw/formal/run.py --only cones`, Yosys). For every group of outputs of the shell, the inputs in its cone of influence are read from the
 flattened netlist, through registers and memories, and compared with the inputs the group may depend on. An input outside the cone of an output cannot
@@ -222,17 +226,17 @@ part of the design that is written by hand; the test of the connections (below) 
 
 ![what each output of the shell depends on](figures/layer_cones.svg)
 
-**Defects.** A check that cannot fail shows nothing, so the tests break the RTL and require a failure: 52 edits of a block must fail its proof (among
+**Defects.** A check that cannot fail shows nothing, so the tests break the RTL and require a failure: 58 edits of a block must fail its proof (among
 them the 14 timer edits of the testbench), 6 leaks between layers must fail the cone check, and 6 edits of the base engine must change a word. All
-64 are caught.
+70 are caught.
 
 **Cells** (`hw/synth`, Yosys `synth_xilinx` for UltraScale+; `ledger/rtl_synth.json`). With the sizes of the paper's CIFAR-100 design and 100 classes the
-overlay maps to 50,093 LUTs, 51,436 flip-flops, 282 DSP blocks and 111 RAMB36: 71, 36, 78 and 51 % of the ZU3EG. The digits, with 10 classes, take
-48,596 LUTs. These are estimates without placement, routing or timing, and not Vivado results.
+overlay maps to 47,757 LUTs, 53,320 flip-flops, 257 DSP blocks and 107 RAMB36: 68, 38, 71 and 50 % of the ZU3EG. The digits, with 10 classes, take
+46,028 LUTs. These are estimates without placement, routing or timing, and not Vivado results.
 
 ## The overlay and its build scripts
 
-`tests/test_overlay_flow.py` (31) reads the connections of the Verilog and runs the real build scripts under tclsh against recording stand-ins for the
+`tests/test_overlay_flow.py` (32) reads the connections of the Verilog and runs the real build scripts under tclsh against recording stand-ins for the
 tools' commands. It checks the structure, not the tools.
 
 * **Connections.** The layers of the accelerator meet only in the shell: the producer drives the evidence queue, the witness queue and the write port of
@@ -255,13 +259,14 @@ sources, the contracts and the loads the paper prints.
 
 ## Mutation testing
 
-`tests/test_hls_csim.py` copies the sources, applies one edit, rebuilds the testbench and requires it not to pass. Its 77 edits cover rounding (tie
+`tests/test_hls_csim.py` copies the sources, applies one edit, rebuilds the testbench and requires it not to pass. Its 84 edits cover rounding (tie
 direction in the shift and the division, a term of the CRC), the checker (tie flag, closure, one member of two looked at, the ends of an interval
 product, rescue predicate, digest, a second verdict per destination, evidence epoch, tie order), the gate (deadline off by one, payload CRC,
 ownership, epoch and frame ID, GCT tag, `RangeOK`, `Adm_C`, checker fault, a correction visible without a Commit), the certifier (gap-scheduler tie
-break, q6 proposal, bounds left stale after a new query plane, interval ends, the second best forgotten, the tie order), the omission bound, the message
-path (shadow saturation, shadow state left from the frame before, the basis of the other neighbour, the ReLU, two products in one multiplier), the trunk
-(rounding, a byte in the wrong lane, half a lattice word), the exit test, the rival tie rule, two cycle counts, and the two IP top levels: records or
+break, a gain of one taken for none, q6 proposal, bounds left stale after a new query plane, interval ends, the second best forgotten or given another slot, the tie order), the omission
+bound and what the whole graph can add to a rival, the message path (shadow saturation, shadow state left from the frame before, words of the shadow sum left
+out, the basis of the other neighbour, the ReLU, two products in one multiplier, half of the head's channels), the trunk
+(rounding, a word that wraps instead of saturating, a byte in the wrong lane, half a lattice word), the exit test, the rival tie rule, two cycle counts, and the two IP top levels: records or
 evidence of another frame taken, the epoch of a packet ignored, the non-reuse window ignored, work continued past the deadline, the fault input ignored,
 evidence outside q10 accepted, a record checked before its evidence, a broken seal, a flood taken without limit, every output packet closed, claims sent
 for an exiting frame, and the payload buffer with its window: a row read from the wrong source or from the slot of another frame, taken with any CRC,
@@ -269,8 +274,9 @@ owner, epoch or frame, read once per grant, every row of the slot read, rows wri
 and the rule for frames that have left: work for such a frame, a frame in the gate skipped, frames counted by the producer itself, an exit counted as
 skipped.
 
-Seventy-five must be detected on both design points. Two are required on the second point only: the anchor's 24-bit shadow state does not saturate in the
-vectors, and its tie order agrees with the order of the slots where the edit would show. All 77 were detected in the full run.
+Eighty-one must be detected on both design points. Two are required on the second point only: the anchor's 24-bit shadow state does not saturate in the
+vectors, and its tie order agrees with the order of the slots where the edit would show. One is required on the anchor only: the trunk of the second point
+never leaves its formats. All 84 were detected in the full run.
 
 Eleven more sit in what only the larger builds use (`tests/test_points.py`, on 96 tokens): flags beyond the 64th, the bytes of a record behind its last
 candidate, planes set for the neighbour, kept from the destination before, lost on the list of a pass or taken from the wrong place, a check of the declared
@@ -362,7 +368,7 @@ Table 3 of the paper states what each guarantee rests on. This is how much of th
 ## What has not been run
 
 * **Vivado and Vitis HLS.** The build of the overlay and the scripts for the two IPs have run under recording stand-ins only. No timing, area or power figure of the
-  vendor tools exists for this design; 200 MHz is the paper's clock and the target the HLS tool scheduled for.
+  vendor tools exists for this design; 200 MHz is the paper's clock, and the HLS tool scheduled for it with 27 % in reserve.
 * **The board.** The class for it, the bring-up and the measurement scripts have run against simulations.
 * **FINN.** The QONNX export has run; the base engine of this repository is its own RTL with the paper's sizes.
 * **The paper's training** on CIFAR-10 and CIFAR-100.

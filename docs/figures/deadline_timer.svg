@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="960" height="530" viewBox="0 0 960 530" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="547" viewBox="0 0 960 547" role="img" aria-labelledby="t d">
 <title id="t">The deadline timer of the trusted layer (hw/rtl/accord_deadline_timer.v)</title>
 <desc id="d">Frames enter the programmable logic and retire from the checker IP in the same order, so the timer keeps a queue of saturating cycle counters, one per frame in the system. A counter starts when the header word of an image enters the base engine and is released when the last word of an output packet leaves the checker IP. The head of the queue is the oldest frame; the checker IP is told when that frame is older than T_max. The timer also counts the output packets: the producer IP reads this count for its frame window.</desc>
 <defs><marker id="ah0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="at0B6155" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B6155"/></marker><marker id="ah4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker><marker id="at4D4D4D" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4D4D4D"/></marker></defs>
-<rect width="960" height="530" fill="#FFFFFF"/>
+<rect width="960" height="547" fill="#FFFFFF"/>
 <rect x="10.0" y="10.0" width="940.0" height="310.0" rx="10" fill="#F1FAF8" stroke="#0B6155" stroke-width="1.8"/>
 <text x="22.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="16.5" text-anchor="start" fill="#0B6155" xml:space="preserve" style="white-space:pre" font-weight="bold">accord_deadline_timer</text>
 <text x="938.0" y="32.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">expires at T_max − guard = 77,968 cycles · 16 counters of 18 bits</text>
@@ -50,7 +50,7 @@
 <text x="879.0" y="142.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">compare</text>
 <text x="879.0" y="160.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">age of the</text>
 <text x="879.0" y="177.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">head</text>
-<text x="879.0" y="194.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">&gt; 77,968</text>
+<text x="879.0" y="194.4" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre">&gt; 77,966</text>
 <path d="M406.0,220.0 L406.0,232.0 L810.0,232.0 L810.0,164.0 L820.0,164.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
 <rect x="10.0" y="334.0" width="390.0" height="88.0" rx="6" fill="#FCE6CC" stroke="#8F4A00" stroke-width="1.4"/>
 <text x="205.0" y="356.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1A1A1A" xml:space="preserve" style="white-space:pre" font-weight="bold">Producer IP</text>
@@ -68,9 +68,10 @@
 <path d="M879.0,220.0 L879.0,334.0" fill="none" stroke="#0B6155" stroke-width="1.4" marker-end="url(#ah0B6155)"/>
 <rect x="816.4" y="263.6" width="54.6" height="16.2" fill="#F1FAF8" fill-opacity="0.94" stroke="none"/>
 <text x="868.0" y="276.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="end" fill="#0B6155" xml:space="preserve" style="white-space:pre">expired</text>
-<rect x="10.0" y="436.0" width="940.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
+<rect x="10.0" y="436.0" width="940.0" height="101.0" rx="6" fill="#FFFFFF" stroke="#9A9A9A" stroke-width="1.4"/>
 <text x="20.0" y="456.9" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">Packets are told apart by counting words, not by TLAST, so a DMA burst is timed frame by frame. The timer drives neither stream.</text>
-<text x="20.0" y="474.1" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">If a frame ever finds no free counter, expired stays high until reset: the gate then retires base logits only.</text>
-<text x="20.0" y="491.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">It expires 2,032 cycles before T_max: the longest piece of work between two looks, the output packet, and the way out for frames</text>
-<text x="20.0" y="508.4" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">that waited behind it. So every frame has left by T_max. Proved by k-induction; 14 mutated timers are each caught.</text>
+<text x="20.0" y="474.0" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">If a frame ever finds no free counter, expired stays high until reset: the gate then retires base logits only.</text>
+<text x="20.0" y="491.2" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">It sees the streams through a register, and its verdict leaves through another; the 2 cycles are taken off its limit.</text>
+<text x="20.0" y="508.3" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">It expires 2,032 cycles before T_max: the longest piece of work between two looks, the output packet, and the way out for frames</text>
+<text x="20.0" y="525.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">that waited behind it. So every frame has left by T_max. Proved by k-induction; 14 mutated timers are each caught.</text>
 </svg>

@@ -5,7 +5,7 @@
   "test": {
    "smoke": {
     "frames": 24,
-    "cycles": 332713,
+    "cycles": 340992,
     "outcomes": {
      "commit": 23,
      "base logits": 0,
@@ -15,66 +15,66 @@
     "burst_max": 4,
     "then_in_bursts": 8,
     "ages": [
-     14069,
-     14564,
-     16880,
-     12813,
-     14246,
-     13674,
-     13957,
-     11826,
-     13294,
-     13315,
-     15837,
-     12904,
+     14411,
+     14922,
+     17358,
+     13061,
+     14611,
+     14017,
+     14304,
+     12056,
+     13637,
+     13632,
+     16296,
+     13218,
      111,
-     18408,
-     16098,
-     12986,
-     12807,
-     12913,
-     18712,
-     12387,
-     14371,
-     17820,
-     14546,
-     13509
+     18717,
+     16557,
+     13278,
+     13092,
+     13208,
+     19299,
+     12661,
+     14725,
+     18392,
+     14929,
+     13834
     ],
     "relation_frames": {
-     "min": 11826,
-     "median": 13957.0,
-     "max": 18712
+     "min": 12056,
+     "median": 14304.0,
+     "max": 19299
     },
     "exit_frames": [
      111
     ],
     "stages": {
      "trunk": {
-      "min": 6046,
-      "median": 6046.0,
-      "max": 11639,
-      "mean": 6289.2,
+      "min": 6078,
+      "median": 6078.0,
+      "max": 11703,
+      "mean": 6322.6,
       "n": 23
      },
      "certification": {
-      "min": 5322,
-      "median": 7130.0,
-      "max": 12219,
-      "mean": 7670.4,
+      "min": 5571,
+      "median": 7495.0,
+      "max": 12825,
+      "mean": 8051.0,
       "n": 23
      },
      "after the end record": {
-      "min": 422,
-      "median": 474.0,
-      "max": 604,
-      "mean": 474.4,
+      "min": 367,
+      "median": 422.0,
+      "max": 516,
+      "mean": 420.3,
       "n": 23
      },
      "per record": {
-      "min": 130,
-      "median": 768.0,
-      "max": 1408,
-      "mean": 728.5,
+      "min": 133,
+      "median": 806.0,
+      "max": 1470,
+      "mean": 765.0,
       "n": 240
      }
     },
@@ -93,8 +93,8 @@
      "overflow": false,
      "max_in_system": 1,
      "expired_events": 0,
-     "last_age": 13509,
-     "max_age": 18712,
+     "last_age": 13834,
+     "max_age": 19299,
      "payload_written": 3072,
      "payload_read": 1872,
      "passed_over": 0,
@@ -112,8 +112,8 @@
       1,
       0,
       1,
-      18,
-      4,
+      17,
+      5,
       0,
       0,
       0,
@@ -146,7 +146,7 @@
    },
    "traffic": {
     "frames": 10,
-    "cycles": 140401,
+    "cycles": 143973,
     "equals_reference": true,
     "pauses": {
      "base": 0.3,
@@ -161,24 +161,24 @@
    },
    "pipeline": {
     "frames": 10,
-    "cycles": 141065,
+    "cycles": 145435,
     "equals_reference": true,
     "interval": {
-     "min": 10942,
-     "median": 14121.0,
-     "max": 16944
+     "min": 11242,
+     "median": 14569.0,
+     "max": 17524
     },
     "destinations_per_frame": 11.8,
     "intervals": [
-     14121,
-     12984,
-     13409,
-     10942,
-     14142,
-     16944,
-     12606,
-     14626,
-     16814
+     14574,
+     13377,
+     13818,
+     11242,
+     14569,
+     17524,
+     12993,
+     15092,
+     17387
     ],
     "destinations": [
      11,
@@ -195,7 +195,7 @@
    },
    "overload": {
     "frames": 12,
-    "cycles": 168222,
+    "cycles": 170490,
     "late_frames": [
      5,
      6,
@@ -207,44 +207,44 @@
     ],
     "skipped_by_producer": 2,
     "ages": [
-     13082,
-     25907,
-     42022,
-     54483,
-     70710,
-     78048,
-     78165,
-     78020,
-     78016,
-     78049,
-     78016,
-     78026
+     13388,
+     26568,
+     43223,
+     56046,
+     72827,
+     78010,
+     78127,
+     78019,
+     78019,
+     78009,
+     78013,
+     78011
     ],
-    "largest_age": 78165,
+    "largest_age": 78127,
     "t_max": 80000,
     "next_frame_commits": true
    },
    "fault": {
     "frames": 5,
-    "cycles": 82307,
+    "cycles": 84700,
     "fault line raised": "base logits",
     "bit of a granted row": "base logits",
     "bit of a row not granted": "commit",
     "next frame": "commit"
    },
    "deadline": {
-    "deadlines_tried": 490,
+    "deadlines_tried": 437,
     "step": 11,
-    "service_cycles": 5389,
-    "late": 481,
-    "in_time": 9,
+    "service_cycles": 4805,
+    "late": 427,
+    "in_time": 10,
     "longest_reaction": 557,
-    "latest_commit_after_expired": 31,
+    "latest_commit_after_expired": 35,
     "guard": 2032
    },
    "hostile": {
     "frames": 400,
-    "cycles": 1578804,
+    "cycles": 1467661,
     "equals_reference": true,
     "outcomes": {
      "commit": 358,
@@ -384,7 +384,7 @@
   "load": {
    "load": {
     "frames": 40,
-    "cycles": 1515603,
+    "cycles": 1517049,
     "equals_reference": true,
     "commits": 40,
     "requested_per_frame": 3.52,
@@ -398,48 +398,48 @@
     "at_the_papers_interval": {
      "interval": 31000,
      "in_system": {
-      "min": 2411,
-      "median": 2854.0,
-      "max": 3547
+      "min": 2058,
+      "median": 2481.0,
+      "max": 3183
      },
      "late": 0,
      "max_frames_in_system": 1
     },
     "back_to_back": {
      "interval": {
-      "min": 6570,
-      "median": 7225.0,
-      "max": 7978
+      "min": 6666,
+      "median": 7271.0,
+      "max": 8027
      },
-     "mean": 7212.6
+     "mean": 7267.3
     },
     "stages": {
      "trunk": {
-      "min": 295,
-      "median": 295.0,
-      "max": 295,
-      "mean": 295.0,
+      "min": 297,
+      "median": 297.0,
+      "max": 297,
+      "mean": 297.0,
       "n": 40
      },
      "certification": {
-      "min": 830,
-      "median": 1076.0,
-      "max": 1843,
-      "mean": 1141.0,
+      "min": 836,
+      "median": 1088.0,
+      "max": 1910,
+      "mean": 1163.2,
       "n": 40
      },
      "after the end record": {
-      "min": 1174,
-      "median": 1412.0,
-      "max": 1707,
-      "mean": 1439.0,
+      "min": 844,
+      "median": 1029.5,
+      "max": 1266,
+      "mean": 1045.6,
       "n": 40
      },
      "per record": {
-      "min": 130,
-      "median": 172.0,
-      "max": 1166,
-      "mean": 301.6,
+      "min": 133,
+      "median": 175.0,
+      "max": 1201,
+      "mean": 307.9,
       "n": 141
      }
     },
@@ -458,7 +458,7 @@
    "full_size": {
     "classes": 100,
     "images": 32,
-    "cycles": 783049,
+    "cycles": 779785,
     "equals_reference": true,
     "commits": 32,
     "requested_per_frame": 3.46,
@@ -473,28 +473,28 @@
      "images": 8,
      "base_logits_ready": 30380,
      "in_system": {
-      "min": 32745,
-      "median": 33006.5,
-      "max": 33369
+      "min": 32378,
+      "median": 32637.0,
+      "max": 33019
      }
     },
     "back_to_back": {
      "images": 24,
      "interval": {
-      "min": 20559,
-      "median": 21117.0,
-      "max": 21876
+      "min": 20567,
+      "median": 21150.0,
+      "max": 21852
      },
-     "mean_interval": 21132.8,
+     "mean_interval": 21133.9,
      "in_system": {
-      "min": 32820,
-      "median": 35221.5,
-      "max": 35543
+      "min": 32442,
+      "median": 34839.5,
+      "max": 35202
      },
      "after_the_base_logits": {
-      "min": 2212,
-      "median": 2667.5,
-      "max": 2989
+      "min": 1861,
+      "median": 2285.5,
+      "max": 2648
      },
      "max_frames_in_system": 2,
      "frames_passed_over": 0
@@ -504,76 +504,76 @@
   "stress": {
    "smoke": {
     "frames": 24,
-    "cycles": 194833,
+    "cycles": 202976,
     "outcomes": {
      "commit": 21,
      "base logits": 0,
      "exit": 3
     },
     "equals_reference": true,
-    "burst_max": null,
+    "burst_max": 5,
     "then_in_bursts": 8,
     "ages": [
-     8199,
-     9799,
-     10553,
-     11268,
-     7316,
-     10791,
+     8535,
+     10213,
+     11022,
+     11780,
+     7619,
+     11239,
      96,
-     12729,
-     10734,
-     7034,
-     9510,
-     6017,
+     13256,
+     11216,
+     7311,
+     9920,
+     6231,
      96,
-     13044,
-     9330,
-     11344,
-     6811,
-     6380,
+     13576,
+     9745,
+     11846,
+     7076,
+     6633,
      96,
-     12252,
-     5266,
-     8125,
-     11572,
-     5913
+     12751,
+     5474,
+     8461,
+     12097,
+     6129
     ],
     "relation_frames": {
-     "min": 5266,
-     "median": 9510.0,
-     "max": 13044
+     "min": 5474,
+     "median": 9920.0,
+     "max": 13576
     },
     "exit_frames": [
      96
     ],
     "stages": {
      "trunk": {
-      "min": 2088,
-      "median": 2088.0,
-      "max": 4035,
-      "mean": 2366.1,
+      "min": 2136,
+      "median": 2136.0,
+      "max": 4131,
+      "mean": 2421.0,
       "n": 21
      },
      "certification": {
-      "min": 2872,
-      "median": 7086.0,
-      "max": 9191,
-      "mean": 6549.3,
+      "min": 3058,
+      "median": 7472.0,
+      "max": 9684,
+      "mean": 6905.6,
       "n": 21
      },
      "after the end record": {
-      "min": 295,
-      "median": 328.0,
-      "max": 347,
-      "mean": 324.0,
+      "min": 277,
+      "median": 302.0,
+      "max": 322,
+      "mean": 300.6,
       "n": 21
      },
      "per record": {
-      "min": 235,
-      "median": 835.0,
-      "max": 1639,
-      "mean": 851.6,
+      "min": 257,
+      "median": 881.0,
+      "max": 1721,
+      "mean": 898.4,
       "n": 160
      }
     },
@@ -592,8 +592,8 @@
      "overflow": false,
      "max_in_system": 1,
      "expired_events": 0,
-     "last_age": 5913,
-     "max_age": 13044,
+     "last_age": 6129,
+     "max_age": 13576,
      "payload_written": 1728,
      "payload_read": 978,
      "passed_over": 0,
@@ -606,12 +606,12 @@
      "occ_out": 0,
      "max_occ_out": 2,
      "occ_frame": 0,
-     "max_occ_frame": 353,
+     "max_occ_frame": 356,
      "histogram": [
       3,
-      8,
+      7,
       11,
-      2,
+      3,
       0,
       0,
       0,
@@ -645,7 +645,7 @@
    },
    "traffic": {
     "frames": 10,
-    "cycles": 81716,
+    "cycles": 85217,
     "equals_reference": true,
     "pauses": {
      "base": 0.3,
@@ -660,24 +660,24 @@
    },
    "pipeline": {
     "frames": 10,
-    "cycles": 94865,
+    "cycles": 99316,
     "equals_reference": true,
     "interval": {
-     "min": 7927,
-     "median": 8983.0,
-     "max": 12840
+     "min": 8305,
+     "median": 9387.0,
+     "max": 13449
     },
     "destinations_per_frame": 8.6,
     "intervals": [
-     7927,
-     8575,
-     10947,
-     8783,
-     9221,
-     8983,
-     9727,
-     12840,
-     8221
+     8305,
+     8967,
+     11480,
+     9212,
+     9655,
+     9387,
+     10200,
+     13449,
+     8612
     ],
     "destinations": [
      8,
@@ -694,48 +694,48 @@
    },
    "overload": {
     "frames": 12,
-    "cycles": 110442,
+    "cycles": 115565,
     "late_frames": [],
     "skipped_by_producer": 0,
     "ages": [
-     10427,
-     16619,
-     25191,
-     33610,
-     37541,
-     46369,
-     43963,
-     47699,
-     48504,
-     45581,
-     52297,
-     53423
+     10901,
+     17362,
+     26353,
+     35155,
+     39230,
+     48490,
+     45981,
+     49930,
+     50770,
+     47703,
+     54772,
+     55940
     ],
-    "largest_age": 53423,
+    "largest_age": 55940,
     "t_max": 80000,
     "next_frame_commits": true
    },
    "fault": {
     "frames": 5,
-    "cycles": 44565,
+    "cycles": 46529,
     "fault line raised": "base logits",
     "bit of a granted row": "base logits",
     "bit of a row not granted": "commit",
     "next frame": "commit"
    },
    "deadline": {
-    "deadlines_tried": 195,
+    "deadlines_tried": 179,
     "step": 11,
-    "service_cycles": 2141,
-    "late": 185,
+    "service_cycles": 1960,
+    "late": 169,
     "in_time": 10,
     "longest_reaction": 318,
-    "latest_commit_after_expired": 35,
+    "latest_commit_after_expired": 34,
     "guard": 1201
    },
    "hostile": {
     "frames": 400,
-    "cycles": 835031,
+    "cycles": 794958,
     "equals_reference": true,
     "outcomes": {
      "commit": 368,
@@ -876,7 +876,7 @@
  "complete_accelerator": {
   "images": {
    "frames": 12,
-   "cycles": 405638,
+   "cycles": 403949,
    "equals_reference": true,
    "outcomes": {
     "commit": 8,
@@ -899,14 +899,14 @@
     "max": 30268
    },
    "relation_frames": {
-    "min": 31882,
-    "median": 35495.5,
-    "max": 38226
+    "min": 31754,
+    "median": 35068.0,
+    "max": 38448
    },
    "after_the_base_logits": {
-    "min": 1683,
-    "median": 5296.5,
-    "max": 8027
+    "min": 1555,
+    "median": 4869.0,
+    "max": 8249
    },
    "requested_destinations": 108,
    "stop_depth": [
@@ -925,31 +925,31 @@
      "n": 8
     },
     "trunk": {
-     "min": 237,
-     "median": 237.0,
-     "max": 237,
-     "mean": 237.0,
+     "min": 239,
+     "median": 239.0,
+     "max": 239,
+     "mean": 239.0,
      "n": 8
     },
     "certification": {
-     "min": 704,
-     "median": 3186.5,
-     "max": 7336,
-     "mean": 3644.1,
+     "min": 712,
+     "median": 3290.5,
+     "max": 7618,
+     "mean": 3769.4,
      "n": 8
     },
     "after the end record": {
-     "min": 430,
-     "median": 1702.0,
-     "max": 2271,
-     "mean": 1426.1,
+     "min": 373,
+     "median": 1161.0,
+     "max": 1898,
+     "mean": 1087.5,
      "n": 8
     },
     "per record": {
-     "min": 130,
-     "median": 130.0,
-     "max": 938,
-     "mean": 265.1,
+     "min": 132,
+     "median": 132.0,
+     "max": 971,
+     "mean": 274.4,
      "n": 108
     }
    }
@@ -964,22 +964,22 @@
     "exit": 18
    },
    "in_system": {
-    "min": 32442,
+    "min": 32440,
     "median": 32443.0,
-    "max": 40391
+    "max": 40623
    },
    "max_frames_in_system": 2,
    "frames_passed_over": 0,
    "interval": {
-    "min": 13192,
+    "min": 12960,
     "median": 21142.0,
-    "max": 29090
+    "max": 29320
    },
-   "mean_interval": 20878.2
+   "mean_interval": 20888.7
   },
   "pauses": {
    "frames": 8,
-   "cycles": 178387,
+   "cycles": 178386,
    "equals_reference": true,
    "outcomes": {
     "commit": 2,
@@ -987,9 +987,9 @@
     "exit": 6
    },
    "in_system": {
-    "min": 32435,
+    "min": 32434,
     "median": 32438.0,
-    "max": 37569
+    "max": 37141
    },
    "max_frames_in_system": 2,
    "frames_passed_over": 0,
@@ -1000,7 +1000,7 @@
   },
   "catch_up": {
    "images_before_the_start": 8,
-   "cycles": 402642,
+   "cycles": 402644,
    "interval_without_a_producer": {
     "min": 18966,
     "median": 21141.0,

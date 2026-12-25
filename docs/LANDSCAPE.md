@@ -33,10 +33,10 @@ them on every change.
 | RTL from an open HLS tool | hls4ml (XLS backend, Bambu backend in development) | `hls/bambu`: both IPs through Bambu, committed as Verilog ([OPEN_HLS.md](OPEN_HLS.md)) |
 | a testbench around the RTL, run by a script and in CI | verilog-axi | `hw/sbe`, `hw/path`, `hw/ultra96`: engine, accelerator and overlay under Verilator, word for word equal to the reference, every run recorded ([SIMULATION.md](SIMULATION.md)) |
 | properties beside the RTL, proved with SymbiYosys | wb2axip | `hw/formal`: every hand-written block around the engine and the IPs proved by k-induction at the parameters it is built with; covers show that the properties are not vacuous |
-| simulation and formal verification side by side, with a statement of what each covers | OpenTitan | [VERIFICATION.md](VERIFICATION.md): the claim, the check, the command; 64 injected RTL defects, each caught |
+| simulation and formal verification side by side, with a statement of what each covers | OpenTitan | [VERIFICATION.md](VERIFICATION.md): the claim, the check, the command; 70 injected RTL defects, each caught |
 | what is built is what was verified | wb2axip, verilog-axi | the block design holds the PS and one module, the one that is simulated from port to port; no vendor FIFO, DMA or memory in between |
 | numbers a user can read on the board | finn-examples, FlowGNN | the probe: queue occupancies, frame latencies with a histogram, payload-port activity, over AXI4-Lite |
-| a cost model before synthesis | GNNBuilder | `hw/synth`: Yosys cells per block, labelled as an estimate; cycles per frame and per requested destination from the RTL |
+| a cost model before synthesis | GNNBuilder | `hw/synth`: Yosys cells per block and levels of logic between registers, labelled as an estimate; cycles per frame and per requested destination from the RTL |
 | continuous integration | hls4ml, verilog-axi, OpenTitan | `.github/workflows/ci.yml`: tests, C simulation, the accelerator and the overlay as RTL, proofs |
 
 Running the hardware also changed it, in most places because a run or an estimate showed the need:
@@ -44,7 +44,7 @@ Running the hardware also changed it, in most places because a run or an estimat
 1. **The base engine never waits.** The producer used to take the lattice at its own pace. A tap now stands in between that takes a frame whole or
    passes it over whole, and the property is proved ([HARDWARE.md](HARDWARE.md#3-the-tap-the-base-engine-is-never-held-back)).
 2. **The trunk works while the engine does.** The lattice goes to the producer token by token as the last convolution finishes it, and the logits come
-   last. The trunk ends 237 cycles after the base logits, and with 100 classes at the paper's load an image that does not exit leaves 2,365 to 2,989
+   last. The trunk ends 239 cycles after the base logits, and with 100 classes at the paper's load an image that does not exit leaves 1,998 to 2,639
    cycles after them.
 3. **A start is not lost.** The control block of the IPs gave a start in the cycle in which an IP says *done*, which one of the generated IPs does not
    accept. The run that starts the producer late found it; a start is now owed until the IP is idle.
@@ -56,7 +56,10 @@ Running the hardware also changed it, in most places because a run or an estimat
    certifiability rewarded a graph that was the same for every image. Both showed when the first network was exported and run
    ([ASSUMPTIONS.md](ASSUMPTIONS.md#training-paper-sec-7)).
 7. **Size of the helper blocks.** In the first Yosys estimate the timer and the probe took nearly all LUTs of the shell. Age counters in the number and the
-   width the deadline needs, and a histogram in a small memory, bring the shell with its tap to 1,183 LUTs.
+   width the deadline needs, and a histogram in a small memory, bring the shell with its tap to 1,195 LUTs.
+8. **Short paths.** A count of the levels of logic between registers showed where 200 MHz would be hard to meet. Since then the state machines of the
+   generated IPs have a register bit per state, their schedule leaves 27 % of the period free, and registers stand around the timer
+   ([HARDWARE.md](HARDWARE.md#7-cells-and-paths)).
 
 ## What the comparison says is missing
 
@@ -64,7 +67,7 @@ In order of what each item unlocks:
 
 1. **A bitstream for the Ultra96-V2.** `make overlay` needs Vivado and nothing else. It gives the clock the design reaches on the ZU3EG and the
    utilisation by layer that Table 4 of the paper has, and it is what a visitor with a board would download. By the Yosys estimate the design fits
-   (71 % of the LUTs, 78 % of the DSP blocks at the paper's sizes); whether it meets 200 MHz is open.
+   (68 % of the LUTs, 71 % of the DSP blocks at the paper's sizes); whether it meets 200 MHz is open.
 2. **A board run with a recorded result.** `hw/ultra96/bringup.py` compares the board with the reference image by image and reports the probe; it has done
    so on the RTL. `ledger/measured.json` is the place for measured numbers.
 3. **The paper's networks.** The training code has the recipe for CIFAR-10 and CIFAR-100; it takes a GPU. A contract and an engine made from them would

@@ -107,26 +107,29 @@ typedef DepthsOf<NCAND, SMALL_POOL> Depths;
 constexpr int bits_for(int n) { return n <= 1 ? 0 : 1 + bits_for((n + 1) / 2); }
 constexpr int RANK_BITS = bits_for(N);                  // a tie rank or a slot
 
-// The two best candidates in the fixed total order: the larger key, then the smaller tie rank, then the smaller
-// slot. The three are one word, so the order is one comparison, and two comparisons and a shift place a candidate.
+// The two best candidates in the fixed total order: the larger key, then the smaller tie rank, which no two tokens share. Key
+// and rank are one word, so the order is one comparison, and two comparisons and a shift place a candidate. Its slot goes along.
 struct Best {
     static constexpr i64 LOW = (static_cast<i64>(1) << RANK_BITS) - 1;
-    static constexpr int W = W_SCORE + 1 + 2 * RANK_BITS;
+    static constexpr int W = W_SCORE + 1 + RANK_BITS;
     typedef typename std::conditional<(W <= 32), i32, i64>::type word_type;
     static constexpr word_type NONE = static_cast<word_type>(-(static_cast<i64>(1) << (W - 1)));      // below every candidate
     word_type first = NONE, second = NONE;
-    static word_type word(int s, i32 key, i32 tie) {
-        const u64 low = (static_cast<u64>((LOW ^ tie) & LOW) << RANK_BITS) | static_cast<u64>((LOW ^ s) & LOW);
-        return static_cast<word_type>(ACCORD_W(static_cast<i64>((static_cast<u64>(static_cast<i64>(key)) << (2 * RANK_BITS)) | low), W));
-    }
-    // valid: w is a candidate; otherwise nothing changes
-    void offer(bool valid, word_type w) {
+    int at_first = 0, at_second = 0;
+    // valid: slot s, with this key and tie rank, is a candidate; otherwise nothing changes
+    void offer(bool valid, int s, i32 key, i32 tie) {
+        const u64 low = static_cast<u64>((LOW ^ tie) & LOW);
+        const word_type w = static_cast<word_type>(ACCORD_W(static_cast<i64>((static_cast<u64>(static_cast<i64>(key)) << RANK_BITS) | low), W));
         const bool top = valid & (w > first), next = valid & (w > second);
         second = top ? first : (next ? w : second);
+        at_second = top ? at_first : (next ? s : at_second);
         first = top ? w : first;
+        at_first = top ? s : at_first;
     }
-    int slot(int m) const { return static_cast<int>(LOW - ((m == 0 ? first : second) & LOW)); }
+    int slot(int m) const { return m == 0 ? at_first : at_second; }
 };
+// A bound out of its memory. It has W_SCORE bits, which a tool does not see in a word of 32.
+inline i32 bound(const i32 of[NCAND], int c) { return static_cast<i32>(ACCORD_W(of[c], W_SCORE)); }
 inline i32 midpoint(i32 lo, i32 hi) { return static_cast<i32>(ACCORD_W(static_cast<i64>(lo) + hi, W_SCORE + 1)); }
 
 // Eq. (5) for the candidates listed in stale[0..n-1], or for the whole pool: their bounds with tq planes of the
@@ -158,14 +161,16 @@ coordinates:
             pl += static_cast<i32>((kn ? qh : ql) * (qn ? kh : kl));
             ph += static_cast<i32>((kn ? ql : qh) * (qn ? kl : kh));
         }
+        // the bias comes in behind the sums: what goes round from word to word is one addition
         const i64 bias = BIAS[dest][j];
-        lo = ACCORD_W((x == 0 ? bias : lo) + pl, W_SCORE_ACC);
-        hi = ACCORD_W((x == 0 ? bias : hi) + ph, W_SCORE_ACC);
-        const i32 lc = static_cast<i32>(ACCORD_W(rne_shift(lo, SIGMA), W_SCORE)), uc = static_cast<i32>(ACCORD_W(rne_shift(hi, SIGMA), W_SCORE));
+        lo = ACCORD_W((x == 0 ? static_cast<i64>(0) : lo) + pl, W_SCORE_ACC);
+        hi = ACCORD_W((x == 0 ? static_cast<i64>(0) : hi) + ph, W_SCORE_ACC);
+        const i32 lc = static_cast<i32>(ACCORD_W(rne_shift(lo + bias, SIGMA), W_SCORE));
+        const i32 uc = static_cast<i32>(ACCORD_W(rne_shift(hi + bias, SIGMA), W_SCORE));
         const bool last = x == SCORE_WORDS - 1;
         L[c] = lc;                                                          // the last value stays
         U[c] = uc;
-        mid.offer(last, Best::word(c, midpoint(lc, uc), TIE_RANK[j]));
+        mid.offer(last, c, midpoint(lc, uc), TIE_RANK[j]);
         x = last ? 0 : x + 1;
         e += last ? 1 : 0;
     }
@@ -178,14 +183,15 @@ inline Best rank_pool(int dest, const i32 L[NCAND], const i32 U[NCAND]) {
 rank:
     for (int c = 0; c < NCAND; ++c) {
         ACCORD_PIPELINE
-        mid.offer(true, Best::word(c, midpoint(L[c], U[c]), TIE_RANK[pool_token(dest, c)]));
+        mid.offer(true, c, midpoint(bound(L, c), bound(U, c)), TIE_RANK[pool_token(dest, c)]);
     }
     return mid;
 }
 
-// The proposal of the NRE: the two best by the scores of the q6 codes alone.
+// The proposal of the NRE: the two best by the scores of the q6 codes alone. The scores first, their order after that: a
+// destination that closes on its q6 codes never asks.
 inline Best q6_proposal(const Scores& sc, int dest) {
-    Best best;
+    i32 S6[NCAND];                                      // a score is an interval of one point
     i64 acc = 0;
     int c = 0, x = 0;
 codes:
@@ -203,11 +209,11 @@ codes:
         acc = ACCORD_W((x == 0 ? static_cast<i64>(0) : acc) + p, W_SCORE_ACC);
         const i32 s = static_cast<i32>(ACCORD_W(rne_shift(acc * (static_cast<i64>(1) << (2 * DB)) + bias, SIGMA), W_SCORE));
         const bool last = x == SCORE_WORDS - 1;
-        best.offer(last, Best::word(c, s, TIE_RANK[j]));
+        S6[c] = s;                                                          // the last value stays
         x = last ? 0 : x + 1;
         c += last ? 1 : 0;
     }
-    return best;
+    return rank_pool(dest, S6, S6);
 }
 
 // A proposed set P, its first nP slots, against the rest of the pool: Eq. (6) with the per-pair tie rule (ok) and alone
@@ -219,7 +225,7 @@ struct Survey {
 inline Survey survey(int dest, const i32 L[NCAND], const i32 U[NCAND], int p0, int p1, int nP) {
     const bool pair = nP > 1;
     const int second = pair ? p1 : p0;
-    const i32 la = L[p0], ua = U[p0], lb = L[second], ub = U[second];
+    const i32 la = bound(L, p0), ua = bound(U, p0), lb = bound(L, second), ub = bound(U, second);
     const i32 ta = TIE_RANK[pool_token(dest, p0)], tb = TIE_RANK[pool_token(dest, second)];
     bool all = true, all_strict = true;
     bool none = true;
@@ -227,7 +233,7 @@ inline Survey survey(int dest, const i32 L[NCAND], const i32 U[NCAND], int p0, i
 others:
     for (int k = 0; k < NCAND; ++k) {
         ACCORD_PIPELINE
-        const i32 lk = L[k], uk = U[k];
+        const i32 lk = bound(L, k), uk = bound(U, k);
         const i32 tk = TIE_RANK[pool_token(dest, k)];
         const bool member = (k == p0) | (k == second);
         const bool sa = la > uk, sb = lb > uk;
@@ -291,23 +297,26 @@ steps:
             min_lp = proposed.min_lp;
             max_uo = proposed.max_uo;
         }
-        // gap gain of the next plane of each candidate (0 when nothing is gained): the scheduler takes the
-        // highest gain, the first slot on ties, or every ambiguous candidate of the lowest level
-        i32 g_best = 0;
+        // gap gain of the next plane of each candidate: the scheduler takes the highest gain, the first slot on ties, or every
+        // ambiguous candidate of the lowest level. The gain is the distance between two bounds plus one, and nothing is gained
+        // when that is not positive. Here the distance itself is kept, and -1 where nothing is gained: its sign says it all
+        i32 far = -1;                                   // the longest distance
         int c_best = -1, t_min = DB + 1;
         Flags<NCAND> gain;                              // the next plane of candidate c gains something
     gains:
         for (int c = 0; c < NCAND; ++c) {
             ACCORD_PIPELINE
             const bool inP = (c == p0) | (c == p1);
-            const i32 lc = L[c], uc = U[c];
-            const i32 over = inP ? max_uo - lc + 1 : uc - min_lp + 1;         // how far it reaches past the frontier
+            const i32 lc = bound(L, c), uc = bound(U, c);
+            const i32 over = (inP ? max_uo : uc) - (inP ? lc : min_lp);       // how far it reaches past the frontier
             const int depth = tc.of(c);
-            const i32 g = ((over > 0) & (depth < DB)) ? over : 0;
-            gain.put(c, g > 0);
-            c_best = g > g_best ? c : c_best;
-            t_min = ((g > 0) & (depth < t_min)) ? depth : t_min;
-            g_best = g > g_best ? g : g_best;
+            const bool worth = (over >= 0) & (depth < DB);
+            const i32 d = worth ? over : -1;
+            const bool best = d > far;
+            gain.put(c, worth);
+            c_best = best ? c : c_best;
+            t_min = (worth & (depth < t_min)) ? depth : t_min;
+            far = best ? d : far;
         }
         if (c_best < 0) break;                          // nothing is left to gain
         whole_pool = false;

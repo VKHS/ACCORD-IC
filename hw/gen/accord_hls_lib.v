@@ -4158,10 +4158,10 @@ endmodule
 // Copyright (C) 2004-2026 Politecnico di Milano
 // Author(s): Fabrizio Ferrandi <fabrizio.ferrandi@polimi.it>
 // License: MIT
-`ifndef _ui_ternary_as_node_FU_DEFINED
-`define _ui_ternary_as_node_FU_DEFINED
+`ifndef _ui_ternary_sa_node_FU_DEFINED
+`define _ui_ternary_sa_node_FU_DEFINED
 `timescale 1ns / 1ps
-module ui_ternary_as_node_FU(in1,
+module ui_ternary_sa_node_FU(in1,
   in2,
   in3,
   out1);
@@ -4175,7 +4175,7 @@ module ui_ternary_as_node_FU(in1,
   input [BITSIZE_in3-1:0] in3;
   // OUT
   output [BITSIZE_out1-1:0] out1;
-  assign out1 = in1 + in2 - in3;
+  assign out1 = in1 - in2 + in3;
 endmodule
 `endif
 

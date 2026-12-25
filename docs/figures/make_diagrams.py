@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -233,7 +234,6 @@ def fig_frame_sequence() -> SVG:
 
 # ======================================================================================= checker
 def _cpp_reasons() -> dict:
-    import re
     txt = (ROOT / "hls" / "include" / "accord_types.h").read_text(encoding="utf-8")
     body = txt[txt.index("enum Reason"):]
     body = body[:body.index("}")]
@@ -796,7 +796,7 @@ def fig_word_lengths() -> SVG:
 
 
 def fig_deadline_timer() -> SVG:
-    s = SVG(W, 530, "The deadline timer of the trusted layer (hw/rtl/accord_deadline_timer.v)",
+    s = SVG(W, 547, "The deadline timer of the trusted layer (hw/rtl/accord_deadline_timer.v)",
             "Frames enter the programmable logic and retire from the checker IP in the same order, so the timer keeps a queue of "
             "saturating cycle counters, one per frame in the system. A counter starts when the header word of an image "
             "enters the base engine and is released when the last word of an output packet leaves the checker "
@@ -806,6 +806,7 @@ def fig_deadline_timer() -> SVG:
     from accord.demo import Digits
     guard, depth = _shell_guard(), shell.timer_depth(Digits().contract, True)
     bits = (A.T_MAX).bit_length() + 1
+    late = int(re.search(r"localparam integer LATE = (\d+);", (ROOT / "hw" / "rtl" / "accord_pl_shell.v").read_text(encoding="utf-8")).group(1))
     s.region(10, 10, 940, 310, "trust_bg", "accord_deadline_timer",
              note=f"expires at T_max − guard = {A.T_MAX - guard:,} cycles · {depth} counters of {bits} bits")
     obs = s.box(26, 62, 250, 96, "image entering", [("tvalid ∧ tready on the stream", SUB), ("into the base engine;", SUB),
@@ -823,7 +824,7 @@ def fig_deadline_timer() -> SVG:
     s.label(520, 82, "push: a new counter starts at 0", color=ARROW["base"], bg_fill="#F1FAF8")
     s.line([ret["r"], (322, 244), (xs[0]["cx"], 244), (xs[0]["cx"], 220)], color=ARROW["trust"])
     s.label(520, 252, "pop: the oldest frame has retired", color=ARROW["trust"], bg_fill="#F1FAF8", anchor="middle")
-    cmp = s.box(820, 108, 118, 112, "compare", [("age of the", SUB), ("head", SUB), (f"> {A.T_MAX - guard:,}", dict(size=F_SMALL, mono=True))],
+    cmp = s.box(820, 108, 118, 112, "compare", [("age of the", SUB), ("head", SUB), (f"> {A.T_MAX - guard - late:,}", dict(size=F_SMALL, mono=True))],
                 kind="white", size=F_SMALL)
     s.line([(xs[0]["cx"] + 20, 220), (xs[0]["cx"] + 20, 232), (810, 232), (810, 164), cmp["l"]], color=ARROW["trust"])
     s.box(10, 334, 390, 88, "Producer IP", [("reads retired, the count of output packets: it takes", SUB),
@@ -836,9 +837,10 @@ def fig_deadline_timer() -> SVG:
     s.label(162, 308, "retired", color=ARROW["trust"], anchor="start", bg_fill="#F1FAF8")
     s.line([(879, 220), (879, 334)], color=ARROW["trust"])
     s.label(868, 276, "expired", color=ARROW["trust"], anchor="end", bg_fill="#F1FAF8")
-    s.box(10, 436, 940, 84, None,
+    s.box(10, 436, 940, 101, None,
           [("Packets are told apart by counting words, not by TLAST, so a DMA burst is timed frame by frame. The timer drives neither stream.", SUB),
            ("If a frame ever finds no free counter, expired stays high until reset: the gate then retires base logits only.", SUB),
+           (f"It sees the streams through a register, and its verdict leaves through another; the {late} cycles are taken off its limit.", SUB),
            (f"It expires {guard:,} cycles before T_max: the longest piece of work between two looks, the output packet, and the way out for frames", SUB),
            (f"that waited behind it. So every frame has left by T_max. Proved by k-induction; {_timer_mutants()} mutated timers are each caught.", SUB)],
           kind="note", align="left", size=F_SMALL)
@@ -913,7 +915,6 @@ def _rtl_ledgers() -> tuple:
 
 def _listed(test: str, name: str) -> int:
     """Number of injected defects in a list of a test file, read from the file itself."""
-    import re
     txt = (ROOT / "tests" / f"{test}.py").read_text(encoding="utf-8")
     block = txt[txt.index(f"{name} = ["):]
     return len(re.findall(r'^    \("', block[:block.index("\n]")], re.M))
@@ -932,7 +933,6 @@ def _timer_mutants() -> int:
 
 def _mutant_counts() -> tuple:
     """(all mutants, mutants in every run) of the kernels, read from the files that list them."""
-    import re
     every, always = 0, 0
     for test, end in (("test_hls_csim", "# Equivalent in practice"), ("test_points", "\nSAMPLE = {")):
         txt = (ROOT / "tests" / f"{test}.py").read_text(encoding="utf-8")
@@ -943,7 +943,7 @@ def _mutant_counts() -> tuple:
 
 
 def fig_verification_map() -> SVG:
-    s = SVG(W, 1400, "What checks the ACCORD-IC claims in this repository",
+    s = SVG(W, 1446, "What checks the ACCORD-IC claims in this repository",
             "The paper's model-level claims are checked by pytest against the integer reference; the C++ kernels are "
             "compared with the reference bit for bit, attacked, and mutated; host code, records and statistics have "
             "their own tests; the hand-written RTL is proved, its layers are read from the netlist; the complete accelerator, "
@@ -1005,7 +1005,7 @@ def fig_verification_map() -> SVG:
     covers = sum(p["covers"] for p in formal["proofs"] if p["kind"] == "cover")
     bad = _rtl_defects()
     y = group(y, "base_bg", "The hand-written RTL (hw/rtl; open tools)", [
-        (f"queues, tap, timer, payload memory, probe, control, DMA and bridge proved by k-induction; all {covers} covers reached",
+        (f"queues, tap, timer and its registers, payload memory, probe, control, DMA, bridge: k-induction; {covers} covers reached",
          "test_formal.py, hw/formal (SymbiYosys, Z3)", f"{len(proved)} of {len(proved)}"),
         ("layer separation read from the netlist: every output group depends on its allowed inputs only",
          "hw/formal/run.py --only cones (Yosys)", f"{len(formal['cones'])} of {len(formal['cones'])}"),
@@ -1031,6 +1031,8 @@ def fig_verification_map() -> SVG:
          "hw/path/run.py --only catch_up, hw/ultra96/run.py --only stalled", "pass"),
         ("the committed Verilog is what the flow generates from the sources in the repository",
          "test_open_hls.py, hls/bambu/build.py --check (Bambu)", "pass"),
+        ("the state machines of both IPs, written with one bit per state, equal those of the tool in every state",
+         "hls/bambu/controller.py (Verilator), test_open_hls.py", "pass"),
         ("a second contract with other sizes and word lengths, and one with the paper's sizes and load",
          "hw/path/run.py --contract stress, --contract load", "pass"),
         ("16 to 96 tokens and lattice widths of 64 to 256, each under the load the paper reports for it",
@@ -1098,7 +1100,8 @@ def fig_open_flow() -> SVG:
     s = SVG(W, 640, "From one C++ source to RTL, with the vendor's HLS tool or with an open one",
             "The contract manifest gives a C++ header. The two IP top levels and their kernels are C++17. Two ways lead "
             "from there to Verilog: Vitis HLS, which was not available here, and Bambu, an open-source HLS tool, "
-            "whose output is corrected and checked by hls/bambu/build.py and committed under hw/gen. Both ways end in IPs "
+            "whose output is corrected in one kind of line, gets its state machines rewritten with one bit per state, is checked by "
+            "hls/bambu/build.py and committed under hw/gen. Both ways end in IPs "
             "with the same streams, memory ports and registers. The generated Verilog is simulated with Verilator, "
             "mapped to cells with Yosys, and is what the overlay of the Ultra96-V2 is made of, for which Vivado alone is needed.")
     s.region(10, 10, 940, 112, "con_bg", "One source")
@@ -1111,10 +1114,10 @@ def fig_open_flow() -> SVG:
     vit = s.box(24, 158, 270, 112, "Vitis HLS", [("hls/scripts/run_hls.tcl", MOD), ("the paper's tool", SUB), ("run under a recording stand-in only", SUB)],
                 kind="note", size=F_SMALL, dash="6 4")
     s.region(314, 150, 636, 262, "trust_bg", "Bambu, an open-source HLS tool", note="hls/bambu/build.py", title_right=True)
-    bam = s.box(328, 188, 292, 82, "C++ → Verilog", [("5 ns target; interfaces read from", SUB), (f"the directives of hls/bambu/*.cpp", SUB)], kind="white", size=F_SMALL)
-    fix = s.box(644, 188, 292, 82, "corrected", [("one line of the tool per stream that is", SUB), ("read without blocking (it loses a word)", SUB)], kind="white", size=F_SMALL)
-    chk = s.box(328, 288, 292, 110, "checked", [("no access to a bus nobody connects,", SUB), ("the number of corrected places, the", SUB),
-                                                 ("modules and memories each IP brings;", SUB), ("same names in every run", SUB)], kind="white", size=F_SMALL)
+    bam = s.box(328, 188, 292, 82, "C++ → Verilog", [(f"scheduled for {max(man['schedule_ns'].values()):g} of the 5 ns; interfaces", SUB), ("from the directives in hls/bambu/*.cpp", SUB)], kind="white", size=F_SMALL)
+    fix = s.box(644, 188, 292, 82, "corrected and rewritten", [("a look at an empty stream loses a word;", SUB), ("the state machine gets a bit per state", SUB)], kind="white", size=F_SMALL)
+    chk = s.box(328, 288, 292, 110, "checked", [("both state machines, in every state;", SUB), ("the number of corrected places; no", SUB),
+                                                 ("access to a bus nobody connects; same", SUB), ("names in every run", SUB)], kind="white", size=F_SMALL)
     gen = s.box(644, 288, 292, 110, "hw/gen, models/digits/rtl", [(f"{n_v} files: two IPs, their memories, the", SUB), ("tool's library; a manifest with the", SUB),
                                                 ("digests of the sources and options, so a", SUB), ("test notices when they no longer fit", SUB)], kind="trust", size=F_SMALL)
     s.line([(690, 108), (690, 134), (474, 134), (474, 188)], color=ARROW["ink"])
@@ -1149,7 +1152,7 @@ def fig_open_flow() -> SVG:
         for r, t in enumerate(rows):
             s.text(bx["cx"], 507 + r * 17, t, size=12.5, anchor="middle", color=MUTED, within=(bx["x"], bx["x"] + 215))
     s.line([gen["b"], (790, 426)], color=ARROW["trust"])
-    s.box(10, 594, 940, 38, None, [(f"{man['tool']}, contract {man['contract']}. Cycles are a property of this schedule; no place and route has confirmed the 5 ns.", SUB)],
+    s.box(10, 594, 940, 38, None, [(f"{man['tool']}, contract {man['contract']}. Cycles are a property of this schedule; no place and route has confirmed the clock.", SUB)],
           kind="note", align="left", size=F_SMALL)
     return s
 

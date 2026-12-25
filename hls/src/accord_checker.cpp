@@ -166,18 +166,20 @@ int Checker::judge(const Scores& s, i64 frame, i64 epoch, const Witness& w, bool
 }
 
 int Checker::judge_once(const Scores& s, const Witness& w, bool sealed, Grant& g) {
+    // the fields as wide as the record has them (claim_words): what the digest covers, and a few bits to compare
+    const int r_req = w.r_req & 3, r_claim = w.r_claim & 3, nmem = w.nmem & 7, requested = R_[w.dest] & 3;
     if (!sealed) return R_DIGEST;
-    if (w.r_req != R_[w.dest]) return R_REQUEST;
-    if (w.r_claim == 0) {   // a refusal carries no authority; nothing more to verify
-        if (w.nmem != 0 || w.rescue || w.tie_claim) return R_CARDINALITY;
+    if (r_req != requested) return R_REQUEST;
+    if (r_claim == 0) {     // a refusal carries no authority; nothing more to verify
+        if (nmem != 0 || w.rescue || w.tie_claim) return R_CARDINALITY;
         return R_REFUSED;
     }
-    if (w.r_req == 0) return R_REQUEST;
-    const bool rescue = (w.r_req == 2 && w.r_claim == 1);
-    if (w.rescue != rescue || !(w.r_claim == w.r_req || rescue)) return R_RESCUE_FLAG;
-    if (w.nmem != w.r_claim || w.nmem > RMAX) return R_CARDINALITY;
-    const int a = w.members[0], b = w.nmem > 1 ? w.members[1] : a;
-    if (a < 0 || a >= NCAND || b < 0 || b >= NCAND || (w.nmem > 1 && a == b)) return R_CARDINALITY;
+    if (r_req == 0) return R_REQUEST;
+    const bool rescue = (r_req == 2 && r_claim == 1);
+    if (w.rescue != rescue || !(r_claim == r_req || rescue)) return R_RESCUE_FLAG;
+    if (nmem != r_claim || nmem > RMAX) return R_CARDINALITY;
+    const int a = w.members[0], b = nmem > 1 ? w.members[1] : a;
+    if (a < 0 || a >= NCAND || b < 0 || b >= NCAND || (nmem > 1 && a == b)) return R_CARDINALITY;
 
     const Finding f = examine(s, w);
     if (!f.masks_ok) return R_MASKS;
@@ -186,7 +188,7 @@ int Checker::judge_once(const Scores& s, const Witness& w, bool sealed, Grant& g
     if (rescue && !budget_.admit(w.dest)) return R_RESCUE_PREDICATE;
 
     const int i = w.dest;
-    g.frame = w.frame; g.epoch = w.epoch; g.dest = i; g.r_commit = w.r_claim; g.nmem = w.nmem; g.rescue = rescue;
+    g.frame = w.frame; g.epoch = w.epoch; g.dest = i; g.r_commit = r_claim; g.nmem = nmem; g.rescue = rescue;
     g.members[0] = a < i ? a : a + 1;                       // token ids
     g.members[1] = b < i ? b : b + 1;
     g.tag = tag_of(g);
