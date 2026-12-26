@@ -7,6 +7,7 @@
 
 This file needs neither Verilator nor a compiler. That the recordings are what the RTL does is checked by `make clock`, which records them again.
 """
+import importlib.util
 import json
 import pathlib
 import re
@@ -17,7 +18,7 @@ import numpy as np
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-HERE = ROOT / "docs" / "clock"
+HERE, GNNACC = ROOT / "docs" / "clock", ROOT / "gnnacc" / "docs" / "film"
 sys.path.insert(0, str(HERE))
 
 import films  # noqa: E402
@@ -67,9 +68,9 @@ def test_the_films_and_their_page_redraw_byte_for_byte(tmp_path):
     assert {p.name for p in HERE.glob("*.svg")} == {f"{n}.svg" for n in NAMES}
 
 
-@pytest.mark.parametrize("name", NAMES)
+@pytest.mark.parametrize("name", [*NAMES, "tile"])
 def test_a_film_plays_inside_an_image_tag(name):
-    text = (HERE / f"{name}.svg").read_text(encoding="utf-8")
+    text = ((GNNACC if name == "tile" else HERE) / f"{name}.svg").read_text(encoding="utf-8")
     svg = ET.fromstring(text)
     tag = lambda e: e.tag.split("}")[1]                                              # noqa: E731
     assert tag(svg) == "svg" and [tag(e) for e in list(svg)[:2]] == ["title", "desc"] and svg.get("viewBox") == f"0 0 {svg.get('width')} {svg.get('height')}"
@@ -165,6 +166,19 @@ def test_the_sums_in_the_registers_are_those_of_the_integer_reference(data, ref)
     assert [v for _, v in data["vote"]["logits"]] == [int(v) for v in r.z]
     y, x = data["neuron"]["position"]
     assert data["neuron"]["activations"] == np.asarray(r.maps[1])[:16, y, x].tolist()
+
+
+def test_the_film_of_gnnacc_redraws_and_ends_in_the_output_of_the_kernels_model(tmp_path):
+    spec = importlib.util.spec_from_file_location("make_film", GNNACC / "make_film.py")
+    film = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(film)
+    assert film.main(["--out", str(tmp_path)]) == 0
+    assert (tmp_path / "tile.svg").read_bytes() == (GNNACC / "tile.svg").read_bytes()
+    d, m = film.example(), film.model                             # the sums it shows, against the two matrix products
+    x, w = np.array(d["X"]), np.array(d["W"])
+    y = m.layer_dense(np.array(d["rows"]), np.array(d["cols"]), np.array(d["vals"]), x, w)
+    assert np.array_equal(np.array(d["H"]), x @ w.T) and np.array_equal(np.array(d["Y"]), y) and d["steps"] == [1, 256, 32]
+    assert re.search(r'<img src="gnnacc/docs/film/tile\.svg" width="100%"[^>]*>\n\n\*Film 13\. ', README) and "| 13 | [tile.svg](../gnnacc/docs/film/tile.svg) |" in LIST
 
 
 def test_the_observer_only_reads():

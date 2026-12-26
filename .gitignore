@@ -26,4 +26,5 @@ gnnacc/notebooks/runs/*
 !tests/gnnacc_fixtures/*.hwh
 # kept: the numbers behind the committed figures
 !docs/figures/data/
+!docs/clock/data/
 !gnnacc/docs/figures/data/

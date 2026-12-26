@@ -47,7 +47,7 @@
 #
 #   make gnnacc-test      the GNNACC tests (C++ parts skipped without ap_int.h)
 #   make gnnacc-csim      its three testbenches for Q = 1, 2, 4, 8 in both build modes
-#   make gnnacc-figures   redraw gnnacc/docs/figures
+#   make gnnacc-figures   redraw gnnacc/docs/figures and the film of gnnacc/docs/film
 
 PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
@@ -161,6 +161,7 @@ gnnacc-csim:
 
 gnnacc-figures:
 	$(PYTHON) gnnacc/docs/figures/make_figures.py
+	$(PYTHON) gnnacc/docs/film/make_film.py
 
 clean:
 	rm -rf build outputs gnnacc/hls/build

@@ -56,7 +56,7 @@ def test_every_committed_figure_is_listed_and_the_readme_numbers_its_figures_in_
     assert {str(p.relative_to(ROOT)) for p in svgs} <= shown, "a committed figure is not on the front page"
     # the list numbers them as the front page does
     pictures = re.findall(r'src="(?:docs|gnnacc/docs)/figures/([\w.]+\.svg)"[^>]*>(?:</a><br><sub>)?\s*(?:\*|<b>)Figure (\d+)\.', readme)
-    listed = re.findall(r"^\| (\d+) \| \[([\w.]+\.svg)\]\((?!clock/)", listing, re.M)            # the films have numbers of their own: tests/test_clock.py
+    listed = re.findall(r"^\| (\d+) \| \[([\w.]+\.svg)\]\((?!clock/|\.\./gnnacc/docs/film/)", listing, re.M)            # the films have numbers of their own: tests/test_clock.py
     assert len(pictures) == len(numbers) == len(listed) and set(pictures) == {(f, n) for n, f in listed}
 
 

@@ -552,7 +552,7 @@ All values are the paper's; the scatter points of (a) and (c) were read from its
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 674 tests pass (each part is skipped where its tool is missing: `ap_int.h`, PyTorch and Brevitas, tclsh, Icarus Verilog, Yosys and Z3, Verilator, Bambu, nbclient) | `pytest` |
+| Test suite | 676 tests pass (each part is skipped where its tool is missing: `ap_int.h`, PyTorch and Brevitas, tclsh, Icarus Verilog, Yosys and Z3, Verilator, Bambu, nbclient) | `pytest` |
 | **The complete accelerator as RTL**, image in, logits out | digits alone, back to back, with pauses, and with a producer that is started late: every visible word, flag and counter equals the reference; the same with 100 classes at the paper's load | `make path` |
 | **The Ultra96-V2 overlay as RTL**, from port to port of the PS | 5 scenario runs reproduce their record; every word as in the reference at any speed of the memory; no AXI rule broken | `make ultra96` |
 | **The base engine** | lattice and logits equal the integer model, with 10 and with 100 classes | `make engine` |
@@ -620,6 +620,11 @@ projection and aggregation engines that run once per tile of 16 output columns, 
 
 *Figure 51. (a) One call in tiles of 16 output columns. (b) Loop iterations of one call of the notebook's workload
 from the iteration model; a lower bound, not a measurement.*
+
+<img src="gnnacc/docs/film/tile.svg" width="100%" alt="One number of X meets sixteen weights in every step; a memory fills, a column per node; then a second engine walks along the edges of a graph">
+
+*Film 13. One tile of GNNACC, step by step: the 16 tokens of the same 2, with the neighbours ACCORD-IC has granted them. In every step one number of X meets 16 weights; then the second
+engine takes one edge per step. The numbers are those of the bit-exact model of the kernel. Unlike films 1 to 12 this is no recording of Verilog, and a step is a clock at best.*
 
 <img src="gnnacc/docs/figures/register_map.svg" width="100%" alt="GNNACC register map">
 
@@ -778,6 +783,7 @@ Every figure is drawn by a script in this repository, and a redraw reproduces th
 | ACCORD-IC data figures (`docs/figures/*.svg`, plotted numbers in `docs/figures/data/`) | `scripts/make_figures.py --docs` | `make docs-figures` |
 | The paper's figures as PNG with their CSV files (`outputs/figures/`) | `scripts/make_figures.py` | `make figures` |
 | GNNACC figures (`gnnacc/docs/figures/`) | `gnnacc/docs/figures/make_figures.py` | `make gnnacc-figures` |
+| The film of GNNACC (`gnnacc/docs/film/`) | `gnnacc/docs/film/make_film.py`, from the bit-exact model of its kernel | `make gnnacc-figures` |
 
 [docs/FIGURES.md](docs/FIGURES.md) lists every figure with the source of its numbers.
 

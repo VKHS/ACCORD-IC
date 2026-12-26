@@ -142,6 +142,11 @@ only DDR traffic of the aggregation is the output write, 16 int32 values per nod
 *Figure 3. a: one call in tiles of 16 output columns. b: loop iterations of one call of the notebook's
 workload from the iteration model (`tools/gnnacc_resources.py`); a lower bound, not a measurement.*
 
+![one tile, step by step](film/tile.svg)
+
+*One tile at work on a graph of 16 nodes with two neighbours each (`film/make_film.py`): the projection of node 0 step by step, the other nodes in one picture each, then
+one edge per picture. The running sums end in the output of the bit-exact model, and the 256 and 32 steps are those of its status words. No recording of hardware.*
+
 The tile loop runs `⌈f_out / 16⌉` times; each pass runs the projection for all `N` nodes and then the
 aggregation for all `N` nodes. Consequences that follow from the code:
 

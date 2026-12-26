@@ -39,6 +39,9 @@ streams between the parts, before you zoom in:
 | 11 | [Six digits in one pipeline](#11-six-digits-in-one-pipeline) | why a new image begins before the last one is done |
 | 12 | [What if nobody answers?](#12-what-if-nobody-answers) | the deadline, with a producer that never starts |
 
+A thirteenth shows [one tile of GNNACC](../../gnnacc/docs/ARCHITECTURE.md#27-tiling), the other accelerator of this repository, at work on the tokens and neighbours of the same 2. It is drawn from the
+model of its kernel and not from Verilog, so it counts steps instead of clocks.
+
 ### 1. One digit, 35,174 clocks
 
 <img src="journey.svg" width="100%" alt="A handwritten 2 goes through seven stages of the base engine, the producer, the queue and the checker to ten logits">

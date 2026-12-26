@@ -277,8 +277,8 @@ class Film:
         return next(f for f in range(self.n) if self.cycles[f] >= c)
 
     # ------------------------------------------------------------------ the parts all films have
-    def frame(self, name: str, line: str, cycles: list[int], unit: str = "") -> None:
-        """The card, its heading, and the clock: ``cycles[f]`` is the cycle of frame f."""
+    def frame(self, name: str, line: str, cycles: list[int], unit: str = "", what: str = "clock") -> None:
+        """The card, its heading, and the clock: ``cycles[f]`` is the cycle of frame f. A film that counts something else says ``what``."""
         self.cycles = [int(c) for c in cycles]
         self.body.insert(0, f'<rect x="1" y="1" width="{W - 2}" height="{self.h - 2}" rx="16" fill="{BG}" stroke="{LINE}" stroke-width="1.5"/>')
         self.text(32, 45, name, size=25, weight=650)
@@ -286,10 +286,13 @@ class Film:
         # the clock: a period per frame
         x, y, p = 896, 26, 25
         wave = "".join(f"M{num(k * p)},{16} v-12 h{p / 2:g} v12 h{p / 2:g}" for k in range(-1, 6)).replace("M", "L").replace("L", "M", 1)
-        self.open(at=(x, y), clip=(4 * p, 22))
-        self.path(wave, color=INK, sw=2, cls=self.keys([f"transform:translateX({num(-p * (f % 2) * 0.5)}px)" for f in range(self.n)]))
-        self.close(clip=True)
-        self.text(x, 74, "clock", size=17, color=SOFT)
+        if what == "clock":
+            self.open(at=(x, y), clip=(4 * p, 22))
+            self.path(wave, color=INK, sw=2, cls=self.keys([f"transform:translateX({num(-p * (f % 2) * 0.5)}px)" for f in range(self.n)]))
+            self.close(clip=True)
+            self.text(x, 74, what, size=17, color=SOFT)
+        else:
+            self.text(W - 32 - max(len(group(c)) for c in self.cycles) * 33 * 0.62 - 14, 57, what, size=17, color=SOFT, anchor="end")
         self.roll(W - 32, 58, [group(c) for c in self.cycles], size=33, color=INK, weight=700, anchor="end")
         if unit:
             self.text(W - 32, 82, unit, size=15, color=SOFT, anchor="end")

@@ -18,6 +18,11 @@ Status: the kernel, testbenches, host code, notebook and build scripts are check
 (below). No C synthesis, co-simulation, implementation or board run has been done with this revision; no
 resource, timing or latency number in these documents is a measurement.
 
+![one tile, step by step](docs/film/tile.svg)
+
+*One tile, step by step: 16 lanes multiply and fill a memory, a column per node; then 16 lanes walk along the edges of the graph. A step is one turn of a pipelined loop, a clock at best;
+the numbers are those of the bit-exact model `pynq/gnnacc_ref.py`.*
+
 ## Layout
 
 ```
@@ -30,6 +35,7 @@ gnnacc/
 ├── notebooks/        CIFAR-100 GAT notebook, its module, the recorded PL-18 log
 ├── tools/            resource and iteration model, Planetoid export, report and handoff tools, copy scripts
 ├── docs/             the documents above and figures/make_figures.py
+│                     film/make_film.py, which draws the film above
 ├── RUN_ULTRA96_BUILD_ALL_Q.sh   HLS + overlays for Q = 1, 2, 4, 8
 ├── RUN_OVERLAY.sh               one overlay
 └── FIX_PERMS.sh                 restore executable bits

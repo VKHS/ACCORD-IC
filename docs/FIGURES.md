@@ -27,6 +27,9 @@ reference while they were recorded ([`docs/clock/record.py`](clock/record.py), f
 [`docs/clock/index.html`](clock/index.html) holds them all with the clock in the reader's hand. Two things are computed when a film is drawn (**code**): the black lines of film 7,
 the full 10-bit scores, which no register holds, and the picture of a map with many channels, which shows how far the values of a place lie from the means of their channels.
 
+Film 13 belongs to GNNACC and comes from another source: the bit-exact model of its kernel, one turn of a loop after the other (**code**,
+[`gnnacc/docs/film/make_film.py`](../gnnacc/docs/film/make_film.py)). It counts steps, not clocks.
+
 | Film | File | Shows | Clocks |
 |---|---|---|---|
 | 1 | [journey.svg](clock/journey.svg) | one digit through the whole accelerator: seven maps as they fill, the tokens in the trunk, bounds, claims in the queue, grants, rows read, logits | 0 to 35,200 |
@@ -41,6 +44,7 @@ the full 10-bit scores, which no register holds, and the picture of a map with m
 | 10 | [commit.svg](clock/commit.svg) | the messages of 16 tokens in the shadow state, the correction, the five conditions, the result | 30,779 to 35,195 |
 | 11 | [stream.svg](clock/stream.svg) | six of the 24 digits of the scenario `stream`: which part works on which digit | 0 to 136,320 |
 | 12 | [deadline.svg](clock/deadline.svg) | the age of the frame in two runs, one with a producer that never starts | 0 to 78,022 |
+| 13 | [tile.svg](../gnnacc/docs/film/tile.svg) | GNNACC: one tile of a graph layer, 16 lanes of the projection, the memory between the engines, 16 lanes along the edges | steps 0 to 288 |
 
 ## ACCORD-IC: block diagrams (`docs/figures/make_diagrams.py`, `docs/figures/hardware_diagrams.py`)
 
@@ -136,6 +140,7 @@ to `outputs/figures/`.
 make docs-figures        # docs/figures: block diagrams and data figures (needs matplotlib, scipy)
 python3 docs/clock/films.py    # docs/clock: the films and their page (Python alone); part of make docs-figures
 make gnnacc-figures      # gnnacc/docs/figures
+python3 gnnacc/docs/film/make_film.py    # the film of GNNACC; part of make gnnacc-figures
 make figures             # outputs/figures: the paper's Figs. 2 and 4 as PNG with CSV
 ```
 
