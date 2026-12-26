@@ -13,6 +13,7 @@ Colours keep one meaning in every diagram:
     teal    the trusted side (checker, GCT, replay, shadow state, Commit)
     purple  the frozen contract and the data generated from it
     red     refusals, rejections and fail-closed exits only
+    yellow  power and energy on a supply rail (one figure)
 
 Every diagram has an opaque white background so it reads the same on a light or a dark page.
 """

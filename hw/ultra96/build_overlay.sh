@@ -11,7 +11,8 @@
 #   overlay      the Vivado project, accord.bit, accord.hwh, the timing and the utilisation reports
 #   board        what the board needs: bitstream with its .hwh, contract, tables of the base engine, overlay.json
 # The script stops at the first step that fails; a design that misses timing delivers no bitstream. ACCORD_CLOCK_MHZ=150 in front of
-# the command builds for 150 MHz instead of the paper's 200 (docs/HARDWARE.md, section 8).
+# the command builds for 150 MHz instead of the paper's 200 (docs/HARDWARE.md, section 8). ACCORD_MARKER=1 adds the marks for an instrument that measures
+# the power from outside (hw/measure/README.md).
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PYTHON="${PYTHON:-python3}"

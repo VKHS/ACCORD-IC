@@ -63,6 +63,8 @@ Each says where to start and how to see that it is done.
   the report say where the sources would have to change.
 * **A run on an Ultra96-V2**, with the files of that build: `hw/ultra96/bringup.py --board board --out bringup.json` compares every word of 297 images with the
   reference and prints what the probe counted. Done when the report is in an issue; `ledger/measured.json` is the place for its numbers.
+* **The energy of a frame, measured from outside.** With that board, an oscilloscope or a power analyser on its 12 V input, and an overlay built with `ACCORD_MARKER=1 make overlay`.
+  [hw/measure](hw/measure/README.md) has the pins, the commands and a rehearsal. Done when the report is in an issue together with the instrument, the rail and the sampling rate.
 * **A new attack** on the checker, as above. Done when it is in `hostile` and the RTL and the reference agree on it.
 * **A signal layout** for GTKWave or Surfer that groups the signals of `examples/digit_on_rtl.py --waves` by trust layer.
 * **Another contract in the test matrix** with sizes nobody has tried: an odd number of tokens, a payload of one word, a deeper

@@ -31,6 +31,8 @@ proc set_property {args} {
 }
 proc connect_bd_intf_net {a b} { rec intf $a $b }
 proc connect_bd_net {a b} { rec net $a $b }
+proc create_bd_port {args} { rec port [lindex $args end] [lindex $args 1] }
+proc get_bd_ports {x} { return $x }
 proc get_bd_addr_spaces {x} { return $x }
 proc get_bd_addr_segs {x} { return $x }
 proc assign_bd_address {args} {

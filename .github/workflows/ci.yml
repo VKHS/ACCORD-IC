@@ -58,6 +58,8 @@ jobs:
         run: make clock
       - name: the overlay of the Ultra96-V2 as RTL, from the ports of the PS
         run: make ultra96
+      - name: the measurement of the energy from outside, rehearsed with the marks of the overlay and an invented power
+        run: make rehearsal
       - name: one digit in the terminal, the bring-up script, the tests of the hardware
         run: |
           python examples/digit_on_rtl.py

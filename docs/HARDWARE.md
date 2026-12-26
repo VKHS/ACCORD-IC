@@ -345,13 +345,30 @@ On the board:
 
 ```bash
 sudo -E python3 hw/ultra96/bringup.py --board board --out bringup.json        # every word against the reference
-sudo -E python3 hw/measure/run_campaign.py --board board --rails 5V --bursts 20 --burst-frames 64 --stratum 0 --out run0/
-python3 -m accord.measure.reduce --frames run0/frames.npz --rails run0/rails.npz --out report.json
 ```
 
 `bringup.py` compares the output packets of the board with those of the integer reference and at the end every counter of both
-IPs; `--overlay`, `--rtl` and `--virtual` rehearse the session without a board. A run that should count as a measurement is
-recorded by adding an entry to `runs` in `ledger/measured.json`; nothing is added automatically.
+IPs; `--overlay`, `--rtl` and `--virtual` rehearse the session without a board.
+
+**The energy** is measured from outside, as in the paper: "integrated over matched marked rails after idle subtraction". An overlay built with `ACCORD_MARKER=1 make overlay` has two
+more outputs, `mark_busy` and `mark_frame` on pins 29 and 30 of the low-speed connector. An instrument on the supply rail records them next to voltage and current while the board
+serves bursts of images:
+
+```bash
+# on the board, while the instrument records
+sudo -E python3 hw/measure/run_campaign.py --board board --bursts 40 --burst-frames 64 --stratum 0 --out run0
+# its trace, cut into frames
+python3 -m accord.measure.external --trace trace.csv --time TIME --rail "12V=CH1,CH2" --busy D0 --frame D1 --run run0
+# energy, p99 latency, EDP99, intervals
+python3 -m accord.measure.reduce --run run0 --out report.json
+```
+
+[hw/measure](../hw/measure/README.md) describes the set-up. The marks take 21 flip-flops and some twenty LUTs beside the accelerator (Yosys estimate) and give nothing back to it; without the variable the overlay is
+the one described above. `make rehearsal` goes the whole way on the simulated overlay, with an invented power.
+
+![how the energy of a frame is measured](figures/energy_measurement.svg)
+
+A run that should count as a measurement is recorded by adding an entry to `runs` in `ledger/measured.json`, with the instrument and the rails; nothing is added automatically.
 
 **With Vitis HLS.** `hls/scripts/run_hls.tcl` synthesises and exports the same two IPs from the same sources, as in the paper. To put
 them into this overlay each needs a small wrapper with the ports of `hw/rtl/accord_producer_ip.v` and `accord_checker_ip.v`. That
@@ -366,10 +383,11 @@ is one of the open tasks in [CONTRIBUTING.md](../CONTRIBUTING.md).
 | **The accelerator as RTL** | `hw/rtl/accord_system.v`, `models/digits/rtl` | images in, logits out, under the PS driver: every visible word, flag and counter as in the reference, alone, back to back, with pauses, and with a producer that is started late; with the digits, and with 100 classes and the paper's load |
 | The relation path on its own | `hw/rtl/accord_path.v`, `hw/gen` | seven scenarios on each of two contracts and one at the paper's sizes and load; a hostile producer; a deadline in every phase |
 | **The overlay as RTL** | `hw/rtl/accord_ultra96.v` | from port to port, with a memory that is late and pauses, and checks the AXI rules |
-| Hand-written blocks | `hw/rtl/` | proved by k-induction at the parameters used; layer separation read from the netlist; Yosys cell estimate; 64 injected defects found |
+| Hand-written blocks | `hw/rtl/` | proved by k-induction at the parameters used; layer separation read from the netlist; Yosys cell estimate; 67 injected defects found |
 | Overlay scripts | `hw/ultra96/overlay.tcl`, `build_overlay.sh` | run under a recording stand-in that checks cells, connections, parameters and error exits; **not run in Vivado** |
 | HLS script | `hls/scripts/run_hls.tcl` | run under a recording stand-in; **not run in Vitis HLS** |
-| Bring-up, energy campaign, reduction | `hw/ultra96/bringup.py`, `hw/measure/`, `accord/measure/` | the comparison on the simulated overlay, the reduction on constructed traces; **no board run** |
+| Bring-up | `hw/ultra96/bringup.py` | the comparison on the simulated overlay; **no board run** |
+| Energy, measured from outside | `hw/rtl/accord_marker.v`, `hw/measure/`, `accord/measure/` | the marks proved, and simulated beside the overlay; the campaign and the reduction on that simulation with an invented power, and on constructed traces; **no rail was read** |
 | FINN | `accord/export/to_qonnx.py`, `finn_build.py` | the QONNX export runs and is checked; **the FINN build was not run** |
 
 The paper's post-HLS proofs (SVA with PDR and BMC on generated RTL) and its board campaigns are not reproduced.

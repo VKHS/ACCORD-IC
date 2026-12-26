@@ -15,7 +15,7 @@ import re
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "hw" / "README.md", ROOT / "examples" / "README.md", ROOT / "models" / "digits" / "README.md",
+DOCS = [ROOT / "README.md", ROOT / "CONTRIBUTING.md", ROOT / "hw" / "README.md", ROOT / "hw" / "measure" / "README.md", ROOT / "examples" / "README.md", ROOT / "models" / "digits" / "README.md",
         ROOT / "docs" / "clock" / "README.md", ROOT / "docs" / "demo" / "README.md", *sorted((ROOT / "docs").glob("*.md")), *sorted((ROOT / "gnnacc").rglob("*.md"))]
 LINK = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)|<img [^>]*src=\"([^\"]+)\"|<a href=\"([^\"]+)\"|\]\(([^)\s#]+)(?:#[^)]*)?\)")
 

@@ -33,7 +33,7 @@ them on every change.
 | RTL from an open HLS tool | hls4ml (XLS backend, Bambu backend in development) | `hls/bambu`: both IPs through Bambu, committed as Verilog ([OPEN_HLS.md](OPEN_HLS.md)) |
 | a testbench around the RTL, run by a script and in CI | verilog-axi | `hw/sbe`, `hw/path`, `hw/ultra96`: engine, accelerator and overlay under Verilator, word for word equal to the reference, every run recorded ([SIMULATION.md](SIMULATION.md)) |
 | properties beside the RTL, proved with SymbiYosys | wb2axip | `hw/formal`: every hand-written block around the engine and the IPs proved by k-induction at the parameters it is built with; covers show that the properties are not vacuous |
-| simulation and formal verification side by side, with a statement of what each covers | OpenTitan | [VERIFICATION.md](VERIFICATION.md): the claim, the check, the command; 70 injected RTL defects, each caught |
+| simulation and formal verification side by side, with a statement of what each covers | OpenTitan | [VERIFICATION.md](VERIFICATION.md): the claim, the check, the command; 73 injected RTL defects, each caught |
 | what is built is what was verified | wb2axip, verilog-axi | the block design holds the PS and one module, the one that is simulated from port to port; no vendor FIFO, DMA or memory in between |
 | numbers a user can read on the board | finn-examples, FlowGNN | the probe: queue occupancies, frame latencies with a histogram, payload-port activity, over AXI4-Lite |
 | a cost model before synthesis | GNNBuilder | `hw/synth`: Yosys cells per block and levels of logic between registers, labelled as an estimate; cycles per frame and per requested destination from the RTL |
@@ -76,7 +76,8 @@ In order of what each item unlocks:
    ones from the open tool.
 5. **The paper's proofs on the generated RTL.** The paper states properties of the generated RTL (the Graph Commit Table is written only on the checker's
    token; replay is current; shadow state is isolated). `hw/formal` has the flow and the style, and there is an RTL to bind them to.
-6. **The energy campaign** of the paper (`hw/measure/run_campaign.py`), which needs items 1 and 2.
+6. **The energy campaign** of the paper, which needs items 1 and 2 and an instrument on the supply rail. The energy is measured from outside, not estimated: the overlay can give the
+   instrument its marks, and the way from its trace to the report has been rehearsed ([hw/measure](../hw/measure/README.md)).
 7. **Artifact packaging.** A tagged release with an archived DOI, and a table from each claim of the paper to the command that checks it, are what an
    artifact evaluation asks for. The second is in [CONFORMANCE.md](CONFORMANCE.md) and [VERIFICATION.md](VERIFICATION.md); the first is a decision for the
    author.

@@ -1,0 +1,23 @@
+# accord_marker: one arbitrary frame is marked for as long as it is in the accelerator, an empty accelerator is not, and the second line has an edge
+# for every result. Proved for the packets of the digits; the covers use small ones.
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 24
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal accord_marker.v
+prove: chparam -set IMAGE_WORDS 769 -set OUT_WORDS 12 -set COUNT_BITS 5 accord_marker
+cover: chparam -set IMAGE_WORDS 3 -set OUT_WORDS 2 -set COUNT_BITS 3 accord_marker
+prep -top accord_marker
+
+[files]
+../rtl/accord_marker.v

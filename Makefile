@@ -23,7 +23,10 @@
 #   make formal     proofs of the hand-written blocks and the cone check of the layers, compared with ledger/rtl_formal.json
 #   make synth-estimate  Yosys cell estimate of the blocks around the engine and the IPs, compared with ledger/rtl_synth.json
 #   make synth-all  the same for everything in the PL (ten minutes)
-#   make overlay    the bitstream of the Ultra96-V2 for the digits, in build/overlay (needs Vivado)
+#   make overlay    the bitstream of the Ultra96-V2 for the digits, in build/overlay (needs Vivado); ACCORD_MARKER=1 adds two marks for an
+#                   instrument that measures the power from outside (hw/measure/README.md)
+#   make rehearsal  the measurement of the energy of a frame without a board: the marks from the simulated overlay, an invented power (needs
+#                   verilator; a minute)
 #   make hw-open    path, ultra96, engine, rtl, formal and synth-estimate: everything about the hardware that runs with open
 #                   tools
 #   make smoke      a short look at everything that moves: both demos, then digits through the overlay
@@ -53,7 +56,7 @@ PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 ACCORD_AP_INCLUDE ?= $(GNNACC_AP_INCLUDE)
 
-.PHONY: clock test csim csim-widths path path-more points ultra96 engine hls-open rtl formal synth-estimate synth-all overlay hw-open demo demo-rtl smoke page notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: clock test csim csim-widths path path-more points ultra96 engine hls-open rtl formal synth-estimate synth-all overlay rehearsal hw-open demo demo-rtl smoke page notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -102,6 +105,9 @@ synth-all:
 
 overlay:
 	hw/ultra96/build_overlay.sh --digits build/overlay
+
+rehearsal:
+	$(PYTHON) hw/measure/rehearse.py
 
 hw-open: path ultra96 engine rtl formal synth-estimate
 

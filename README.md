@@ -118,7 +118,7 @@ the run, 63,732 of them.
 | | The paper, measured on the Ultra96-V2 | This repository, simulated RTL |
 |---|---|---|
 | CIFAR-100, optimized build | **93.0 %** Top-1 at **0.158 ms** p99 latency; 86.6 % without the relations | the paper's networks are not in the repository |
-| Against full 10-bit service | equal accuracy within ±0.25 pp, **51.0 %** lower energy–delay product | – |
+| Against full 10-bit service | equal accuracy within ±0.25 pp, **51.0 %** lower energy–delay product; the energy was [measured externally, on the supply rails](#the-energy-is-measured-from-outside) | – |
 | Neighbour sets certified from 6 of 10 bits | **87 %** | 78 % on the digits |
 | Base logits ready | 30.8k cycles | **30,380** cycles with 100 classes |
 | An image every | 31.0k cycles | **21,134** cycles |
@@ -501,6 +501,7 @@ implementation the paper pins down, and where they are:
 | Queue depths: Base FIFO 4, proposal and witness 32, output 4 (Fig. 1) | the queues of the shell |
 | 12-bit frame IDs, 4-frame non-reuse; `T_max` = 80k cycles (Table 4) | header format, the checker IP's ID rule, four frame slots in the payload buffer, the deadline timer |
 | Role formats q10, q8, q6, q5, q4, q24 (Fig. 1, Sec. 3) | typed storage; accumulator widths derived from them |
+| Energy is "integrated over matched marked rails after idle subtraction"; the counters are validated against the rails (Sec. 7) | measured externally here as well: an instrument samples the supply rail and two marks from the design (`hw/rtl/accord_marker.v`), and `accord/measure` integrates its trace; [Figure 69](#the-energy-is-measured-from-outside) |
 | 48 co-designed builds over `N` ∈ {16, 32, 64, 96} and `D` ∈ {64, 128, 256} (Fig. 5) | both IPs, the queues and the driver for each of the twelve points, from its contract; the six of the two slices as RTL under the load the paper reports there |
 | Training: 360 epochs, six penalties, graph-aware quantization (Sec. 7) | `accord/train`, `accord/model`; the penalties' definitions are this repository's ([docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md)) |
 
@@ -552,15 +553,15 @@ All values are the paper's; the scatter points of (a) and (c) were read from its
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 676 tests pass (each part is skipped where its tool is missing: `ap_int.h`, PyTorch and Brevitas, tclsh, Icarus Verilog, Yosys and Z3, Verilator, Bambu, nbclient) | `pytest` |
+| Test suite | 705 tests pass (each part is skipped where its tool is missing: `ap_int.h`, PyTorch and Brevitas, tclsh, Icarus Verilog, Yosys and Z3, Verilator, Bambu, nbclient) | `pytest` |
 | **The complete accelerator as RTL**, image in, logits out | digits alone, back to back, with pauses, and with a producer that is started late: every visible word, flag and counter equals the reference; the same with 100 classes at the paper's load | `make path` |
 | **The Ultra96-V2 overlay as RTL**, from port to port of the PS | 5 scenario runs reproduce their record; every word as in the reference at any speed of the memory; no AXI rule broken | `make ultra96` |
 | **The base engine** | lattice and logits equal the integer model, with 10 and with 100 classes | `make engine` |
 | The relation path alone, both IPs as generated Verilog | 15 scenario runs on three contracts reproduce their record, also with a producer that lies in 21 ways and with a deadline in every phase | `make path` |
 | Registers inside the accelerator, clock by clock | the recordings of the films reproduce; running sums, bounds, messages and corrections stand in registers of both IPs as the reference computes them | `make clock` |
 | The generated Verilog belongs to the sources | regenerated and compared file by file; the rewritten state machines equal the tool's in every state | `make hls-open` |
-| Proofs of the shell, the tap, the control blocks, the decoder, the DMA and the bridge; separation of the layers | all 19 instances proved by k-induction at the parameters of the design, 29 covers reached; 10 of 10 cone checks pass | `make formal` |
-| Defects injected into the RTL | 70 of 70 caught: 58 by a proof, 6 by the cone check, 6 by the comparison of the base engine | `make mutation` |
+| Proofs of the shell, the tap, the control blocks, the decoder, the DMA, the bridge and the marks for an instrument; separation of the layers | all 20 instances proved by k-induction at the parameters of the design, 32 covers reached; 10 of 10 cone checks pass | `make formal` |
+| Defects injected into the RTL | 73 of 73 caught: 61 by a proof, 6 by the cone check, 6 by the comparison of the base engine | `make mutation` |
 | C simulation of the kernels and the two IPs, two design points | 0 mismatches against the golden vectors; every attack refused; every top-level check passes | `make csim` |
 | Word lengths | every narrowed signal inside its derived width; same results with `ap_int` storage and datapaths | `make csim-widths` |
 | Mutation testing of the kernels and top levels | 95 of 95 mutants detected | `make mutation` |
@@ -568,6 +569,7 @@ All values are the paper's; the scatter points of (a) and (c) were read from its
 | RTL lint, timer testbench | no warning; 32 checks pass; 14 of 14 mutated timers caught | `make rtl` |
 | Cell estimate | the overlay at the sizes of the paper's design: 47,757 LUT, 53,320 FF, 257 DSP, 107 RAMB36 (Yosys, UltraScale+; not a Vivado result) | `make synth-all` |
 | PS driver without hardware | on the integer model, on the RTL of the accelerator and on the RTL of the overlay, with equal results and counters; a notebook | `make demo`, `make demo-rtl`, `make notebook` |
+| The energy measurement, rehearsed without a board | from the marks of the simulated overlay and an invented power to the report, which gives back the energy that was put in | `make rehearsal` |
 | The paper's derived numbers | 183 of 183 agree within rounding | `make numbers` |
 | GNNACC tests and C simulation for Q = 1, 2, 4, 8 | every test passes | `make gnnacc-test`, `make gnnacc-csim` |
 | GNNACC mutation testing | 33 of 33 counted mutants detected (2 equivalent by design) | `python3 gnnacc/hls/mutation_test.py --ap-include …` |
@@ -697,7 +699,7 @@ More GNNACC figures (click to open full size):
 | The overlay of the Ultra96-V2: block design, build, bring-up; PS side: DMA and control | `hw/ultra96/`, `hw/rtl/accord_ultra96.v`; `accord/driver.py`, `accord/ultra96.py`, `accord/regmap.py` |
 | Seeded campaigns and model studies | `hls/tb/campaign.cpp`, `scripts/run_campaign.py`, `scripts/run_studies.py`, `ledger/model_*.json` |
 | Statistics: exact McNemar, TOST, zero-event Clopper–Pearson, burst-stratified bootstrap | `accord/stats/` |
-| Energy campaign on the board; reduction of its records: rail energy, latency tails, retirement, counters | `hw/measure/`, `accord/measure/` |
+| Energy, measured externally on the supply rails: marks for the instrument, campaign on the board, reduction of the trace; latency tails, retirement, counters against rails | `hw/rtl/accord_marker.v`, `hw/measure/`, `accord/measure/` |
 | Values printed in the paper, their arithmetic, figures | `ledger/`, `scripts/regenerate_numbers.py`, `scripts/make_figures.py` |
 
 [docs/METHOD.md](docs/METHOD.md) walks through the protocol and the module boundaries;
@@ -728,6 +730,8 @@ pip install -e ".[hw]"               # Yosys with SymbiYosys (YoWASP builds), Z3
 make rtl formal synth-estimate       # the hand-written RTL: lint, proofs and cone check, cell estimate
 make hw-open                         # everything about the hardware that runs with open tools
 make overlay                         # the bitstream of the Ultra96-V2 for the digits (Vivado)
+ACCORD_MARKER=1 make overlay         # the same with two marks for an instrument that measures its power from outside
+make rehearsal                       # that measurement without a board: marks from the RTL, an invented power (Verilator; a minute)
 make mutation                        # every mutant of the kernels, the top levels and the RTL
 make numbers                         # recompute the paper's derived numbers from its inputs
 pip install -e ".[notebook]" && jupyter notebook notebooks/accelerator.ipynb     # a PS session, step by step
@@ -769,6 +773,21 @@ the code here and can be made again: `rtl_path.json`, `ultra96_overlay.json` and
 cones), `rtl_synth.json` (Yosys estimates), `model_campaign.json` and `model_studies.json` (the C++ kernels and the integer model on synthetic frames).
 The calibration report written by `accord.export.cli` is computed on the held-out calibration split and says so; it is not a test result. Every
 figure caption above says which kind of number it shows.
+
+### The energy is measured from outside
+
+The energy values of the paper are not the estimate of a tool, and they are not added up from counters in the design. They were measured externally, on the supply
+rails: "integrated over matched marked rails after idle subtraction" (Sec. 7). The counters are only held against the rails (slope 0.998, MAPE 0.6 %, R² 0.999). The design in this
+repository is prepared for the same measurement.
+
+<img src="docs/figures/energy_measurement.svg" width="100%" alt="The bench with the instrument on the supply rail, the trace it records, and what becomes of it">
+
+*Figure 69. The energy of a frame, measured from outside the chip. An instrument samples voltage and current of the supply rail and, in the same time base, two marks from the
+programmable logic: `busy` is high while a frame is inside, `frame` changes with every result. They cut the trace into frames, and what the rail draws without work is subtracted. The marks
+are those of the simulated overlay for a burst of six digits; the power is drawn, not measured.*
+
+`ACCORD_MARKER=1 make overlay` puts the marks beside the accelerator, with no way back into it. [hw/measure](hw/measure/README.md) has the set-up, the commands, and what
+the paper leaves open. `make rehearsal` goes the whole way without a board: its power is invented, so the energy is known, and the report has to find it again.
 
 ## Figures
 

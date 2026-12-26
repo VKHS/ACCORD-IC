@@ -64,7 +64,8 @@ def test_every_proof_and_every_cone_check_passes_and_equals_the_ledger(tmp_path)
     assert len(parts["pl_shell"]) == 8 and parts["frame_tap"] == ["words", "numbers"]
     want = ["shell", *parts["pl_shell"], *(f"frame_tap.{k}" for k in parts["frame_tap"]),  # the shell, its blocks and the queues of its tap
             "control", "producer.regs", "checker_ip.regs",                                 # the control logic around the IPs
-            "bridge", *(f"dma.{k}" for k in parts["dma"]), *(f"dma.{k}.queue" for k in parts["dma"])]          # and around the accelerator
+            "bridge", *(f"dma.{k}" for k in parts["dma"]), *(f"dma.{k}.queue" for k in parts["dma"]),          # around the accelerator
+            "marker"]                                                                                          # and beside it, for an instrument
     assert sorted(instances) == sorted(want)
     for ip in ("producer", "checker"):
         text = (ROOT / "hw" / "rtl" / f"accord_{ip}_ip.v").read_text()
@@ -97,7 +98,9 @@ def test_the_proofs_are_for_the_parameters_the_shell_has_at_the_anchor():
             ("frame_tap", "prove"): {"AW": P["AW_FRAME"], "WORDS": P["FRAME_WORDS"], "DROP": 1},
             ("deadline_timer", "prove"): {"T_MAX": P["T_MAX"] - P["T_GUARD"] - 2, "IN_WORDS": P["IMAGE_WORDS"], "OUT_WORDS": P["OUT_WORDS"],
                                           "DEPTH": P["TIMER_DEPTH"], "AGE_BITS": age_bits},
+            ("marker", "prove"): {"IMAGE_WORDS": P["IMAGE_WORDS"], "OUT_WORDS": P["OUT_WORDS"], "COUNT_BITS": 5},
             ("probe", "prove"): {"OW": 13, "HIST_SHIFT": P["HIST_SHIFT"]}}
+    assert P["TIMER_DEPTH"] < 2 ** 5 and "parameter integer COUNT_BITS  = 5 " in (ROOT / "hw" / "rtl" / "accord_marker.v").read_text()
     assert P["AW_OUT"] == P["AW_BASE"] and P["AW_FRAME"] == P["AW_EVIDENCE"]      # one proof covers two queues of a size
     assert "accord_axis_fifo #(.AW(3), .DW(32)) numbers" in (ROOT / "hw" / "rtl" / "accord_frame_tap.v").read_text()
     dma = {f: (ROOT / "hw" / "rtl" / f"accord_{f}.v").read_text() for f in ("dma", "dma_mm2s", "dma_s2mm")}
@@ -168,6 +171,10 @@ PROOF_MUTANTS = [
     ("frame_tap", "the rest of a frame that was passed over is taken", "wire          chosen  = heading ? (DROP == 0 | fits) : keep;",
      "wire          chosen  = heading ? (DROP == 0 | fits) : 1'b1;"),
     ("frame_tap", "the number of a frame goes out again and again", "told <= second;", "told <= 1'b0;"),
+    ("marker", "the mark falls with a result although the next frame is inside", "busy   <= then != {COUNT_BITS{1'b0}};", "busy   <= then != {COUNT_BITS{1'b0}} & ~leaves;"),
+    ("marker", "a frame is marked from the last word of its image on", "wire enters = moving[0] & image_word == {IW{1'b0}};",
+     "wire enters = moving[0] & {{(32-IW){1'b0}}, image_word} == IMAGE_WORDS - 1;"),
+    ("marker", "an edge comes with the first word of a result", "if (leaves) frame <= ~frame;", "if (moving[1] & out_word == {OW{1'b0}}) frame <= ~frame;"),
     ("verdict", "the cycles of the registers are not taken off the limit", "localparam integer LATE = 2;", "localparam integer LATE = 0;"),
     ("verdict", "the timer sees a frame leave before it has seen it enter", ".out_tvalid(sent),", ".out_tvalid(s_out_tvalid & s_out_tready),"),
     ("verdict", "the verdict passes no register", "assign expired = verdict;", "assign expired = late;"),
@@ -176,7 +183,8 @@ PROOF_SAMPLE = {"a full queue takes a word", "the read port reads at the write p
                 "starts again at the second word of a packet", "a stalled output word counts as retired",
                 "a start is given in the cycle of done, before the IP is back in its first state", "the empty quarter never answers",
                 "a read burst runs over its 128 bytes", "a transfer ends with beats in the queue", "an address beside the blocks reaches the DMA",
-                "a full queue holds the base engine back", "the cycles of the registers are not taken off the limit"}
+                "a full queue holds the base engine back", "the cycles of the registers are not taken off the limit",
+                "the mark falls with a result although the next frame is inside"}
 FILE_OF = {"verdict": "accord_pl_shell.v"}                  # a proof whose block has another name
 
 

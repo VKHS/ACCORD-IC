@@ -188,6 +188,31 @@ def test_the_block_design_is_the_ps_and_one_module(tmp_path):
 
 
 @needs_tcl
+def test_the_marks_for_an_instrument_stand_beside_the_design_when_they_are_asked_for(tmp_path):
+    verilog = collected(tmp_path)
+    r, _, plain = build(tmp_path, verilog)
+    r, out, rec = build(tmp_path, verilog, ACCORD_MARKER=1)
+    assert r.returncode == 0, r.stdout + r.stderr
+    kinds = {x[1]: x[2] for x in rec if x[0] == "cell"}
+    assert kinds["marker"] == "accord_marker" and any(x[0] == "file" and Path(x[1]).name == "accord_marker.v" and Path(x[1]).is_file() for x in rec)
+    # it listens to the accelerator and drives two pins; nothing else of the design is another one than without it
+    more = [x for x in rec if x not in plain]
+    assert [x for x in plain if x not in rec] == [] and all("mark" in " ".join(x) for x in more), more
+    assert {(x[1], x[2]) for x in rec if x[0] == "net" and "marker" in " ".join(x)} == {
+        ("ps/pl_clk0", "marker/clk"), ("rst/peripheral_aresetn", "marker/rst_n"), ("accord/moving", "marker/moving"),
+        ("marker/busy", "mark_busy"), ("marker/frame", "mark_frame")}
+    assert ports("accord_marker") == {"clk": "input", "rst_n": "input", "moving": "input", "busy": "output", "frame": "output"}
+    assert {(x[1], x[2]) for x in rec if x[0] == "port"} == {("mark_busy", "O"), ("mark_frame", "O")}
+    P = shell.parameters(Digits().contract, engine=True)
+    prop = {x[2]: int(x[3]) for x in rec if x[0] == "prop" and x[1] == "marker"}
+    assert prop == {f"CONFIG.{k}": P[k] for k in ("IMAGE_WORDS", "OUT_WORDS")}
+    # two free pins of the low-speed connector, in the bank of 1.8 V
+    xdc = (out / "marker.xdc").read_text()
+    assert re.findall(r"PACKAGE_PIN (\w+) IOSTANDARD (\w+)\} \[get_ports (\w+)\]", xdc) == [("A6", "LVCMOS18", "mark_busy"), ("C7", "LVCMOS18", "mark_frame")]
+    assert json.loads((out / "timing.json").read_text())["marker"] is True
+
+
+@needs_tcl
 def test_the_overlay_has_the_papers_clock_deadline_and_queue_depths(tmp_path):
     r, out, rec = build(tmp_path, collected(tmp_path))
     assert r.returncode == 0, r.stdout + r.stderr

@@ -76,6 +76,7 @@ Film 13 belongs to GNNACC and comes from another source: the bit-exact model of 
 | 37 | [request_rule.svg](figures/request_rule.svg) | the request table `L(a, b★, γ, π, τ)` and the tie order by source and coordinate key | code (`accord/contract.py`; keys of the C-simulation contract) |
 | 43 | [verification_map.svg](figures/verification_map.svg) | which test or tool checks each claim | code (the mutant counts are read from the test files, the proofs and runs from `ledger/rtl_*.json`) |
 | 68 | [repo_map.svg](figures/repo_map.svg) | the directories of the repository | code |
+| 69 | [energy_measurement.svg](figures/energy_measurement.svg) | how the energy of a frame is measured from outside the chip: the bench, what the instrument records, what becomes of it | the marks are simulated RTL (`figures/data/marks.json`, from `hw/measure/rehearse.py --record`); the power is drawn, not measured; the sentence at the bottom is the paper's |
 
 ## ACCORD-IC: data figures (`scripts/make_figures.py --docs`, `scripts/path_figures.py`)
 
@@ -152,7 +153,8 @@ and compares (`make clock`); with `--write` it replaces the files in `docs/clock
 
 The figures of the hardware are drawn from its records. To record a run again (the runs are deterministic, so the files come out unchanged
 unless the RTL or the scenarios changed): `python3 hw/path/run.py --write` rewrites `ledger/rtl_path.json` and the event lists in
-`docs/figures/data`, and `hw/ultra96/run.py`, `hw/sbe/run.py`, `hw/formal/run.py` and `hw/synth/run.py` take the same option for theirs.
+`docs/figures/data`, and `hw/ultra96/run.py`, `hw/sbe/run.py`, `hw/formal/run.py` and `hw/synth/run.py` take the same option for theirs. `hw/measure/rehearse.py --record`
+writes the marks of Figure 69.
 
 To record the GNNACC mutation run again:
 `python3 gnnacc/hls/mutation_test.py --ap-include <dir with ap_int.h> --json gnnacc/docs/figures/data/mutation_results.json`.

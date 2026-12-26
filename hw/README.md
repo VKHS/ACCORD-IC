@@ -11,7 +11,7 @@ The programmable logic of the Ultra96-V2 overlay, everything around the C++ of `
 | `sbe/` | the base engine alone, against its integer model | Verilator, g++ (`make engine`) |
 | `formal/` | proofs of the hand-written blocks and the cone check of the layers | Yosys, SymbiYosys, Z3 (`make formal`) |
 | `synth/` | cell estimate of the blocks and of the overlay, and how many levels of logic stand between two registers | Yosys (`make synth-estimate`, `make synth-all`) |
-| `measure/` | the energy campaign on the board | PYNQ on the board |
+| [`measure/`](measure/README.md) | the energy of a frame, measured from outside the chip: set-up, campaign on the board, and a rehearsal without one | PYNQ on the board and an instrument on the supply rail; Verilator (`make rehearsal`) |
 
 ## Blocks to take away
 
@@ -29,6 +29,7 @@ here (`hw/formal/run.py`):
 | `rtl/accord_axil_decoder.v` | one AXI4-Lite port for three blocks |
 | `rtl/accord_dma_mm2s.v`, `accord_dma_s2mm.v` | the two halves of a small DMA for a 64-bit AXI4 port: any word address, any length, no beat that waits (they use the queue above); `accord_dma.v` gives them the registers of the AXI DMA |
 | `rtl/accord_reg_bridge.v` | from the AXI4 register port of a Zynq PS to AXI4-Lite registers; an access during the reset of the logic waits instead of hanging the processor |
+| `rtl/accord_marker.v` | two lines for an oscilloscope or a power analyser, from the handshakes of two streams: high while a packet is inside the design, and an edge for every one that has left |
 
 Two of them at work, clock by clock: [the queue](../docs/clock/README.md#3-two-wires-and-a-queue) and [the timer](../docs/clock/README.md#12-what-if-nobody-answers).
 

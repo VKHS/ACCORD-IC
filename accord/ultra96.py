@@ -169,11 +169,12 @@ class SimulatedUltra96(Board):
     Without arguments it is the demonstration network of models/digits. For another one give the contract, the ``tables`` of its base
     engine and the directory ``gen`` with the Verilog of its two IPs. ``delay`` and ``jitter`` are the cycles the memory
     takes to answer, ``refuse`` the share of cycles in which a side that could go on does not. ``check()`` says whether the
-    design kept to the rules of the memory port."""
+    design kept to the rules of the memory port. ``extra`` are more Verilog files, such as the marks for an instrument that
+    hw/measure/marks.v binds to the overlay."""
 
     def __init__(self, c: Contract | None = None, tables=None, gen: Path | None = None, *, seed: int = 1, base: int = 0x10000000,
                  size: int = 1 << 22, delay: int = 30, jitter: int = 20, refuse: float = 0.2, params: dict | None = None, waves=None,
-                 loop: bool = False, quiet: bool = False):
+                 loop: bool = False, quiet: bool = False, extra: tuple = ()):
         if pl.missing():
             raise RuntimeError("missing: " + ", ".join(pl.missing()) + " (apt install verilator g++ make)")
         self.base, self.size, self.used = base, size, 0
@@ -194,9 +195,10 @@ class SimulatedUltra96(Board):
                 raise ValueError(f"the Verilog in {gen} was generated for another contract; generate it for yours with hls/bambu/build.py --contract")
             self.c, self.tables = c, tables
             with pl.engine_verilog(tables) as engine:
-                sources = [pl.RTL / f for f in DESIGN] + [gen / f for f in pl.GENERATED] + [engine / "accord_sbe.v"]
+                sources = [pl.RTL / f for f in DESIGN] + [gen / f for f in pl.GENERATED] + [engine / "accord_sbe.v"] + [Path(f) for f in extra]
                 path = pl.verilate("ultra96", "accord_ultra96", sources, HERE / "model.cpp", [gen, engine],
                                    overlay_parameters(c, **(params or {})), [], waves is not None, quiet, "overlay")
+        self.built = path.parent                                # where the library lies, and what it writes itself
         lib = ctypes.CDLL(str(path))
         ptr, u32, u64, u32p, u64p = ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint64, ctypes.POINTER(ctypes.c_uint32), ctypes.POINTER(ctypes.c_uint64)
         for name, res, args in (("new", ptr, [u32, u32, u32]), ("free", None, [ptr]), ("waves", ctypes.c_int, [ptr, ctypes.c_char_p]),

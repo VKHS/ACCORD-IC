@@ -8,6 +8,9 @@
 # The clock is the paper's, 200 MHz. ACCORD_CLOCK_MHZ in the environment asks for another one, for a first try on a board say; the
 # deadline stays the contract's number of cycles then, and lasts longer.
 #
+# ACCORD_MARKER=1 adds a cell that listens to the accelerator and brings two marks to the low-speed connector of the board, for an instrument
+# that measures the power of the supply rails from outside (hw/rtl/accord_marker.v, hw/measure/README.md).
+#
 # The block design has three cells: the PS, its reset, and `accord`, the module hw/rtl/accord_ultra96.v, which holds the whole
 # accelerator with its DMA. Two AXI connections join them: M_AXI_HPM0_FPD to the registers, and the DMA to S_AXI_HP0_FPD. The
 # PS moves images and results and reads counters; nothing else leaves the programmable logic.
@@ -55,6 +58,28 @@ connect_bd_net [get_bd_pins rst/peripheral_aresetn] [get_bd_pins accord/rst_n]
 connect_bd_intf_net [get_bd_intf_pins ps/M_AXI_HPM0_FPD] [get_bd_intf_pins accord/s_ctl]
 connect_bd_intf_net [get_bd_intf_pins accord/m_mem] [get_bd_intf_pins ps/S_AXI_HP0_FPD]
 
+# ---------------------------------------------------------------- the marks for an instrument on the supply rails, if they are wanted
+set marked [expr {[info exists ::env(ACCORD_MARKER)] && $::env(ACCORD_MARKER) eq "1"}]
+if {$marked} {
+    add_files -norecurse [file join [file dirname [file normalize [info script]]] .. rtl accord_marker.v]
+    update_compile_order -fileset sources_1
+    create_bd_cell -type module -reference accord_marker marker
+    set_property -dict [list CONFIG.IMAGE_WORDS $P(IMAGE_WORDS) CONFIG.OUT_WORDS $P(OUT_WORDS)] [get_bd_cells marker]
+    connect_bd_net [get_bd_pins ps/pl_clk0] [get_bd_pins marker/clk]
+    connect_bd_net [get_bd_pins rst/peripheral_aresetn] [get_bd_pins marker/rst_n]
+    connect_bd_net [get_bd_pins accord/moving] [get_bd_pins marker/moving]
+    # Bank 26 of the ZU3EG, 1.8 V. The pins are HD_GPIO_6 and HD_GPIO_13 of the Ultra96-V2, pins 29 and 30 of its low-speed connector
+    set constraints [open [file join $out_dir marker.xdc] w]
+    foreach {mark pin} {busy A6 frame C7} {
+        create_bd_port -dir O mark_$mark
+        connect_bd_net [get_bd_pins marker/$mark] [get_bd_ports mark_$mark]
+        puts $constraints "set_property -dict {PACKAGE_PIN $pin IOSTANDARD LVCMOS18} \[get_ports mark_$mark\]"
+        puts $constraints "set_false_path -to \[get_ports mark_$mark\]"
+    }
+    close $constraints
+    add_files -fileset constrs_1 -norecurse [file join $out_dir marker.xdc]
+}
+
 # the registers where accord/ultra96.py looks for them, and the DDR memory for the DMA
 assign_bd_address -offset 0xA0000000 -range 64K -target_address_space [get_bd_addr_spaces ps/Data] [get_bd_addr_segs accord/s_ctl/*]
 assign_bd_address
@@ -79,7 +104,8 @@ report_timing_summary -file [file join $out_dir timing_summary.rpt]
 report_utilization -hierarchical -hierarchical_depth 6 -file [file join $out_dir utilization.rpt]
 set wns [get_property SLACK [get_timing_paths -max_paths 1 -nworst 1 -setup]]
 set fh [open [file join $out_dir timing.json] w]
-puts $fh "{\"clock_mhz\": $clock_mhz, \"wns_ns\": $wns, \"timing_met\": [expr {$wns >= 0 ? "true" : "false"}]}"
+set extra [expr {$marked ? {, "marker": true} : {}}]
+puts $fh "{\"clock_mhz\": $clock_mhz, \"wns_ns\": $wns, \"timing_met\": [expr {$wns >= 0 ? "true" : "false"}]$extra}"
 close $fh
 if {$wns < 0} { puts "ERROR: timing not met at $clock_mhz MHz (WNS $wns ns); no bitstream is delivered"; exit 1 }
 file copy -force [file join $out_dir project accord_overlay.runs impl_1 accord_bd_wrapper.bit] [file join $out_dir accord.bit]

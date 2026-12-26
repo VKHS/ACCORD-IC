@@ -136,7 +136,7 @@ Physical quantities with burst-stratified bootstrap 95 % intervals (reported):
 | p99.9 latency (ms) | 0.202 [0.198, 0.209] | 0.180 [0.176, 0.185] |
 | EDP99 (mJ·ms) | 0.069 [0.066, 0.072] | 0.055 [0.053, 0.058] |
 
-Board campaigns: 8 boards and 1,280 bursts (reference), 10 boards and 1,600 bursts (optimized). Counter-to-rail validation: slope 0.998, MAPE 0.6 %, R² 0.999.
+Board campaigns: 8 boards and 1,280 bursts (reference), 10 boards and 1,600 bursts (optimized). Energy is measured on the supply rails, "integrated over matched marked rails after idle subtraction" ([how such a measurement is made](../hw/measure/README.md)). Counter-to-rail validation: slope 0.998, MAPE 0.6 %, R² 0.999.
 
 ## 6. Per-frame transaction rates (paper Fig. 3b)
 

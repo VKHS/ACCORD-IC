@@ -857,6 +857,7 @@
         "bursts": 1600
       }
     },
+    "energy_method": "integrated over matched marked rails after idle subtraction",
     "counter_to_rail_validation": {
       "slope": 0.998,
       "mape_pct": 0.6,

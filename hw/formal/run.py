@@ -11,7 +11,8 @@ Two kinds of check:
 proofs   SymbiYosys with the Z3 solver. Each RTL block carries its properties in an ``ifdef FORMAL`` section;
          the .sby files of this directory prove them by k-induction for every instance of the shell, with the
          parameters it has at the anchor (accord.shell.parameters), for the register blocks and the address
-         decoder of hw/rtl/accord_path.v, and for the DMA channels and the bridge of hw/rtl/accord_ultra96.v. verdict.v
+         decoder of hw/rtl/accord_path.v, for the DMA channels and the bridge of hw/rtl/accord_ultra96.v, and for the marks an
+         instrument outside gets (accord_marker.v). verdict.v
          holds the shell itself to its timer. The covers run on small instances and must all be reached, which shows that
          the properties are not satisfied vacuously.
 
@@ -67,6 +68,9 @@ PROOFS = [
     ("reg_bridge", {"prove": ["bridge"], "cover": None},
      "one answer per beat from the block it names, the last one marked; an address beside the blocks reaches none and is an error; "
      "nothing is taken in reset"),
+    # beside it, for an instrument on the supply rails (hw/measure/README.md)
+    ("marker", {"prove": ["marker"], "cover": None},
+     "one arbitrary frame is marked for as long as it is in the accelerator, an empty accelerator is not; an edge for every result"),
 ]
 
 BASE_IN = ["s_base_tdata", "s_base_tlast", "s_base_tvalid", "m_base_tready"]

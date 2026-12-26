@@ -246,6 +246,24 @@ def test_the_documents_quote_the_proofs_the_defects_and_the_cells():
     quotes("docs/LANDSCAPE.md", f"{defects} injected RTL defects, each caught")
 
 
+# ------------------------------------------------------------------------------------------- the energy
+def test_the_documents_say_how_the_energy_was_measured():
+    """In the paper on the supply rails, "integrated over matched marked rails after idle subtraction"; here nothing has been measured."""
+    v, bc = PAPER["table6"]["counter_to_rail_validation"], PAPER["table6"]["board_campaigns"]
+    sentence, counters = "integrated over matched marked rails after idle subtraction", f"slope {v['slope']}, MAPE {v['mape_pct']} %, R² {v['r2']}"
+    for name in ("README.md", "docs/CONFORMANCE.md", "hw/measure/README.md"):
+        quotes(name, sentence, counters)
+        assert "measured externally" in text(name) or "measurement from outside" in text(name), name
+    assert PAPER["table6"]["energy_method"] == sentence and LEDGER["measured"]["runs"] == []
+    page = "hw/measure/README.md"
+    quotes(page, f"{bc['reference']['boards']} boards with {bc['reference']['bursts']:,} bursts and {bc['optimized']['boards']} boards with {bc['optimized']['bursts']:,}",
+           "no number on this page is a measurement", f"Results leave this design every {ENGINE['10']['interval'][0] / 200e3:.3f} ms",
+           f"the paper's every {PAPER['config']['ii_cycles']['optimized'] / 200e3:.3f} ms")
+    # the pins of the page are those the script gives to Vivado
+    pins = dict(re.findall(r"(busy|frame) ([A-Z]\d+)", re.search(r"foreach \{mark pin\} \{([^}]+)\}", (ROOT / "hw" / "ultra96" / "overlay.tcl").read_text(encoding="utf-8")).group(1)))
+    assert {m: p for m, p in re.findall(r"^\| `(busy|frame)` \|[^|]*\| ([A-Z]\d+) ", (ROOT / page).read_text(encoding="utf-8"), re.M)} == pins and len(pins) == 2
+
+
 # ------------------------------------------------------------------------------------------- the campaigns
 def test_the_documents_quote_the_campaigns_of_the_kernels():
     full = LEDGER["model_campaign"]["full"]
@@ -280,7 +298,7 @@ def commands(doc: str) -> list[str]:
 
 
 @pytest.mark.parametrize("name", ["README.md", "CONTRIBUTING.md", "docs/VERIFICATION.md", "docs/SIMULATION.md", "docs/OPEN_HLS.md", "docs/HARDWARE.md",
-                                  "docs/LANDSCAPE.md", "docs/clock/README.md", "hw/README.md", "models/digits/README.md", "examples/README.md",
+                                  "docs/LANDSCAPE.md", "docs/clock/README.md", "hw/README.md", "hw/measure/README.md", "models/digits/README.md", "examples/README.md",
                                   "gnnacc/README.md"])
 def test_every_make_target_and_script_a_document_names_exists(name):
     doc = (ROOT / name).read_text(encoding="utf-8")

@@ -3,7 +3,8 @@ stages, the tap, the shell, and one call of the PS. Drawn by make_diagrams.py.
 
 Block names, ports, addresses, sizes and foldings are read from the code (accord.shell, accord.engine, accord.ultra96, accord.rtl);
 cycles, cells and proofs from ledger/rtl_path.json, ultra96_overlay.json, rtl_synth.json and rtl_formal.json. The cycles are cycles
-of simulated RTL and the cells a Yosys estimate; neither is a measurement on a board.
+of simulated RTL and the cells a Yosys estimate; neither is a measurement on a board. Last comes how the energy of a frame is measured there: its marks are
+those of the simulated overlay (data/marks.json), its power is drawn.
 """
 from __future__ import annotations
 
@@ -612,5 +613,97 @@ def fig_layer_cones() -> SVG:
     return s
 
 
+# ======================================================================================= the energy of a frame
+def fig_energy_measurement() -> SVG:
+    import math
+    m = json.loads((ROOT / "docs" / "figures" / "data" / "marks.json").read_text(encoding="utf-8"))
+    edges, mhz, n = m["edges"], m["clock_mhz"], m["frames"]
+    s = SVG(W, 850, "How the energy of a frame is measured: from outside the chip",
+            "At the top the bench: a 12 V supply feeds the Ultra96-V2 through a shunt or a current probe. An instrument records the voltage and the "
+            "current of this rail and, in the same time base, two lines from the programmable logic: busy, which is high while a frame is in the "
+            "accelerator, and frame, which changes with every result. In the middle what it records for a burst of six digits: the power of the rail "
+            "above its idle level while busy is high, cut into frames by the edges of the second line. The energy of a frame is the area between "
+            "the power and the idle power. At the bottom the programs that turn the trace and the notes of the board into a report. The marks are "
+            "those of the simulated overlay; the power is drawn, not measured.")
+    power, area = "#7A5C00", ("#FFF3BF", "#FFE58A")                                    # the one colour of this figure that no other has: energy on a rail
+    # ---------------------------------------------------------------- the bench
+    s.region(10, 10, 940, 262, "white", "On the bench")
+    sup = s.box(26, 50, 150, 62, "supply", [("12 V, the input", SUB), ("of the board", SUB)], kind="white", size=F_SMALL)
+    s.region(520, 48, 416, 210, "ps_bg", "Ultra96-V2", note="ZU3EG, memory, regulators")
+    s.box(534, 90, 128, 108, "PS", [("run_campaign.py", dict(size=11.5, color=MUTED, mono=True)), ("bursts of images,", TINY), ("idle time between", TINY)],
+          kind="ps", size=F_SMALL)
+    acc = s.box(690, 90, 230, 58, "accelerator", [("PL, accord_ultra96", SUB)], kind="base", size=F_SMALL)
+    mark = s.box(690, 176, 230, 64, "accord_marker", [("listens to its two streams,", SUB), ("gives nothing back", SUB)], kind="white", size=F_SMALL)
+    s.line([(662, 119), acc["l"]], color=ARROW["ps"], tail=True)
+    s.line([acc["b"], mark["t"]], color=ARROW["base"])
+    # the rail, and what looks at it
+    s.line([sup["r"], (520, 81)], color=power, sw=3.2)
+    s.rect(300, 66, 104, 30, kind="white", rx=4, fill="#FFFFFF", stroke=power)
+    s.text(352, 86, "shunt or probe", size=12.5, anchor="middle", within=(302, 402))
+    s.text(454, 64, "P_boundary", size=F_SMALL, anchor="middle", bold=True, color=power)
+    ins = s.box(26, 160, 320, 98, "instrument", [("samples the four lines in one time base:", SUB), ("oscilloscope with digital inputs, power", SUB), ("analyser or data logger; trace.csv", SUB)], kind="white", size=F_SMALL, sw=2.0)
+    s.line([(228, 81), (228, 160)], color=power)
+    s.label(222, 140, "voltage", anchor="end", size=12.5)
+    s.line([(322, 96), (322, 160)], color=power)
+    s.label(330, 140, "current", anchor="start", size=12.5)
+    s.line([(690, 194), (674, 194), (674, 212), (346, 212)], color=INK)
+    s.line([(690, 226), (346, 226)], color=INK)
+    s.label(434, 204, "busy: pin 29", size=12.5)
+    s.label(434, 246, "frame: pin 30, 1.8 V", size=12.5)
+    # ---------------------------------------------------------------- the trace
+    s.region(10, 286, 940, 330, "white", "What it records", note=f"marks: simulated RTL, a burst of {n} digits · power: drawn, not measured")
+    x0, x1, first, last = 118.0, 934.0, -16_000, edges[-1][0] + 16_000
+    X = lambda c: x0 + (c - first) * (x1 - x0) / (last - first)                        # noqa: E731
+    idle, work = 482.0, 372.0                                                          # the two levels of the power
+    cuts = [e[0] for e in edges]
+    # the filter of the supply rounds the edges
+    tau, pts, y = 700.0, [], 0.0
+    for c in range(first, last + 1, 200):
+        y += (1 - math.exp(-200 / tau)) * ((1.0 if cuts[0] <= c < cuts[-1] else 0.0) - y)
+        ripple = 0.025 * math.sin(c / 950.0) + 0.018 * math.sin(c / 410.0 + 1)
+        pts.append((X(c), idle - (idle - work) * (y + ripple * y) + 1.2 * math.sin(c / 800.0)))
+    for k in range(n):
+        a, b = X(cuts[k]), X(cuts[k + 1])
+        top = [(x, v) for x, v in pts if a < x < b]
+        s.raw(f'<polygon points="{a:.1f},{idle:.1f} {a:.1f},{top[0][1]:.1f} ' + " ".join(f"{x:.1f},{v:.1f}" for x, v in top) +
+              f' {b:.1f},{top[-1][1]:.1f} {b:.1f},{idle:.1f}" fill="{area[k == 2]}"/>')
+        s.text((a + b) / 2, 598, f"{(cuts[k + 1] - cuts[k]) / mhz:.1f} µs", size=12.5, anchor="middle", color=MUTED)
+    s.raw('<path d="' + " ".join(f"{'M' if i == 0 else 'L'}{x:.1f},{v:.1f}" for i, (x, v) in enumerate(pts)) + f'" fill="none" stroke="{power}" stroke-width="2"/>')
+    s.line([(x0, idle), (x1, idle)], color=power, sw=1.2, dash="6 4", head=False)
+    s.text(24, 380, "power", size=F_SMALL, bold=True, color=power)
+    s.text(24, 397, "of the rail", size=12.5, color=MUTED)
+    s.text(24, idle + 4, "P_idle", size=F_SMALL, bold=True, color=power)
+    for c in cuts:
+        s.line([(X(c), 352), (X(c), 580)], color="#8A8A8A", sw=1.0, dash="2 3", head=False)
+    a, b = X(cuts[2]), X(cuts[3])
+    s.text((a + b) / 2, 418, "E_frame", size=F_SMALL, anchor="middle", bold=True)
+    s.text((a + b) / 2, 436, "this area", size=12.5, anchor="middle")
+    s.label((x0 + x1) / 2, 340, "E_frame = ∫ (P_boundary − P_idle) dt,  over the time of a frame", size=F_BODY, color=INK)
+    for name, col, base, what in (("busy", 1, 530, "a frame is inside"), ("frame", 2, 570, "a result has left")):
+        s.text(24, base - 8, name, size=F_SMALL, bold=True, mono=True)
+        level = lambda v: base - 22 * v                                                # noqa: E731
+        path = [(x0, level(0))]
+        for e in edges:
+            path += [(X(e[0]), path[-1][1]), (X(e[0]), level(e[col]))]
+        path.append((x1, path[-1][1]))
+        s.line(path, color=INK, sw=1.8, head=False)
+    s.text(24, 598, "frame time", size=12.5, color=MUTED)
+    # ---------------------------------------------------------------- the reduction
+    s.region(10, 630, 940, 210, "white", "What becomes of it")
+    tr = s.box(26, 668, 186, 48, "trace.csv", [("from the instrument", SUB)], kind="white", size=F_SMALL)
+    bu = s.box(26, 730, 186, 48, "bursts.npz, probe.json", [("from the board", SUB)], kind="ps", size=12.5)
+    ex = s.box(262, 684, 208, 78, "accord.measure.external", [("cuts the trace at the marks,", SUB), ("takes P_idle where busy is low", dict(size=12, color=MUTED))], kind="ps", size=12.5)
+    re_ = s.box(528, 684, 190, 78, "accord.measure.reduce", [("integrates, resamples", SUB), ("whole bursts", SUB)], kind="ps", size=12.5)
+    out = s.box(776, 668, 158, 110, "report.json", [("mean energy", SUB), ("p99 latency", SUB), ("EDP99", SUB), ("95 % intervals", SUB)], kind="white", size=F_SMALL)
+    s.line([tr["r"], (237, 692), (237, 710), (262, 710)], color=ARROW["ps"])
+    s.line([bu["r"], (237, 754), (237, 738), (262, 738)], color=ARROW["ps"])
+    s.line([ex["r"], re_["l"]], color=ARROW["ps"])
+    s.line([re_["r"], out["l"]], color=ARROW["ps"])
+    s.text(26, 804, "The paper: energy is “integrated over matched marked rails after idle subtraction”. Read here as marked: the trace is cut by", size=12.5, color=MUTED, within=(20, 940))
+    s.text(26, 822, "the marks of the design; matched: designs are compared on the same rails. The instrument and the rails are not named there.", size=12.5, color=MUTED, within=(20, 940))
+    return s
+
+
 FIGURES = {"ultra96_overlay": fig_ultra96_overlay, "ps_call": fig_ps_call, "accelerator": fig_accelerator, "base_engine": fig_base_engine,
-           "engine_stage": fig_engine_stage, "frame_tap": fig_frame_tap, "pl_shell": fig_pl_shell, "layer_cones": fig_layer_cones}
+           "engine_stage": fig_engine_stage, "frame_tap": fig_frame_tap, "pl_shell": fig_pl_shell, "layer_cones": fig_layer_cones,
+           "energy_measurement": fig_energy_measurement}

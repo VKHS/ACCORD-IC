@@ -1,0 +1,1 @@
+{"kind": "simulated RTL", "note": "the lines of hw/rtl/accord_marker.v beside the simulated overlay, one burst: [cycle, busy, frame] at every change", "clock_mhz": 200.0, "frames": 6, "edges": [[0, 1, 0], [30264, 1, 1], [51408, 1, 0], [73142, 1, 1], [93692, 1, 0], [114834, 1, 1], [135976, 0, 0]]}

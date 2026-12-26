@@ -117,8 +117,8 @@
 <text x="344.0" y="697.8" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">accord/measure/, accord/stats/</text>
 <rect x="654.0" y="634.0" width="282.0" height="84.0" rx="6" fill="#FFFFFF" stroke="#4D4D4D" stroke-width="1.4"/>
 <text x="664.0" y="663.5" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">the same driver on the overlay</text>
-<text x="664.0" y="680.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">as RTL, from port to port;</text>
-<text x="664.0" y="697.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">bring-up; the reduction</text>
+<text x="664.0" y="680.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">as RTL; the energy measurement</text>
+<text x="664.0" y="697.8" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="start" fill="#4D4D4D" xml:space="preserve" style="white-space:pre">from outside, rehearsed there</text>
 <circle cx="24.0" cy="634.0" r="11.0" fill="#FFFFFF" stroke="#1F5A96" stroke-width="1.8"/>
 <text x="24.0" y="638.7" font-family="DejaVu Sans, Verdana, Geneva, sans-serif" font-size="13.0" text-anchor="middle" fill="#1F5A96" xml:space="preserve" style="white-space:pre" font-weight="bold">7</text>
 <path d="M314.0,676.0 L334.0,676.0" fill="none" stroke="#6B6B6B" stroke-width="1.4" marker-end="url(#ah6B6B6B)"/>

@@ -105,8 +105,12 @@ Every number in the calibration report is a held-out statistic and is labelled `
 | Bootstrap | 10,000 replicates, percentile interval, whole bursts resampled within each temperature stratum (`accord/stats/bootstrap.py`) |
 | Percentile rule for `T_99`, `T_99.9` | numpy's `higher` method, never optimistic; a parameter (`accord/measure/rails.py`) |
 | EDP unit in the reducer | mJ·ms (mean frame energy times the p99 latency) |
-| Rails | the caller selects the matched rails; the board script sums the rails it is given |
-| Board latency and energy | the probe in the PL gives the latency of each frame from the first word of its image to the last word of its result; energy is that of the rails while the Python driver feeds bursts, host calls included (`docs/HARDWARE.md`) |
+| Power | measured externally, by an instrument on the supply rails. The paper names neither the rails nor the instrument; the set-up here is the 12 V input of the board, and the tool takes any number of rails (`hw/measure/README.md`). The board's own sensors serve for a rough look only, and a report made from them says so |
+| "Marked" rails | the trace is cut by two lines from the design, which the instrument samples in the same time base: one is high while a frame is in the accelerator, the other changes with every result (`hw/rtl/accord_marker.v`) |
+| "Matched" rails | the rails are the same for all designs that are compared; `accord.measure.reduce --against` refuses anything else |
+| Idle power | the mean power of the same rails between the bursts, at least 1 ms away from them: clock running, logic configured, no frame inside |
+| Energy of a frame in a burst | the time from one result to the next, for the first frame of a burst from the first word of its image; on the 12 V input it includes the memory transfers, the PS that serves the DMA, and the losses of the regulators |
+| Latency on the board | counted in the PL, from the first word of an image to the last word of its result; `T_99` from the histogram of the probe is the upper edge of its bin (4,096 cycles) or the slowest frame, never optimistic |
 
 ## Reproduction of the paper's figures and examples
 

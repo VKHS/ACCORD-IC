@@ -999,13 +999,15 @@ def fig_verification_map() -> SVG:
          "test_overlay_flow.py (tclsh, Icarus Verilog)", "pass"),
         ("McNemar, TOST, Clopper–Pearson, bootstrap; the paper's derived numbers",
          "test_stats.py, test_ledger.py", "pass"),
+        ("the energy measurement, rehearsed: marks of the simulated overlay, the trace of an invented power, the report",
+         "test_external_power.py, test_measure.py, hw/measure/rehearse.py (Verilator)", "pass"),
     ])
     formal, _ = _rtl_ledgers()
     proved = [i for p in formal["proofs"] if p["kind"] == "prove" for i in p["instances"]]
     covers = sum(p["covers"] for p in formal["proofs"] if p["kind"] == "cover")
     bad = _rtl_defects()
     y = group(y, "base_bg", "The hand-written RTL (hw/rtl; open tools)", [
-        (f"queues, tap, timer and its registers, payload memory, probe, control, DMA, bridge: k-induction; {covers} covers reached",
+        (f"queues, tap, timer and its registers, payload memory, probe, control, DMA, bridge, marks: k-induction; {covers} covers",
          "test_formal.py, hw/formal (SymbiYosys, Z3)", f"{len(proved)} of {len(proved)}"),
         ("layer separation read from the netlist: every output group depends on its allowed inputs only",
          "hw/formal/run.py --only cones (Yosys)", f"{len(formal['cones'])} of {len(formal['cones'])}"),
@@ -1038,19 +1040,21 @@ def fig_verification_map() -> SVG:
         ("16 to 96 tokens and lattice widths of 64 to 256, each under the load the paper reports for it",
          "hw/path/points.py (Bambu), test_points.py", "pass"),
     ])
-    s.rect(10, y, 940, 40 + 46 * 2, kind="note", rx=10, sw=1.6, dash="6 4")
-    s.text(22, y + 22, "Needs the AMD tools or the board", size=F_TITLE, bold=True, color=MUTED)
-    for k, (what, by) in enumerate([
-            ("the paper's post-HLS proofs (SVA with PDR/BMC) and place and route on the output of Vitis HLS and Vivado",
+    left = [("the paper's post-HLS proofs (SVA with PDR/BMC) and place and route on the output of Vitis HLS and Vivado",
              "hls/scripts/run_hls.tcl, hw/ultra96/build_overlay.sh"),
-            ("the overlay on the board: equivalence with the model and the energy campaign",
-             "hw/ultra96/build_overlay.sh, hw/ultra96/bringup.py, hw/measure/run_campaign.py")]):
+            ("the overlay on the board: every word of the output as in the model",
+             "hw/ultra96/build_overlay.sh, hw/ultra96/bringup.py"),
+            ("the energy of a frame, measured on the supply rail by an instrument outside the chip",
+             "hw/rtl/accord_marker.v, hw/measure/run_campaign.py, accord/measure/external.py")]
+    s.rect(10, y, 940, 40 + 46 * len(left), kind="note", rx=10, sw=1.6, dash="6 4")
+    s.text(22, y + 22, "Needs the AMD tools or the board", size=F_TITLE, bold=True, color=MUTED)
+    for k, (what, by) in enumerate(left):
         yy = y + 34 + k * 46
         s.box(24, yy, 912, 40, None, [], kind="white")
         s.text(36, yy + 17, what, size=F_SMALL)
         s.text(36, yy + 33, by, size=11.5, color=MUTED, mono=True)
         s.text(924, yy + 26, "not run", size=F_SMALL, anchor="end", color=MUTED)
-    s.h = int(y + 40 + 46 * 2 + 10)
+    s.h = int(y + 40 + 46 * len(left) + 10)
     return s
 
 
@@ -1309,7 +1313,7 @@ def fig_toolflow() -> SVG:
         ("Board campaigns", [f"{T['boards']['reference']}/{T['boards']['optimized']} boards,",
                              f"{T['bursts']['reference']}/{T['bursts']['optimized']} bursts"], "ps",
          ["hw/ultra96/bringup.py", "hw/measure/run_campaign.py", "accord/measure/, accord/stats/"],
-         ["the same driver on the overlay", "as RTL, from port to port;", "bring-up; the reduction"]),
+         ["the same driver on the overlay", "as RTL; the energy measurement", "from outside, rehearsed there"]),
     ]
     y = 46
     for i, (title, sub, kind, entry, how) in enumerate(rows):

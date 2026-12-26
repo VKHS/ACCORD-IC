@@ -233,7 +233,8 @@ def build() -> str:
     cv = t6["counter_to_rail_validation"]
     bc = t6["board_campaigns"]
     o += ["", f"Board campaigns: {bc['reference']['boards']} boards and {bc['reference']['bursts']:,} bursts (reference), "
-          f"{bc['optimized']['boards']} boards and {bc['optimized']['bursts']:,} bursts (optimized). Counter-to-rail validation: "
+          f"{bc['optimized']['boards']} boards and {bc['optimized']['bursts']:,} bursts (optimized). Energy is measured on the supply rails, "
+          f"\"{t6['energy_method']}\" ([how such a measurement is made](../hw/measure/README.md)). Counter-to-rail validation: "
           f"slope {cv['slope']}, MAPE {cv['mape_pct']} %, R² {cv['r2']}.", ""]
 
     # ------------------------------------------------------------------ 6 rates
