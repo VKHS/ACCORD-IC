@@ -304,8 +304,8 @@ image takes more than 30,000. Relation work hides behind the engine: it changes 
 
 <img src="docs/clock/stream.svg" width="100%" alt="Six digits march through the accelerator, two or three of them at the same time">
 
-*Film 11. Six digits of that run in one pipeline. The engine takes a new image every 21,141 clocks, long before the last one is done. (The 20,889 above is the average over all 24
-results: the first digit asks for relations and leaves late, the last does not.)*
+*Film 11. Six digits back to back in one pipeline. The engine takes a new image every 21,141 clocks, long before the last one is done. (The 20,889 above is the average of a run with 24
+digits. Its first digit asks for relations and leaves late, its last does not.)*
 
 <img src="docs/figures/cycles_and_paper.svg" width="100%" alt="Cycles of this RTL beside those the paper reports">
 
@@ -328,7 +328,7 @@ with its position in two bits.*
 *Figure 19. One stage: four lines of the input map, a window, folded multiply–accumulate units, and one multiplication and one addition that hold batch
 normalisation and scales. A fold begins only when its results have a place, so nothing in the datapath ever has to stop.*
 
-Four films from the inside of this engine. Yellow marks the pixel that all films follow.
+Four films from the inside of this engine. In films 2 and 4 yellow marks the pixel you know from the first one.
 
 <img src="docs/clock/window.svg" width="100%" alt="Pixels come into one of four line memories while a window slides along the other three">
 
@@ -423,7 +423,7 @@ expires a guard band before `T_max`. Fourteen mutated timers are each caught by 
 
 <img src="docs/clock/deadline.svg" width="100%" alt="The age of a frame grows to the limit of the timer, and the base result leaves before the deadline">
 
-*Film 12. What if nobody answers? The producer has never been started. At 77,968 clocks the timer raises one wire, and 45 clocks later the last word of the base result has left, 1,987
+*Film 12. What if nobody answers? The producer has never been started. At an age of 77,968 clocks the timer raises one wire, and 45 clocks later the last word of the base result has left, 1,987
 before the deadline.*
 
 <img src="docs/figures/path_deadline.svg" width="100%" alt="A deadline in every phase of the service">

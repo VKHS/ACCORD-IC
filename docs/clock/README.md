@@ -179,7 +179,7 @@ is what makes a pipeline fast.
 
 The 2 and the 6 ask for relations. Their results leave later, but the digits behind them are not held up, because the base engine never waits for the relation path.
 
-*In the code:* [`hw/path/run.py`](../../hw/path/run.py), the scenario `stream`, with 24 digits; [`hw/rtl/accord_frame_tap.v`](../../hw/rtl/accord_frame_tap.v) is why nothing waits.
+*In the code:* [`hw/path/run.py`](../../hw/path/run.py) does the same with 24 digits, scenario `stream`; [`hw/rtl/accord_frame_tap.v`](../../hw/rtl/accord_frame_tap.v) is why nothing waits.
 
 ### 12. What if nobody answers?
 

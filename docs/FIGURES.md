@@ -42,7 +42,7 @@ Film 13 belongs to GNNACC and comes from another source: the bit-exact model of 
 | 8 | [claim.svg](clock/claim.svg) | the record of token 6 through the queue into the checker, the bounds computed again, the verdict, two payload rows | 31,649 to 32,458 |
 | 9 | [forged.svg](clock/forged.svg) | an honest and a forged claim of token 6 in two runs, in step | 0 to 189, counted from the first word of the claim |
 | 10 | [commit.svg](clock/commit.svg) | the messages of 16 tokens in the shadow state, the correction, the five conditions, the result | 30,779 to 35,195 |
-| 11 | [stream.svg](clock/stream.svg) | six of the 24 digits of the scenario `stream`: which part works on which digit | 0 to 136,320 |
+| 11 | [stream.svg](clock/stream.svg) | six digits back to back, in a run of their own: which part works on which digit | 0 to 136,320 |
 | 12 | [deadline.svg](clock/deadline.svg) | the age of the frame in two runs, one with a producer that never starts | 0 to 78,022 |
 | 13 | [tile.svg](../gnnacc/docs/film/tile.svg) | GNNACC: one tile of a graph layer, 16 lanes of the projection, the memory between the engines, 16 lanes along the edges | steps 0 to 288 |
 

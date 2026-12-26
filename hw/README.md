@@ -30,6 +30,8 @@ here (`hw/formal/run.py`):
 | `rtl/accord_dma_mm2s.v`, `accord_dma_s2mm.v` | the two halves of a small DMA for a 64-bit AXI4 port: any word address, any length, no beat that waits (they use the queue above); `accord_dma.v` gives them the registers of the AXI DMA |
 | `rtl/accord_reg_bridge.v` | from the AXI4 register port of a Zynq PS to AXI4-Lite registers; an access during the reset of the logic waits instead of hanging the processor |
 
+Two of them at work, clock by clock: [the queue](../docs/clock/README.md#3-two-wires-and-a-queue) and [the timer](../docs/clock/README.md#12-what-if-nobody-answers).
+
 [docs/HARDWARE.md](../docs/HARDWARE.md) describes the design, [docs/OPEN_HLS.md](../docs/OPEN_HLS.md) the generated IPs,
 [docs/SIMULATION.md](../docs/SIMULATION.md) the benches and what their runs showed, [docs/VERIFICATION.md](../docs/VERIFICATION.md) what each
 check covers.
