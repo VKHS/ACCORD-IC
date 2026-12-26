@@ -24,6 +24,9 @@ streams between the parts, before you zoom in:
 
 ## The films
 
+Blue is the base engine, orange the producer, green the checker. Yellow marks what to follow. The clock stands in the upper right corner, and where a film leaves clocks out or
+runs faster it says so. The line at the bottom is the length of the film, with a mark where the sentence above it changes.
+
 | | Film | What it shows |
 |---|---|---|
 | 1 | [One digit, 35,174 clocks](#1-one-digit-35174-clocks) | the whole way, in half a minute |
