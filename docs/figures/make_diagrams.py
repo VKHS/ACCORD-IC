@@ -1072,7 +1072,7 @@ def fig_repo_map() -> SVG:
         ("ledger/", "values of the paper; records of campaigns,", "RTL runs and proofs; board runs (empty)", "white"),
         ("hw/", "RTL and generated Verilog; the Ultra96-V2", "overlay; simulations, proofs, estimate", "white"),
         ("models/digits/", "the demonstration network: tables, contract,", "test images, Verilog of its two IPs", "white"),
-        ("tests/, docs/, notebooks/", "pytest suites; method, hardware, simulation,", "figures, a page to try it; the PS notebook", "white"),
+        ("tests/, docs/, notebooks/", "pytest suites; method, hardware, simulation,", "figures, films, two pages to try; the PS notebook", "white"),
     ]
     for k, (name, l1, l2, kind) in enumerate(items):
         y = 46 + k * 71

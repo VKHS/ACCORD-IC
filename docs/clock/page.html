@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clock by clock: an FPGA accelerator at work. ACCORD-IC</title>
+<meta name="description" content="One handwritten digit on its way through an FPGA accelerator. What it shows stood in the registers of the Verilog. Step through the clocks yourself, forwards and backwards.">
+<meta property="og:title" content="Clock by clock: an FPGA accelerator at work">
+<meta property="og:description" content="One handwritten digit on its way through an FPGA accelerator, and you have the clock.">
+<meta property="og:image" content="https://raw.githubusercontent.com/VKHS/ACCORD-IC/main/.github/social_preview.png">
+<!-- Written by docs/clock/films.py from page.html. -->
+<style>
+:root {
+  color-scheme: light;
+  --paper: #ffffff; --well: #f5f7fa; --line: #d3d9e2; --ink: #16181d; --soft: #525a68;
+  --base: #2a78d6; --fast: #c2571a; --trust: #0b7a69; --pen: #ffc928;
+  --sans: Inter, "Segoe UI", "Helvetica Neue", Helvetica, Arial, "DejaVu Sans", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.5 var(--sans); }
+a { color: var(--trust); text-underline-offset: 3px; }
+button, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--base); outline-offset: 2px; border-radius: 4px; }
+.top { padding: 34px 32px 22px; max-width: 1560px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 48px; align-items: end; justify-content: space-between; }
+h1 { font-size: 2.5rem; line-height: 1.05; letter-spacing: -0.03em; margin: 0; font-weight: 700; }
+.top p { margin: 0; max-width: 62ch; color: var(--soft); }
+.desk { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 0 36px; max-width: 1560px; margin: 0 auto; padding: 0 32px; align-items: start; }
+nav { position: sticky; top: 16px; }
+nav p { margin: 16px 0 4px; color: var(--soft); font-size: .92rem; }
+nav p:first-child { margin-top: 0; }
+nav button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 5px 10px 6px; margin-left: -10px; border-left: 4px solid transparent; line-height: 1.3; }
+nav button:hover { background: var(--well); }
+nav button[aria-current="true"] { background: #fff2bd; border-left-color: var(--pen); font-weight: 650; }
+#stage { min-height: 200px; }
+#stage svg { display: block; width: 100%; height: auto; }
+/* the clock: the way through a film is the clock signal itself */
+.clock { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 22px; align-items: center; padding: 14px 0 10px; }
+.keys { display: flex; gap: 8px; align-items: center; }
+.keys button { border: 1.5px solid var(--ink); background: var(--paper); padding: 8px 15px; border-radius: 6px; font-weight: 600; }
+.keys button:hover { background: var(--well); }
+.keys button#play { background: var(--ink); color: var(--paper); min-width: 88px; }
+.keys select { border: 1.5px solid var(--line); border-radius: 6px; padding: 8px; background: var(--paper); }
+#wave { width: 100%; height: 54px; display: block; cursor: ew-resize; touch-action: none; }
+.said { list-style: none; margin: 4px 0 0; padding: 0; columns: 2; column-gap: 36px; }
+.said li { break-inside: avoid; }
+.said button { border: 0; background: none; text-align: left; padding: 6px 8px 7px; margin-left: -8px; width: 100%; line-height: 1.42; color: var(--soft); font-size: .97rem; }
+.said button:hover { color: var(--ink); }
+.said button[aria-current="true"] { color: var(--ink); background: #fff2bd; }
+h2 { font-size: 1.32rem; letter-spacing: -0.012em; margin: 30px 0 4px; }
+.note { color: var(--soft); margin: 0 0 10px; max-width: 78ch; }
+.regs { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.regs th, .regs td { padding: 5px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.regs th { font-weight: 400; color: var(--soft); text-align: right; }
+.regs th.n, .regs td.n { text-align: left; }
+.regs td { font-family: var(--mono); font-size: .86rem; text-align: right; color: var(--soft); }
+.regs td.n { font-family: var(--sans); font-size: 1rem; color: var(--ink); white-space: normal; min-width: 230px; }
+.regs td.n small { display: block; color: var(--soft); font: .8rem var(--mono); }
+.regs .now { background: #fff2bd; color: var(--ink); font-weight: 650; }
+.run { max-width: 1560px; margin: 26px auto 0; padding: 0 32px 60px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.tools button { border: 1px solid var(--line); background: var(--paper); border-radius: 6px; padding: 5px 12px; }
+.tools button:hover { border-color: var(--ink); }
+#wires { width: 100%; height: 640px; display: block; border: 1px solid var(--line); cursor: grab; touch-action: pan-y; }
+#word { min-height: 3.1em; margin: 10px 0 0; }
+#word b { font-family: var(--mono); }
+footer { border-top: 1px solid var(--line); padding: 20px 32px 50px; color: var(--soft); max-width: 1560px; margin: 0 auto; }
+@media (max-width: 1080px) {
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  nav { position: static; display: flex; overflow-x: auto; gap: 4px; padding-bottom: 12px; }
+  nav p { display: none; }
+  nav button { width: auto; white-space: nowrap; margin: 0; border-left: 0; border-bottom: 4px solid transparent; }
+  nav button[aria-current="true"] { border-bottom-color: var(--pen); }
+}
+@media (max-width: 720px) {
+  .top, .desk, .run, footer { padding-left: 14px; padding-right: 14px; }
+  .top { padding-top: 22px; }
+  .clock { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .said { columns: 1; }
+  h1 { font-size: 2rem; }
+}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Clock by clock</h1>
+  <p>A handwritten digit goes through the accelerator of <a href="https://github.com/VKHS/ACCORD-IC">ACCORD-IC</a>. It is a recording of the Verilog: what you see in
+    the registers stood there, in the clock you see. Stop the clock, step it with the arrow keys, or pull the wave.</p>
+</div>
+<div class="desk">
+  <nav id="list" aria-label="Films"></nav>
+  <main>
+    <div id="stage"></div>
+    <div class="clock">
+      <div class="keys">
+        <button id="back" title="one step back (left arrow)">Back</button>
+        <button id="play" title="space bar">Pause</button>
+        <button id="next" title="one step forward (right arrow)">Step</button>
+        <select id="rate" aria-label="Speed"><option value="0.25">¼ speed</option><option value="0.5">½ speed</option><option value="1" selected>full speed</option><option value="2">double</option></select>
+      </div>
+      <canvas id="wave" role="slider" tabindex="0" aria-label="Place in the film" aria-valuemin="0"></canvas>
+    </div>
+    <ol class="said" id="said"></ol>
+    <h2>The registers around this clock</h2>
+    <p class="note">Names as in the Verilog. Those of the two generated IPs are numbers; the recording finds them by the values they hold.</p>
+    <div class="regs"><table id="regs"></table></div>
+  </main>
+</div>
+<section class="run" aria-labelledby="h-run">
+  <h2 id="h-run">Every word of the whole run</h2>
+  <p class="note">All streams between the parts of the accelerator while this digit is in it, from the first pixel to the last word of the result. Zoom in until you see single
+    clocks: a box is a word that is taken in this clock, a red line says that a word waits because the other side is not ready.</p>
+  <div class="tools" id="jumps"></div>
+  <canvas id="wires" tabindex="0" aria-label="Words on every stream over time"></canvas>
+  <p id="word" aria-live="polite">Point at a word to read it. Turn the wheel to zoom, drag to move.</p>
+</section>
+<footer>Recorded from the RTL of the complete accelerator with Verilator, held against the integer reference, value by value. It is a simulation and not a measurement on a
+  board. How it was made, and the same films with text around them: <a href="https://github.com/VKHS/ACCORD-IC/tree/main/docs/clock">docs/clock</a>. There is a second page:
+  <a href="../index.html">can you get a lie past the checker?</a></footer>
+
+<script type="application/json" id="films">@FILMS@</script>
+<script type="application/json" id="wires-data">@WIRES@</script>
+@PICTURES@
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const FILMS = JSON.parse($("films").textContent), SMALL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const group = v => typeof v === "number" ? v.toLocaleString("en-US").replace("-", "\u2212") : String(v);
+
+/* ---------------------------------------------------------------- the films and their clock */
+let film, moves = [], lead = null, frame = -1, playing = false, goal = null;
+const settled = f => (f + 0.8) * film.ms;                               // the time in a frame at which everything has arrived
+const total = () => film.cycles.length * film.ms;
+const now = () => ((lead.currentTime % total()) + total()) % total();
+
+function hold() { moves.forEach(a => a.pause()); }
+function name(f) { try { history.replaceState(null, "", "#" + film.key + "@" + f); } catch (e) { /* too many in a short time */ } }        // the address says which clock it is
+function seek(t) { hold(); moves.forEach(a => { a.currentTime = t; }); goal = null; draw(); }
+function run() {
+  const t = now(), r = +$("rate").value;
+  moves.forEach(a => { a.currentTime = t; a.updatePlaybackRate(r); a.play(); });
+}
+function play(on) {
+  playing = on;
+  $("play").textContent = on ? "Pause" : "Play";
+  if (on) { goal = null; run(); requestAnimationFrame(tick); } else { seek(settled(frame)); name(frame); }
+}
+function step(by) {
+  const n = film.cycles.length, to = (frame + by + n) % n;
+  playing = false;
+  $("play").textContent = "Play";
+  name(to);
+  if (by === 1 && to > 0 && !SMALL) {                                   // forwards: let the words travel
+    seek(settled(frame));
+    goal = settled(to);
+    run();
+    requestAnimationFrame(tick);
+  } else seek(settled(to));
+}
+function tick() {
+  if (goal !== null && now() >= goal) { seek(goal); return; }
+  draw();
+  if (playing || goal !== null) requestAnimationFrame(tick);
+}
+function draw() {
+  const f = Math.min(Math.floor(now() / film.ms + 1e-6), film.cycles.length - 1);
+  if (f === frame) return;
+  frame = f;
+  wave();
+  registers();
+  let chapter = 0;
+  film.chapters.forEach((c, k) => { if (c[0] <= f) chapter = k; });
+  [...$("said").children].forEach((li, k) => li.firstChild.setAttribute("aria-current", k === chapter));
+  const w = $("wave");
+  w.setAttribute("aria-valuenow", f);
+  w.setAttribute("aria-valuetext", "clock " + group(film.cycles[f]));
+}
+
+function open(key, at) {
+  film = FILMS.find(x => x.key === key) || FILMS[0];
+  $("stage").replaceChildren($("film-" + film.key).content.cloneNode(true));
+  moves = $("stage").querySelector("svg").getAnimations({subtree: true});
+  lead = moves.find(a => Math.abs(a.effect.getTiming().duration - total()) < 1) || moves[0];
+  $("said").replaceChildren(...film.chapters.map(([f, s]) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.textContent = s;
+    b.onclick = () => { playing = false; $("play").textContent = "Play"; seek(settled(f)); name(f); };
+    li.append(b);
+    return li;
+  }));
+  [...$("list").querySelectorAll("button")].forEach(b => b.setAttribute("aria-current", b.dataset.key === film.key));
+  $("wave").setAttribute("aria-valuemax", film.cycles.length - 1);
+  frame = -1;
+  const still = at !== undefined || SMALL;
+  playing = false;
+  seek(settled(Math.min(at || 0, film.cycles.length - 1)));
+  if (still) $("play").textContent = "Play"; else { seek(0); play(true); }
+}
+
+function wave() {                                                       // one period of the clock for every step of the film
+  const c = $("wave"), k = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext("2d"), n = film.cycles.length;
+  if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const p = w / n, hi = 8, lo = 30;
+  film.chapters.forEach(([f], j) => {
+    const a = f * p, b = (j + 1 < film.chapters.length ? film.chapters[j + 1][0] : n) * p;
+    g.fillStyle = j % 2 ? "#ffffff" : css("--well");
+    g.fillRect(a, 0, b - a, lo + 6);
+  });
+  g.fillStyle = "#ffc928";
+  g.fillRect(frame * p, 2, Math.max(p, 3), lo + 2);
+  g.beginPath();
+  for (let f = 0; f < n; f++) {
+    g.moveTo(f * p, lo); g.lineTo(f * p, hi); g.lineTo((f + .5) * p, hi); g.lineTo((f + .5) * p, lo); g.lineTo((f + 1) * p, lo);
+  }
+  g.strokeStyle = css("--ink"); g.lineWidth = p < 5 ? 0.7 : 1.3; g.stroke();
+  g.fillStyle = css("--ink"); g.font = "600 14px " + css("--sans");
+  const text = "clock " + group(film.cycles[frame]), tw = g.measureText(text).width;
+  g.fillText(text, Math.min(Math.max(frame * p - tw / 2, 0), w - tw), h - 4);
+}
+function pull(e) {
+  const r = $("wave").getBoundingClientRect(), n = film.cycles.length;
+  playing = false;
+  $("play").textContent = "Play";
+  seek(settled(Math.min(Math.max(Math.floor((e.clientX - r.left) / r.width * n), 0), n - 1)));
+}
+
+function registers() {
+  const n = film.cycles.length, side = innerWidth < 720 ? 1 : innerWidth < 1300 ? 2 : 3;
+  const wide = film.probes.some(p => p[2].some(v => String(v).length > 12)), s = wide ? Math.min(side, 2) : side + 1;
+  const at = []; for (let f = frame - s; f <= frame + s; f++) at.push(f);
+  const cell = f => f < 0 || f >= n ? "" : f;
+  let h = '<tr><th class="n">register</th>' + at.map(f => `<th class="${f === frame ? "now" : ""}">${cell(f) === "" ? "" : group(film.cycles[f])}</th>`).join("") + "</tr>";
+  const esc = v => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  for (const [name, what, v] of film.probes)
+    h += `<tr><td class="n">${esc(what)}<small>${esc(name)}</small></td>` + at.map(f => `<td class="${f === frame ? "now" : ""}">${cell(f) === "" ? "" : esc(group(v[f]).replace(/-/g, "\u2212"))}</td>`).join("") + "</tr>";
+  $("regs").innerHTML = h;
+}
+
+for (const f of FILMS) {
+  if (f.part) { const p = document.createElement("p"); p.textContent = f.part; $("list").append(p); }
+  const b = document.createElement("button");
+  b.textContent = f.name;
+  b.dataset.key = f.key;
+  b.onclick = () => { history.replaceState(null, "", "#" + f.key); open(f.key); };
+  $("list").append(b);
+}
+$("play").onclick = () => play(!playing);
+$("next").onclick = () => step(1);
+$("back").onclick = () => step(-1);
+$("rate").onchange = () => { if (playing) run(); };
+$("wave").onpointerdown = e => { $("wave").setPointerCapture(e.pointerId); pull(e); };
+$("wave").onpointermove = e => { if (e.buttons) pull(e); };
+$("wave").onpointerup = () => name(frame);
+addEventListener("keydown", e => {
+  if (e.target.id === "wires" || /SELECT|INPUT/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "ArrowRight") { step(1); e.preventDefault(); }
+  if (e.key === "ArrowLeft") { step(-1); e.preventDefault(); }
+  if (e.key === " " && e.target.tagName !== "BUTTON") { play(!playing); e.preventDefault(); }
+});
+addEventListener("resize", () => { wave(); registers(); view(); });
+const fromHash = () => { const [key, f] = location.hash.slice(1).split("@"); open(key, f === undefined ? undefined : +f); };
+addEventListener("hashchange", fromHash);
+
+/* ---------------------------------------------------------------- every word of the run */
+const RUN = JSON.parse($("wires-data").textContent), LAYER = {base: "#2a78d6", fast: "#c2571a", trust: "#0b7a69"};
+for (const s of RUN.streams) {                                          // the runs back into one clock per word
+  s.when = [];
+  let c = 0;
+  for (let k = 0; k < s.at.length; k += 2) { c += s.at[k]; for (let j = 0; j < s.at[k + 1]; j++) s.when.push(c++); }
+}
+const signed = (v, b) => v >= 2 ** (b - 1) ? v - 2 ** b : v;
+const wordOf = (s, k) => parseInt(s.words.substr(k * s.digits, s.digits), 16);
+const bytes = v => [0, 8, 16, 24].map(b => signed((v >>> b) & 255, 8)).join(", ").replace(/-/g, "\u2212");
+const halves = v => [0, 16].map(b => signed((v >>> b) & 65535, 16)).join(" and ").replace(/-/g, "\u2212");
+const CLASSES = RUN.streams.find(s => s.kind === "result").when.length - 2;
+function meaning(s, k) {
+  const v = wordOf(s, k), int = group(signed(v, 32));
+  const tokens = (j, what) => `token ${j / 32 | 0}, entries ${j % 32 * 4} to ${j % 32 * 4 + 3}: ${what}`;
+  switch (s.kind) {
+    case "image": return k === 0 ? "header: frame 0, epoch 0" : `bytes ${4 * k - 4} to ${4 * k - 1} of the image: ${[0, 8, 16, 24].map(b => (v >>> b) & 255).join(", ")}`;
+    case "map": {
+      const place = Math.floor(k * s.lanes / s.channels), ch = k * s.lanes % s.channels, mask = 2 ** s.bits;
+      const vals = Array.from({length: s.lanes}, (_, j) => { const x = Math.floor(v / mask ** j) % mask; return s.signed ? signed(x, s.bits) : x; });
+      return `row ${Math.floor(place / s.side)}, column ${place % s.side}, channel ${ch}${s.lanes > 1 ? " to " + (ch + s.lanes - 1) : ""}: ${vals.map(group).join(", ")}`;
+    }
+    case "frame": return k === 0 ? "header: frame 0, epoch 0" : k <= 512 ? tokens(k - 1, bytes(v)) : `logit of class ${k - 513}: ${int}`;
+    case "tapped": return k === 0 ? "header: frame 0, epoch 0" : k === 1 ? "how many frames came before: 0" : k <= 513 ? tokens(k - 2, bytes(v)) : `logit of class ${k - 514}: ${int}`;
+    case "rows": case "read": {
+      const j = s.address ? s.address[k] : k, t = Math.floor(j / RUN.row), w = j % RUN.row;
+      return `payload row of token ${t}, ` + (w < 6 ? `bytes ${4 * w} to ${4 * w + 3}: ${bytes(v)}` : w === 6 ? `CRC ${(v & 65535).toString(16).padStart(4, "0")}, owner ${v >>> 16}` : "frame 0, epoch 0");
+    }
+    case "evidence": {
+      if (k === 0) return "header: frame 0, epoch 0";
+      const j = (k - 1) % 16;
+      return `token ${(k - 1) / 16 | 0}, ${j < 8 ? "q" : "k"} coordinates ${j % 8 * 2} and ${j % 8 * 2 + 1}: ${halves(v)}`;
+    }
+    case "records": {
+      const r = k >> 3, w = k & 7, claim = parseInt(s.words.substr((k - w + 1) * 8, 8), 16);
+      if (k >= s.when.length - 8) return "end record: no more claims";
+      const who = `claim of token ${claim & 255}, `;
+      return who + (w === 0 ? "header" : w === 1 ? `asks for ${(v >> 8) & 3}, claims ${(v >> 10) & 3}, planes of q ${(v >>> 24).toString(2).padStart(4, "0")}` : w === 2 ? `places in the pool: ${v & 255} and ${(v >> 8) & 255}`
+        : w === 7 ? `digest ${v.toString(16).padStart(4, "0")}` : `planes read of keys ${4 * (w - 3)} to ${Math.min(4 * (w - 3) + 3, 14)}`);
+    }
+    case "logits": return k === 0 ? "header: frame 0, epoch 0" : `logit of class ${k - 1}: ${int}`;
+    case "result": return k === 0 ? "header: frame 0, epoch 0" : k === 1 ? `flags ${(v & 255).toString(2).padStart(8, "0")}: every condition holds, and the correction is committed` : `visible logit of class ${k - 2}: ${int}`;
+  }
+  return "";
+}
+let from = 0, per = 1;                                                  // the clock at the left edge, clocks per pixel
+const LEFT = () => innerWidth < 720 ? 96 : 132;
+function firstAt(a, c) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < c) lo = m + 1; else hi = m; } return lo; }
+function view() {
+  const c = $("wires"), k = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight, g = c.getContext("2d"), x0 = LEFT();
+  if (w < x0 + 40) return;
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
+  const span = (w - x0) * per, lanes = RUN.streams, top = 30, lane = (h - top) / lanes.length;
+  const X = t => x0 + (t - from) / per;
+  let unit = 1;
+  while (unit / per < 86) unit *= String(unit)[0] === "2" ? 2.5 : 2;
+  g.font = "13px " + css("--sans"); g.textBaseline = "alphabetic";
+  for (let t = Math.ceil(from / unit) * unit; t <= from + span; t += unit) {
+    g.strokeStyle = "#e6eaf0"; g.beginPath(); g.moveTo(X(t) + .5, 20); g.lineTo(X(t) + .5, h); g.stroke();
+    g.fillStyle = css("--soft"); g.fillText(group(t), X(t) + 3, 15);
+  }
+  lanes.forEach((s, j) => {
+    const y = top + j * lane, colour = LAYER[s.layer], hh = lane - 9;
+    g.strokeStyle = "#d3d9e2"; g.beginPath(); g.moveTo(0, y + lane - 3.5); g.lineTo(w, y + lane - 3.5); g.stroke();
+    g.save(); g.beginPath(); g.rect(x0, y, w - x0, lane); g.clip();
+    g.fillStyle = "#b3122e";
+    for (let q = 0; q < s.waits.length; q += 2) {
+      const a = X(s.waits[q]), b = X(s.waits[q] + s.waits[q + 1]);
+      if (b > x0 && a < w) g.fillRect(a, y + hh + 2, Math.max(b - a, .6), 2.4);
+    }
+    const i0 = firstAt(s.when, from - 1), i1 = firstAt(s.when, from + span + 1);
+    if (per > .35) {                                                    // far away: how busy a stream is
+      const cols = new Uint32Array(Math.ceil(w - x0) + 1);
+      for (let i = i0; i < i1; i++) { const x = Math.floor((s.when[i] - from) / per); if (x >= 0) cols[x]++; }
+      g.fillStyle = colour;
+      cols.forEach((n, x) => { if (n) { const u = Math.max(Math.min(n / Math.max(per, 1), 1) * hh, 3); g.fillRect(x0 + x, y + hh - u + 1, 1, u); } });
+    } else {
+      const wd = 1 / per;
+      g.font = "11.5px " + css("--mono");
+      const room = g.measureText("0").width * s.digits + 5;
+      for (let i = i0; i < i1; i++) {
+        const x = X(s.when[i]);
+        g.fillStyle = colour + "22"; g.fillRect(x, y + 1, wd - 1, hh);
+        g.strokeStyle = colour; g.strokeRect(x + .5, y + 1.5, Math.max(wd - 2, 1), hh - 1);
+        if ((i + 1 < s.when.length ? s.when[i + 1] - s.when[i] : 9) * wd > room) { g.fillStyle = "#16181d"; g.fillText(s.words.substr(i * s.digits, s.digits), x + 4, y + hh / 2 + 5); }
+      }
+    }
+    g.restore();
+    g.fillStyle = colour; g.font = "600 13.5px " + css("--sans"); g.fillText(s.name, 8, y + hh / 2 + 6);
+  });
+}
+function look(a, span) { const w = $("wires").clientWidth - LEFT(); per = Math.min(Math.max(span / w, 1 / 90), RUN.end / w); from = Math.min(Math.max(a, 0), Math.max(RUN.end - w * per, 0)); view(); }
+function zoom(by, x) { const t = from + (x - LEFT()) * per, w = $("wires").clientWidth - LEFT(), p = Math.min(Math.max(per * by, 1 / 90), RUN.end / w); look(t - (x - LEFT()) * p, p * w); }
+function read(e) {
+  const r = $("wires").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, j = Math.floor((y - 30) / ((r.height - 30) / RUN.streams.length)), s = RUN.streams[j];
+  if (!s || x < LEFT()) return;
+  const t = from + (x - LEFT()) * per;
+  let i = firstAt(s.when, t);
+  if (i > 0 && (i === s.when.length || Math.abs(s.when[i - 1] + .5 - t) < Math.abs(s.when[i] + .5 - t))) i--;
+  const p = document.createElement("span");
+  p.textContent = ` ${s.name}, ${s.what}. ${meaning(s, i)}`;
+  const b = document.createElement("b");
+  b.textContent = `clock ${group(s.when[i])}  ${s.words.substr(i * s.digits, s.digits)}`;
+  $("word").replaceChildren(b, p);
+}
+const canvas = $("wires"), hands = new Map();
+canvas.addEventListener("wheel", e => { e.preventDefault(); zoom(Math.exp(e.deltaY * (e.deltaMode ? .05 : .0016)), e.offsetX); read(e); }, {passive: false});
+canvas.onpointerdown = e => { hands.set(e.pointerId, e.clientX); canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; };
+canvas.onpointerup = canvas.onpointercancel = e => { hands.delete(e.pointerId); canvas.style.cursor = "grab"; };
+canvas.onpointermove = e => {
+  if (hands.has(e.pointerId)) {
+    const was = [...hands.values()], x = hands.get(e.pointerId);
+    hands.set(e.pointerId, e.clientX);
+    const is = [...hands.values()], w = canvas.clientWidth - LEFT();
+    if (is.length === 2) zoom(Math.abs(was[0] - was[1]) / Math.max(Math.abs(is[0] - is[1]), 1), (is[0] + is[1]) / 2 - canvas.getBoundingClientRect().left);
+    else look(from - (e.clientX - x) * per, w * per);
+  }
+  read(e);
+};
+canvas.onkeydown = e => {
+  const w = canvas.clientWidth - LEFT();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { look(from + (e.key === "ArrowRight" ? .2 : -.2) * w * per, w * per); e.preventDefault(); }
+  if (e.key === "+" || e.key === "-") zoom(e.key === "+" ? .6 : 1.7, LEFT() + w / 2);
+};
+const by = name => RUN.streams.find(s => s.name === name).when, claims = by("claims"), taken = by("claims taken");
+const JUMPS = [["whole run", 0, RUN.end], ["first pixels", 0, 160], ["first results of stage 0", by("stage 0")[0] - 10, 60], ["stage 0 has to wait", 8380, 260], ["a token leaves", by("lattice")[193] - 20, 480],
+  ["base logits", by("base logits")[0] - 1, 18], ["claim of token 6", claims[48] - 3, 14], ["it is taken", taken[48] - 4, 24], ["its two rows", by("payload out")[16] - .6, 39], ["the result", by("result")[0] - 2, 30]];
+$("jumps").replaceChildren(...JUMPS.map(([name, a, span]) => { const b = document.createElement("button"); b.textContent = name; b.onclick = () => look(a, span); return b; }));
+
+fromHash();
+look(0, RUN.end);
+</script>
+</body>
+</html>

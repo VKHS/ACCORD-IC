@@ -84,6 +84,9 @@ classes this gives 839,432 parameters at 1.44 bits.
 
 *One stage. The memory of the window holds four lines of the input map; a weight picks one of four channels.*
 
+The same stage at work, clock by clock: [the four lines](clock/README.md#2-four-lines-of-memory), [the queue behind it](clock/README.md#3-two-wires-and-a-queue),
+[one of its neurons](clock/README.md#4-one-neuron), and [the classifier](clock/README.md#5-ten-classes-128-votes) at the end of the engine.
+
 * **Batch normalisation and scales** are gone before the hardware: `accord/export/sbe_tables.py` turns a trained Brevitas model
   into integer tables, one multiplier and one offset per channel. The lattice of the RTL equals that of the model in every
   entry; a logit differs from the floating-point one by at most one unit of 2⁻⁸ (`models/digits/report.json`).
@@ -153,6 +156,9 @@ needed, replay would see the later frame's ID on them, and the earlier frame wou
 
 *Every packet and the payload buffer word by word (`hls/include/accord_stream.h`; `accord/stream.py` produces the same words).*
 
+These words on their way: [from a token to q, k and its payload row](clock/README.md#6-a-token-becomes-q-k-and-a-payload), [a claim through the queue into the checker, and the
+rows it opens](clock/README.md#8-a-claim-is-checked), [the messages and the Commit](clock/README.md#10-one-commit).
+
 **Word lengths**
 
 ![word lengths](figures/word_lengths.svg)
@@ -209,6 +215,10 @@ in every phase of the service.
 
 ![a deadline in every phase](figures/path_deadline.svg)
 
+![a producer that never starts](clock/deadline.svg)
+
+*The timer at work, in a run whose producer never starts ([film 12](clock/README.md#12-what-if-nobody-answers)).*
+
 **Probe.** An AXI4-Lite slave with these registers (`accord/shell.py`; a write to offset 0 clears the statistics):
 
 | Offset | Register | Content |
@@ -246,6 +256,9 @@ same quantities for this one.
 | an image that exits, whole overlay, call to result in memory | 30,701 | – |
 | an image that does not exit, 100 classes, at the paper's load | 32,378 to 33,019 | p99 of all frames 31.6k, p99.9 36.0k |
 | frame interval | 21,134 (100 classes), 20,889 (digits), 21,431 (digits, overlay with its DMA) | 31.0k |
+
+The interval of the digits is the average over one burst of 24. The engine itself takes a digit every 21,141 cycles; the first of the burst asks for relations and
+leaves late, the last does not, and so the average is a little lower ([film 11](clock/README.md#11-six-digits-in-one-pipeline)).
 
 The relation path adds little because its trunk works along with the engine:
 

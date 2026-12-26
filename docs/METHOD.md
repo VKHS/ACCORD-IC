@@ -56,6 +56,11 @@ hull of Eqs. (4)–(5) (`bounds`, `bounds_mask`), closure (6) with the fixed tie
 
 *The bit-plane split with its residual intervals, and CA-ARCS for one destination.*
 
+![which two of fifteen](clock/bounds.svg)
+
+*The same for one token of a real digit, in the registers of the producer IP: bounds after 6 bits, one more plane, closure
+([film 7](clock/README.md#7-which-two-of-fifteen)).*
+
 `accord/theory.py` holds the closed forms of Sec. 5 (`Γ_t = 2·d_s·x̄·e_t`, Lemma 2; `Γ̄_t` after rounding; Eq. (8)
 `T_cert`; Proposition 1 and Corollary 1 coefficients; stop-depth moments). The tests check them against the
 interval arithmetic and against the values the paper prints.
@@ -99,6 +104,9 @@ m_i  = Sat_wa( Σ_{j ∈ P_i} Q_msg( g_ij · 2^κ_ij · B_β_ij p_j ) )
 ![gate and Commit](figures/gate_commit.svg)
 
 *The checker's obligations in the order it checks them, and the trusted gate.*
+
+In the hardware, clock by clock: [an honest claim](clock/README.md#8-a-claim-is-checked), [a forged one beside it](clock/README.md#9-a-claim-with-a-lie-in-it), and
+[the Commit](clock/README.md#10-one-commit).
 
 ## 5. Rescue
 

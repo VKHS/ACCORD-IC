@@ -31,6 +31,15 @@ claim for each, the checker takes them up as they come, reads each granted paylo
 
 An image that exits leaves 69 cycles after its base logits.
 
+## The same image from the inside
+
+![one digit, clock by clock](clock/journey.svg)
+
+[Twelve films](clock/README.md) show the registers behind these cycles: pixels in the line memories of the first stage, words on their way through a neuron, the bounds of
+15 scores as they become narrower, a claim in the queue and in the checker, messages in the shadow state. They were recorded in the accelerator of `hw/path`, with a small
+Verilog module that is bound to the testbench and writes registers down in every clock. `make clock` records them again and compares. The page
+[`docs/clock/index.html`](clock/index.html) has every word of every stream of this run, down to the single clock.
+
 ## The complete accelerator
 
 The images are test digits of `models/digits`: a quarter of a burst asks for relations, and in the paper 26 % of the frames do not exit.
@@ -38,7 +47,7 @@ The images are test digits of `models/digits`: a quarter of a burst asks for rel
 | Scenario | What happens | Result |
 |---|---|---|
 | `images` | eight digits that ask for relations and four that exit, one at a time | every visible word, flag and counter is the one of the integer reference; base logits after 30,199 cycles, results after 30,268 (exit) and 31,754 to 38,448 (108 requested destinations over the eight) |
-| `stream` | 24 digits in one burst | the same results; a frame leaves every 20,889 cycles |
+| `stream` | 24 digits in one burst | the same results; a frame leaves every 20,889 cycles on average. The engine itself takes an image every 21,141; the first digit of the burst asks for relations and leaves late, the last does not |
 | `pauses` | a burst while the image channel and the receiver pause at random | the same results |
 | `catch_up` | the producer IP is started after eight images have gone by | the engine has not waited for it: all eight leave with their base logits, the last after 78,019 of 80,000 cycles; the tap has passed over five lattices whole. Then eight more images: every word equal at once |
 

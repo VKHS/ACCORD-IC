@@ -11,12 +11,13 @@ no FINN and no board.
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 651 tests pass, 4 are skipped because they build further simulations (`ACCORD_FULL_RTL=1`) | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`, and `BAMBU` the HLS tool) |
+| Test suite | 674 tests pass, 4 are skipped because they build further simulations (`ACCORD_FULL_RTL=1`) | `pytest` (with `ACCORD_AP_INCLUDE` or `GNNACC_AP_INCLUDE` naming a directory with `ap_int.h`, and `BAMBU` the HLS tool) |
 | **The base engine as RTL** | every lattice word and logit equals the integer model, with 10 and with 100 classes, with and without pauses; `ledger/base_engine.json` reproduces number for number | `make engine` |
 | **The complete accelerator as RTL**, base engine to output stream | four scenarios with digits and one with 100 classes at the paper's load; every visible word, flag and counter equals the integer reference | `make path`, `make path-more` |
 | **The Ultra96-V2 overlay as RTL**, from port to port of the PS, DMA included | five scenarios reproduce `ledger/ultra96_overlay.json` number for number; every output word equals the reference, no AXI rule broken, no byte misplaced in 400 copies | `make ultra96` |
 | **The relation path as RTL**, both IPs as generated Verilog | 7 scenarios on the test contract, 7 on the second and 1 at the paper's load reproduce `ledger/rtl_path.json` number for number | `make path`; the last two after `make path-more` |
 | The relation path as RTL with 16 to 96 tokens and lattice widths of 64 to 256 | six points of the paper's breadth, each from its contract to generated Verilog, 90 frames under the paper's load, cycles and cells; every visible word equals the reference, `ledger/rtl_points.json` reproduces | `make points` (needs Bambu and Yosys; an hour) |
+| **Registers inside the accelerator**, clock by clock | the recordings of the films reproduce byte for byte; running sums, bounds, messages and corrections stand in registers of the RTL as the integer reference computes them | `make clock`, `pytest tests/test_clock.py` |
 | The generated Verilog in the repository | what the flow makes of the sources, file by file, for both contracts | `make hls-open` (needs Bambu) |
 | Proofs of the shell, the frame tap, the control blocks of the IPs, the address decoder, the DMA and the register bridge | all 19 instances proved at the parameters of the design (151 assertions in 11 blocks), 29 of 29 covers reached | `make formal` |
 | Separation of the layers, from the netlist of the shell | 10 of 10 output groups depend on allowed inputs only | `python3 hw/formal/run.py --only cones` |
@@ -185,6 +186,11 @@ their results. What they establish:
   base logits, no effect; the next frame commits.
 * **The way to the PS.** Transfers of any length from any address, with bursts, pauses and refusals the AXI rules allow; a wrong length, an address
   outside the memory and an error answer are reported and the DMA goes on after a reset.
+* **The values inside.** The recordings behind the films of [docs/clock](clock/README.md) go below the ports. For one digit, `docs/clock/record.py` takes from the
+  integer reference the values the loops of both IPs have to go through: the running sums of the trunk for a token, both ends of every bound in both passes over
+  its pool, the bounds of its claim in the checker, the sums behind the 16 messages (every second channel) and behind the ten corrections. Then it looks for them among
+  all registers of the generated Verilog. Each series is there, value by value in consecutive clocks. In the base engine the window, the sums of 16 neurons and all
+  words between the stages are compared.
 * **The Verilog belongs to the sources.** `tests/test_open_hls.py` compares digests of the C++ files with those in the manifests of `hw/gen` and
   `models/digits/rtl` on every run, and with the tool at hand generates the IPs again and compares file by file. It also reproduces the one defect of
   the tool that the flow corrects.

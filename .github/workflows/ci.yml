@@ -54,6 +54,8 @@ jobs:
         run: make path
       - name: the base engine alone, with 10 and with 100 classes
         run: make engine
+      - name: the films of docs/clock, recorded from the registers of the RTL again
+        run: make clock
       - name: the overlay of the Ultra96-V2 as RTL, from the ports of the PS
         run: make ultra96
       - name: one digit in the terminal, the bring-up script, the tests of the hardware

@@ -44,5 +44,7 @@ claims are all refused keeps the output of the base network, which costs accurac
 | [`lab.py`](lab.py) | what it runs, and what fills its examples: `python3 docs/demo/lab.py --write` |
 | [`tests/test_demo_page.py`](../../tests/test_demo_page.py) | the examples are those the code gives, no lie of the page gets through, and with a checker that does not check, they do |
 
+What the checker does with an honest claim and with a forged one, clock by clock in the hardware: [films 8 and 9](../clock/README.md#8-a-claim-is-checked).
+
 The same game on the command line is [`examples/fool_the_checker.py`](../../examples/fool_the_checker.py). Against the hardware it is
 the scenario `hostile` of [`hw/path/run.py`](../../hw/path/run.py): 21 ways to lie to the generated Verilog.

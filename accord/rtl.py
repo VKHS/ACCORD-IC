@@ -82,12 +82,13 @@ def contract_of(gen: Path) -> str:
 
 
 def build(c: Contract, top: str = "path", gen: Path = GEN, *, params: dict | None = None, waves: bool = False,
-          rtl: Path = RTL, quiet: bool = False, engine: Path | None = None) -> Path:
+          rtl: Path = RTL, quiet: bool = False, engine: Path | None = None, extra: tuple = ()) -> Path:
     """The library for the design with the parameters of contract c; built once per set of sources and parameters.
 
     ``top`` is ``system`` (the complete accelerator; ``engine`` is the directory accord/engine.py wrote), ``path`` (without the
     base engine) or ``gate`` (without the producer IP too), ``params`` overrides parameters of the shell, ``waves``
-    builds a library that can record waveforms (``WAVE_DEPTH`` levels; needs zlib1g-dev)."""
+    builds a library that can record waveforms (``WAVE_DEPTH`` levels; needs zlib1g-dev), ``extra`` are more Verilog files:
+    an observer bound to the testbench, as docs/clock/record.py writes one."""
     if missing():
         raise RuntimeError("missing: " + ", ".join(missing()) + " (apt install verilator g++ make)")
     gen = Path(gen).resolve()                                                    # the simulation is built in a directory of its own
@@ -103,6 +104,7 @@ def build(c: Contract, top: str = "path", gen: Path = GEN, *, params: dict | Non
     if top == "system":
         sources += [rtl / f for f in ENGINE] + [engine / "accord_sbe.v"]
         memories.append(engine)
+    sources += [Path(f) for f in extra]
     return verilate(top, f"{top}_tb", sources, BENCH / "model.cpp", memories, p, {"gate": ["-DGATE"], "system": ["-DSYSTEM"]}.get(top, []),
                     waves, quiet, {"system": "accelerator", "path": "relation path"}.get(top, "gate"))
 
@@ -164,12 +166,13 @@ class Rtl:
     """The simulated design at its pins: registers, send and receive transfers, a clock that runs when asked to."""
 
     def __init__(self, c: Contract, top: str = "path", *, gen: Path = GEN, params: dict | None = None, seed: int = 1,
-                 waves: Path | str | None = None, rtl: Path = RTL, quiet: bool = False, engine: Path | None = None):
+                 waves: Path | str | None = None, rtl: Path = RTL, quiet: bool = False, engine: Path | None = None, extra: tuple = ()):
         self.c, self.top = c, top
         self.params = dict(sh.parameters(c, top == "system"), **(params or {}))
         self.size = st.sizes(c.a, c.ncls)
         self.enter = sh.image_words() if top == "system" else self.size["base"]       # words of the packet a frame enters with
-        path = build(c, top, gen, params=params, waves=waves is not None, rtl=rtl, quiet=quiet, engine=engine)
+        path = build(c, top, gen, params=params, waves=waves is not None, rtl=rtl, quiet=quiet, engine=engine, extra=extra)
+        self.built = path.parent                                # where the library lies, and what it writes itself
         lib = ctypes.CDLL(str(path))
         ptr, u32p, u64p = ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32), ctypes.POINTER(ctypes.c_uint64)
         u32, u64 = ctypes.c_uint32, ctypes.c_uint64

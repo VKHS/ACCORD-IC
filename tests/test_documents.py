@@ -280,7 +280,8 @@ def commands(doc: str) -> list[str]:
 
 
 @pytest.mark.parametrize("name", ["README.md", "CONTRIBUTING.md", "docs/VERIFICATION.md", "docs/SIMULATION.md", "docs/OPEN_HLS.md", "docs/HARDWARE.md",
-                                  "docs/LANDSCAPE.md", "hw/README.md", "models/digits/README.md", "examples/README.md", "gnnacc/README.md"])
+                                  "docs/LANDSCAPE.md", "docs/clock/README.md", "hw/README.md", "models/digits/README.md", "examples/README.md",
+                                  "gnnacc/README.md"])
 def test_every_make_target_and_script_a_document_names_exists(name):
     doc = (ROOT / name).read_text(encoding="utf-8")
     for cmd in commands(doc):

@@ -19,6 +19,29 @@ The picture at the top of the README, [hero.svg](figures/hero.svg), is animated 
 of the destination `python -m accord` shows (**code**), and the source of each of its four numbers is written under it.
 `docs/figures/make_hero.py` draws it and the preview image for links, `.github/social_preview.svg`.
 
+## Films (`docs/clock/films.py`)
+
+Twelve pictures that move, in SVG with CSS and without a script, so that they play inside a Markdown page. They stand still for a reader who has asked the system for
+less motion. Everything in them is **simulated RTL**: registers of the complete accelerator, written down in every clock and compared with the integer
+reference while they were recorded ([`docs/clock/record.py`](clock/record.py), files in [clock/data/](clock/data)). [The tour](clock/README.md) explains them one by one, and
+[`docs/clock/index.html`](clock/index.html) holds them all with the clock in the reader's hand. Two things are computed when a film is drawn (**code**): the black lines of film 7,
+the full 10-bit scores, which no register holds, and the picture of a map with many channels, which shows how far the values of a place lie from the means of their channels.
+
+| Film | File | Shows | Clocks |
+|---|---|---|---|
+| 1 | [journey.svg](clock/journey.svg) | one digit through the whole accelerator: seven maps as they fill, the tokens in the trunk, bounds, claims in the queue, grants, rows read, logits | 0 to 35,200 |
+| 2 | [window.svg](clock/window.svg) | stage 0: the four line memories, the window, valid and ready of its input | 7,793 to 8,405 |
+| 3 | [queue.svg](clock/queue.svg) | the queue between stage 0 and stage 1: its memory, both pointers, the folds under way | 8,387 to 8,612 |
+| 4 | [neuron.svg](clock/neuron.svg) | stage 1: one word through address, memory, pick, product, sum, accumulator, and the sums of 16 neurons becoming activations | 9,251 to 9,313 |
+| 5 | [vote.svg](clock/vote.svg) | the classifier: 128 channels, the sums of ten classes, the logits on their way out | 29,783 to 30,219 |
+| 6 | [trunk.svg](clock/trunk.svg) | the trunk of the producer: token 6, two rows of weights, q, k, the payload row and the evidence words | 23,260 to 23,532 |
+| 7 | [bounds.svg](clock/bounds.svg) | certification of token 6: lower and upper bound of 15 candidates, two bit planes read, the claim | 31,331 to 31,657 |
+| 8 | [claim.svg](clock/claim.svg) | the record of token 6 through the queue into the checker, the bounds computed again, the verdict, two payload rows | 31,649 to 32,458 |
+| 9 | [forged.svg](clock/forged.svg) | an honest and a forged claim of token 6 in two runs, in step | 0 to 189, counted from the first word of the claim |
+| 10 | [commit.svg](clock/commit.svg) | the messages of 16 tokens in the shadow state, the correction, the five conditions, the result | 30,779 to 35,195 |
+| 11 | [stream.svg](clock/stream.svg) | six of the 24 digits of the scenario `stream`: which part works on which digit | 0 to 136,320 |
+| 12 | [deadline.svg](clock/deadline.svg) | the age of the frame in two runs, one with a producer that never starts | 0 to 78,022 |
+
 ## ACCORD-IC: block diagrams (`docs/figures/make_diagrams.py`, `docs/figures/hardware_diagrams.py`)
 
 | Fig. | File | Shows | Numbers |
@@ -111,12 +134,16 @@ to `outputs/figures/`.
 
 ```bash
 make docs-figures        # docs/figures: block diagrams and data figures (needs matplotlib, scipy)
+python3 docs/clock/films.py    # docs/clock: the films and their page (Python alone); part of make docs-figures
 make gnnacc-figures      # gnnacc/docs/figures
 make figures             # outputs/figures: the paper's Figs. 2 and 4 as PNG with CSV
 ```
 
 `tests/test_docs_figures.py` redraws the block diagrams and checks that the files are unchanged, and checks that
 every image a document shows exists.
+
+`tests/test_clock.py` does the same for the films, and compares what they show with the integer reference. `python3 docs/clock/record.py` records them from the RTL again
+and compares (`make clock`); with `--write` it replaces the files in `docs/clock/data`.
 
 The figures of the hardware are drawn from its records. To record a run again (the runs are deterministic, so the files come out unchanged
 unless the RTL or the scenarios changed): `python3 hw/path/run.py --write` rewrites `ledger/rtl_path.json` and the event lists in

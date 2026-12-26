@@ -1,0 +1,509 @@
+<svg xmlns="http://www.w3.org/2000/svg" id="commit" width="1200" height="830" viewBox="0 0 1200 830" role="img" aria-labelledby="commit-t commit-d" data-frames="100" data-ms="300">
+<title id="commit-t">One Commit</title>
+<desc id="commit-d">Sixteen granted claims add their messages to a shadow state no port can read. Behind the last claim the correction of the ten logits is computed from it, five conditions are looked at, and one Commit makes it visible in the twelve words of the result.</desc>
+<style>#commit .s{font-family:Inter, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif}#commit .m{font-family:'JetBrains Mono', 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;font-variant-numeric:tabular-nums}@keyframes commitk50{from{transform:translateY(0)}to{transform:translateY(-5000px)}}.commitr50{transform:translateY(-4950px);animation:commitk50 30s steps(100) infinite}@keyframes commit0{0%{transform:translateX(0px)}1%{transform:translateX(-12.5px)}2%{transform:translateX(0px)}3%{transform:translateX(-12.5px)}4%{transform:translateX(0px)}5%{transform:translateX(-12.5px)}6%{transform:translateX(0px)}7%{transform:translateX(-12.5px)}8%{transform:translateX(0px)}9%{transform:translateX(-12.5px)}10%{transform:translateX(0px)}11%{transform:translateX(-12.5px)}12%{transform:translateX(0px)}13%{transform:translateX(-12.5px)}14%{transform:translateX(0px)}15%{transform:translateX(-12.5px)}16%{transform:translateX(0px)}17%{transform:translateX(-12.5px)}18%{transform:translateX(0px)}19%{transform:translateX(-12.5px)}20%{transform:translateX(0px)}21%{transform:translateX(-12.5px)}22%{transform:translateX(0px)}23%{transform:translateX(-12.5px)}24%{transform:translateX(0px)}25%{transform:translateX(-12.5px)}26%{transform:translateX(0px)}27%{transform:translateX(-12.5px)}28%{transform:translateX(0px)}29%{transform:translateX(-12.5px)}30%{transform:translateX(0px)}31%{transform:translateX(-12.5px)}32%{transform:translateX(0px)}33%{transform:translateX(-12.5px)}34%{transform:translateX(0px)}35%{transform:translateX(-12.5px)}36%{transform:translateX(0px)}37%{transform:translateX(-12.5px)}38%{transform:translateX(0px)}39%{transform:translateX(-12.5px)}40%{transform:translateX(0px)}41%{transform:translateX(-12.5px)}42%{transform:translateX(0px)}43%{transform:translateX(-12.5px)}44%{transform:translateX(0px)}45%{transform:translateX(-12.5px)}46%{transform:translateX(0px)}47%{transform:translateX(-12.5px)}48%{transform:translateX(0px)}49%{transform:translateX(-12.5px)}50%{transform:translateX(0px)}51%{transform:translateX(-12.5px)}52%{transform:translateX(0px)}53%{transform:translateX(-12.5px)}54%{transform:translateX(0px)}55%{transform:translateX(-12.5px)}56%{transform:translateX(0px)}57%{transform:translateX(-12.5px)}58%{transform:translateX(0px)}59%{transform:translateX(-12.5px)}60%{transform:translateX(0px)}61%{transform:translateX(-12.5px)}62%{transform:translateX(0px)}63%{transform:translateX(-12.5px)}64%{transform:translateX(0px)}65%{transform:translateX(-12.5px)}66%{transform:translateX(0px)}67%{transform:translateX(-12.5px)}68%{transform:translateX(0px)}69%{transform:translateX(-12.5px)}70%{transform:translateX(0px)}71%{transform:translateX(-12.5px)}72%{transform:translateX(0px)}73%{transform:translateX(-12.5px)}74%{transform:translateX(0px)}75%{transform:translateX(-12.5px)}76%{transform:translateX(0px)}77%{transform:translateX(-12.5px)}78%{transform:translateX(0px)}79%{transform:translateX(-12.5px)}80%{transform:translateX(0px)}81%{transform:translateX(-12.5px)}82%{transform:translateX(0px)}83%{transform:translateX(-12.5px)}84%{transform:translateX(0px)}85%{transform:translateX(-12.5px)}86%{transform:translateX(0px)}87%{transform:translateX(-12.5px)}88%{transform:translateX(0px)}89%{transform:translateX(-12.5px)}90%{transform:translateX(0px)}91%{transform:translateX(-12.5px)}92%{transform:translateX(0px)}93%{transform:translateX(-12.5px)}94%{transform:translateX(0px)}95%{transform:translateX(-12.5px)}96%{transform:translateX(0px)}97%{transform:translateX(-12.5px)}98%{transform:translateX(0px)}99%{transform:translateX(-12.5px)}100%{transform:translateX(-12.5px)}}.commit0{transform:translateX(-12.5px);animation:commit0 30s step-end infinite}
+.commit1{opacity:1}
+@keyframes commit2{0%{opacity:0}1%{opacity:0}1.8%{opacity:1}100%{opacity:1}}.commit2{opacity:1;animation:commit2 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit3{0%{opacity:1}1%{opacity:0}100%{opacity:0}}.commit3{opacity:0;animation:commit3 30s step-end infinite}
+@keyframes commit4{0%{opacity:0}1%{opacity:1}100%{opacity:1}}.commit4{opacity:1;animation:commit4 30s step-end infinite}
+@keyframes commit5{0%{opacity:0}2%{opacity:0}2.5%{opacity:1}100%{opacity:1}}.commit5{opacity:1;animation:commit5 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit6{0%{opacity:0}3%{opacity:0}3.8%{opacity:1}100%{opacity:1}}.commit6{opacity:1;animation:commit6 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit7{0%{opacity:1}3%{opacity:0}100%{opacity:0}}.commit7{opacity:0;animation:commit7 30s step-end infinite}
+@keyframes commit8{0%{opacity:0}3%{opacity:1}100%{opacity:1}}.commit8{opacity:1;animation:commit8 30s step-end infinite}
+@keyframes commit9{0%{opacity:0}4%{opacity:0}4.5%{opacity:1}100%{opacity:1}}.commit9{opacity:1;animation:commit9 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit10{0%{opacity:0}5%{opacity:0}5.8%{opacity:1}100%{opacity:1}}.commit10{opacity:1;animation:commit10 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit11{0%{opacity:1}5%{opacity:0}100%{opacity:0}}.commit11{opacity:0;animation:commit11 30s step-end infinite}
+@keyframes commit12{0%{opacity:0}5%{opacity:1}100%{opacity:1}}.commit12{opacity:1;animation:commit12 30s step-end infinite}
+@keyframes commit13{0%{opacity:0}6%{opacity:0}6.5%{opacity:1}100%{opacity:1}}.commit13{opacity:1;animation:commit13 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit14{0%{opacity:0}7%{opacity:0}7.8%{opacity:1}100%{opacity:1}}.commit14{opacity:1;animation:commit14 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit15{0%{opacity:1}7%{opacity:0}100%{opacity:0}}.commit15{opacity:0;animation:commit15 30s step-end infinite}
+@keyframes commit16{0%{opacity:0}7%{opacity:1}100%{opacity:1}}.commit16{opacity:1;animation:commit16 30s step-end infinite}
+@keyframes commit17{0%{opacity:0}8%{opacity:0}8.5%{opacity:1}100%{opacity:1}}.commit17{opacity:1;animation:commit17 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit18{0%{opacity:0}9%{opacity:0}9.8%{opacity:1}100%{opacity:1}}.commit18{opacity:1;animation:commit18 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit19{0%{opacity:1}9%{opacity:0}100%{opacity:0}}.commit19{opacity:0;animation:commit19 30s step-end infinite}
+@keyframes commit20{0%{opacity:0}9%{opacity:1}100%{opacity:1}}.commit20{opacity:1;animation:commit20 30s step-end infinite}
+@keyframes commit21{0%{opacity:0}10%{opacity:0}10.5%{opacity:1}100%{opacity:1}}.commit21{opacity:1;animation:commit21 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit22{0%{opacity:0}11%{opacity:0}11.8%{opacity:1}100%{opacity:1}}.commit22{opacity:1;animation:commit22 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit23{0%{opacity:1}11%{opacity:0}100%{opacity:0}}.commit23{opacity:0;animation:commit23 30s step-end infinite}
+@keyframes commit24{0%{opacity:0}11%{opacity:1}100%{opacity:1}}.commit24{opacity:1;animation:commit24 30s step-end infinite}
+@keyframes commit25{0%{opacity:0}12%{opacity:0}12.5%{opacity:1}100%{opacity:1}}.commit25{opacity:1;animation:commit25 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit26{0%{opacity:0}13%{opacity:0}13.8%{opacity:1}100%{opacity:1}}.commit26{opacity:1;animation:commit26 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit27{0%{opacity:1}13%{opacity:0}100%{opacity:0}}.commit27{opacity:0;animation:commit27 30s step-end infinite}
+@keyframes commit28{0%{opacity:0}13%{opacity:1}100%{opacity:1}}.commit28{opacity:1;animation:commit28 30s step-end infinite}
+@keyframes commit29{0%{opacity:0}14%{opacity:0}14.5%{opacity:1}100%{opacity:1}}.commit29{opacity:1;animation:commit29 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit30{0%{opacity:0}15%{opacity:0}15.8%{opacity:1}100%{opacity:1}}.commit30{opacity:1;animation:commit30 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit31{0%{opacity:1}15%{opacity:0}100%{opacity:0}}.commit31{opacity:0;animation:commit31 30s step-end infinite}
+@keyframes commit32{0%{opacity:0}15%{opacity:1}100%{opacity:1}}.commit32{opacity:1;animation:commit32 30s step-end infinite}
+@keyframes commit33{0%{opacity:0}16%{opacity:0}16.5%{opacity:1}100%{opacity:1}}.commit33{opacity:1;animation:commit33 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit34{0%{opacity:0}17%{opacity:0}17.8%{opacity:1}100%{opacity:1}}.commit34{opacity:1;animation:commit34 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit35{0%{opacity:1}17%{opacity:0}100%{opacity:0}}.commit35{opacity:0;animation:commit35 30s step-end infinite}
+@keyframes commit36{0%{opacity:0}17%{opacity:1}100%{opacity:1}}.commit36{opacity:1;animation:commit36 30s step-end infinite}
+@keyframes commit37{0%{opacity:0}18%{opacity:0}18.5%{opacity:1}100%{opacity:1}}.commit37{opacity:1;animation:commit37 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit38{0%{opacity:0}19%{opacity:0}19.8%{opacity:1}100%{opacity:1}}.commit38{opacity:1;animation:commit38 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit39{0%{opacity:1}19%{opacity:0}100%{opacity:0}}.commit39{opacity:0;animation:commit39 30s step-end infinite}
+@keyframes commit40{0%{opacity:0}19%{opacity:1}100%{opacity:1}}.commit40{opacity:1;animation:commit40 30s step-end infinite}
+@keyframes commit41{0%{opacity:0}20%{opacity:0}20.5%{opacity:1}100%{opacity:1}}.commit41{opacity:1;animation:commit41 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit42{0%{opacity:0}21%{opacity:0}21.8%{opacity:1}100%{opacity:1}}.commit42{opacity:1;animation:commit42 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit43{0%{opacity:1}21%{opacity:0}100%{opacity:0}}.commit43{opacity:0;animation:commit43 30s step-end infinite}
+@keyframes commit44{0%{opacity:0}21%{opacity:1}100%{opacity:1}}.commit44{opacity:1;animation:commit44 30s step-end infinite}
+@keyframes commit45{0%{opacity:0}22%{opacity:0}22.5%{opacity:1}100%{opacity:1}}.commit45{opacity:1;animation:commit45 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit46{0%{opacity:0}23%{opacity:0}23.8%{opacity:1}100%{opacity:1}}.commit46{opacity:1;animation:commit46 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit47{0%{opacity:1}23%{opacity:0}100%{opacity:0}}.commit47{opacity:0;animation:commit47 30s step-end infinite}
+@keyframes commit48{0%{opacity:0}23%{opacity:1}100%{opacity:1}}.commit48{opacity:1;animation:commit48 30s step-end infinite}
+@keyframes commit49{0%{opacity:0}24%{opacity:0}24.5%{opacity:1}100%{opacity:1}}.commit49{opacity:1;animation:commit49 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit50{0%{opacity:0}25%{opacity:0}25.8%{opacity:1}100%{opacity:1}}.commit50{opacity:1;animation:commit50 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit51{0%{opacity:1}25%{opacity:0}100%{opacity:0}}.commit51{opacity:0;animation:commit51 30s step-end infinite}
+@keyframes commit52{0%{opacity:0}25%{opacity:1}100%{opacity:1}}.commit52{opacity:1;animation:commit52 30s step-end infinite}
+@keyframes commit53{0%{opacity:0}26%{opacity:0}26.5%{opacity:1}100%{opacity:1}}.commit53{opacity:1;animation:commit53 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit54{0%{opacity:0}27%{opacity:0}27.8%{opacity:1}100%{opacity:1}}.commit54{opacity:1;animation:commit54 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit55{0%{opacity:1}27%{opacity:0}100%{opacity:0}}.commit55{opacity:0;animation:commit55 30s step-end infinite}
+@keyframes commit56{0%{opacity:0}27%{opacity:1}100%{opacity:1}}.commit56{opacity:1;animation:commit56 30s step-end infinite}
+@keyframes commit57{0%{opacity:0}28%{opacity:0}28.5%{opacity:1}100%{opacity:1}}.commit57{opacity:1;animation:commit57 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit58{0%{opacity:0}29%{opacity:0}29.8%{opacity:1}100%{opacity:1}}.commit58{opacity:1;animation:commit58 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit59{0%{opacity:1}29%{opacity:0}100%{opacity:0}}.commit59{opacity:0;animation:commit59 30s step-end infinite}
+@keyframes commit60{0%{opacity:0}29%{opacity:1}100%{opacity:1}}.commit60{opacity:1;animation:commit60 30s step-end infinite}
+@keyframes commit61{0%{opacity:0}30%{opacity:0}30.5%{opacity:1}100%{opacity:1}}.commit61{opacity:1;animation:commit61 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit62{0%{opacity:0}31%{opacity:0}31.8%{opacity:1}100%{opacity:1}}.commit62{opacity:1;animation:commit62 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit63{0%{opacity:1}31%{opacity:0}100%{opacity:0}}.commit63{opacity:0;animation:commit63 30s step-end infinite}
+@keyframes commit64{0%{opacity:0}31%{opacity:1}100%{opacity:1}}.commit64{opacity:1;animation:commit64 30s step-end infinite}
+@keyframes commit65{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0428)}3%{transform:scaleY(0.0428)}3.8%{transform:scaleY(0.1405)}5%{transform:scaleY(0.1405)}5.8%{transform:scaleY(0.1850)}7%{transform:scaleY(0.1850)}7.8%{transform:scaleY(0.2294)}9%{transform:scaleY(0.2294)}9.8%{transform:scaleY(0.2557)}11%{transform:scaleY(0.2557)}11.8%{transform:scaleY(0.3149)}13%{transform:scaleY(0.3149)}13.8%{transform:scaleY(0.3525)}15%{transform:scaleY(0.3525)}15.8%{transform:scaleY(0.4086)}17%{transform:scaleY(0.4086)}17.8%{transform:scaleY(0.4673)}19%{transform:scaleY(0.4673)}19.8%{transform:scaleY(0.5230)}21%{transform:scaleY(0.5230)}21.8%{transform:scaleY(0.5737)}23%{transform:scaleY(0.5737)}23.8%{transform:scaleY(0.5948)}25%{transform:scaleY(0.5948)}25.8%{transform:scaleY(0.6159)}27%{transform:scaleY(0.6159)}27.8%{transform:scaleY(0.6355)}29%{transform:scaleY(0.6355)}29.8%{transform:scaleY(0.6728)}31%{transform:scaleY(0.6728)}31.8%{transform:scaleY(0.7235)}100%{transform:scaleY(0.7235)}}.commit65{transform:scaleY(0.7235);animation:commit65 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit66{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0241)}3%{transform:scaleY(0.0241)}3.8%{transform:scaleY(-0.0450)}5%{transform:scaleY(-0.0450)}5.8%{transform:scaleY(-0.0193)}7%{transform:scaleY(-0.0193)}7.8%{transform:scaleY(0.0065)}9%{transform:scaleY(0.0065)}9.8%{transform:scaleY(0.0049)}11%{transform:scaleY(0.0049)}11.8%{transform:scaleY(0.0081)}13%{transform:scaleY(0.0081)}13.8%{transform:scaleY(0.0110)}15%{transform:scaleY(0.0110)}15.8%{transform:scaleY(0.0480)}17%{transform:scaleY(0.0480)}17.8%{transform:scaleY(0.0292)}19%{transform:scaleY(0.0292)}19.8%{transform:scaleY(-0.0223)}21%{transform:scaleY(-0.0223)}21.8%{transform:scaleY(-0.0247)}23%{transform:scaleY(-0.0247)}23.8%{transform:scaleY(-0.0103)}25%{transform:scaleY(-0.0103)}25.8%{transform:scaleY(0.0040)}27%{transform:scaleY(0.0040)}27.8%{transform:scaleY(-0.0049)}29%{transform:scaleY(-0.0049)}29.8%{transform:scaleY(-0.0359)}31%{transform:scaleY(-0.0359)}31.8%{transform:scaleY(-0.0383)}100%{transform:scaleY(-0.0383)}}.commit66{transform:scaleY(-0.0383);animation:commit66 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit67{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0574)}3%{transform:scaleY(0.0574)}3.8%{transform:scaleY(0.0860)}5%{transform:scaleY(0.0860)}5.8%{transform:scaleY(0.1481)}7%{transform:scaleY(0.1481)}7.8%{transform:scaleY(0.2102)}9%{transform:scaleY(0.2102)}9.8%{transform:scaleY(0.2415)}11%{transform:scaleY(0.2415)}11.8%{transform:scaleY(0.3224)}15%{transform:scaleY(0.3224)}15.8%{transform:scaleY(0.4168)}17%{transform:scaleY(0.4168)}17.8%{transform:scaleY(0.4627)}19%{transform:scaleY(0.4627)}19.8%{transform:scaleY(0.4703)}21%{transform:scaleY(0.4703)}21.8%{transform:scaleY(0.5061)}23%{transform:scaleY(0.5061)}23.8%{transform:scaleY(0.5431)}25%{transform:scaleY(0.5431)}25.8%{transform:scaleY(0.5801)}27%{transform:scaleY(0.5801)}27.8%{transform:scaleY(0.5634)}29%{transform:scaleY(0.5634)}29.8%{transform:scaleY(0.5410)}31%{transform:scaleY(0.5410)}31.8%{transform:scaleY(0.5768)}100%{transform:scaleY(0.5768)}}.commit67{transform:scaleY(0.5768);animation:commit67 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit68{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0201)}3%{transform:scaleY(0.0201)}3.8%{transform:scaleY(0.1318)}5%{transform:scaleY(0.1318)}5.8%{transform:scaleY(0.1537)}7%{transform:scaleY(0.1537)}7.8%{transform:scaleY(0.1755)}9%{transform:scaleY(0.1755)}9.8%{transform:scaleY(0.2086)}11%{transform:scaleY(0.2086)}11.8%{transform:scaleY(0.2816)}13%{transform:scaleY(0.2816)}13.8%{transform:scaleY(0.2641)}15%{transform:scaleY(0.2641)}15.8%{transform:scaleY(0.2980)}17%{transform:scaleY(0.2980)}17.8%{transform:scaleY(0.3752)}19%{transform:scaleY(0.3752)}19.8%{transform:scaleY(0.4234)}21%{transform:scaleY(0.4234)}21.8%{transform:scaleY(0.4527)}23%{transform:scaleY(0.4527)}23.8%{transform:scaleY(0.4661)}25%{transform:scaleY(0.4661)}25.8%{transform:scaleY(0.4795)}27%{transform:scaleY(0.4795)}27.8%{transform:scaleY(0.4635)}29%{transform:scaleY(0.4635)}29.8%{transform:scaleY(0.4519)}31%{transform:scaleY(0.4519)}31.8%{transform:scaleY(0.4813)}100%{transform:scaleY(0.4813)}}.commit68{transform:scaleY(0.4813);animation:commit68 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit69{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(-0.0306)}3%{transform:scaleY(-0.0306)}3.8%{transform:scaleY(-0.0384)}5%{transform:scaleY(-0.0384)}5.8%{transform:scaleY(-0.0690)}7%{transform:scaleY(-0.0690)}7.8%{transform:scaleY(-0.0997)}9%{transform:scaleY(-0.0997)}9.8%{transform:scaleY(-0.1071)}11%{transform:scaleY(-0.1071)}11.8%{transform:scaleY(-0.1222)}13%{transform:scaleY(-0.1222)}13.8%{transform:scaleY(-0.1401)}15%{transform:scaleY(-0.1401)}15.8%{transform:scaleY(-0.1714)}17%{transform:scaleY(-0.1714)}17.8%{transform:scaleY(-0.1913)}19%{transform:scaleY(-0.1913)}19.8%{transform:scaleY(-0.1850)}21%{transform:scaleY(-0.1850)}21.8%{transform:scaleY(-0.2061)}23%{transform:scaleY(-0.2061)}23.8%{transform:scaleY(-0.2173)}25%{transform:scaleY(-0.2173)}25.8%{transform:scaleY(-0.2285)}27%{transform:scaleY(-0.2285)}27.8%{transform:scaleY(-0.2432)}29%{transform:scaleY(-0.2432)}29.8%{transform:scaleY(-0.2670)}31%{transform:scaleY(-0.2670)}31.8%{transform:scaleY(-0.2882)}100%{transform:scaleY(-0.2882)}}.commit69{transform:scaleY(-0.2882);animation:commit69 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit70{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0737)}3%{transform:scaleY(0.0737)}3.8%{transform:scaleY(0.1380)}5%{transform:scaleY(0.1380)}5.8%{transform:scaleY(0.2145)}7%{transform:scaleY(0.2145)}7.8%{transform:scaleY(0.2909)}9%{transform:scaleY(0.2909)}9.8%{transform:scaleY(0.3132)}11%{transform:scaleY(0.3132)}11.8%{transform:scaleY(0.3686)}13%{transform:scaleY(0.3686)}13.8%{transform:scaleY(0.3848)}15%{transform:scaleY(0.3848)}15.8%{transform:scaleY(0.4806)}17%{transform:scaleY(0.4806)}17.8%{transform:scaleY(0.5181)}19%{transform:scaleY(0.5181)}19.8%{transform:scaleY(0.5592)}21%{transform:scaleY(0.5592)}21.8%{transform:scaleY(0.6299)}23%{transform:scaleY(0.6299)}23.8%{transform:scaleY(0.6660)}25%{transform:scaleY(0.6660)}25.8%{transform:scaleY(0.7021)}27%{transform:scaleY(0.7021)}27.8%{transform:scaleY(0.7109)}29%{transform:scaleY(0.7109)}29.8%{transform:scaleY(0.7485)}31%{transform:scaleY(0.7485)}31.8%{transform:scaleY(0.8191)}100%{transform:scaleY(0.8191)}}.commit70{transform:scaleY(0.8191);animation:commit70 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit71{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0243)}3%{transform:scaleY(0.0243)}3.8%{transform:scaleY(0.0486)}5%{transform:scaleY(0.0486)}5.8%{transform:scaleY(0.0758)}7%{transform:scaleY(0.0758)}7.8%{transform:scaleY(0.1030)}9%{transform:scaleY(0.1030)}9.8%{transform:scaleY(0.1236)}11%{transform:scaleY(0.1236)}11.8%{transform:scaleY(0.1764)}13%{transform:scaleY(0.1764)}13.8%{transform:scaleY(0.1755)}15%{transform:scaleY(0.1755)}15.8%{transform:scaleY(0.2229)}17%{transform:scaleY(0.2229)}17.8%{transform:scaleY(0.2547)}19%{transform:scaleY(0.2547)}19.8%{transform:scaleY(0.2613)}21%{transform:scaleY(0.2613)}21.8%{transform:scaleY(0.2751)}23%{transform:scaleY(0.2751)}23.8%{transform:scaleY(0.2941)}25%{transform:scaleY(0.2941)}25.8%{transform:scaleY(0.3132)}27%{transform:scaleY(0.3132)}27.8%{transform:scaleY(0.3036)}29%{transform:scaleY(0.3036)}29.8%{transform:scaleY(0.3034)}31%{transform:scaleY(0.3034)}31.8%{transform:scaleY(0.3172)}100%{transform:scaleY(0.3172)}}.commit71{transform:scaleY(0.3172);animation:commit71 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit72{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(-0.0264)}3%{transform:scaleY(-0.0264)}3.8%{transform:scaleY(0.0175)}5%{transform:scaleY(0.0175)}5.8%{transform:scaleY(-0.0094)}7%{transform:scaleY(-0.0094)}7.8%{transform:scaleY(-0.0364)}9%{transform:scaleY(-0.0364)}9.8%{transform:scaleY(-0.0306)}11%{transform:scaleY(-0.0306)}11.8%{transform:scaleY(-0.0213)}13%{transform:scaleY(-0.0213)}13.8%{transform:scaleY(-0.0532)}15%{transform:scaleY(-0.0532)}15.8%{transform:scaleY(-0.0836)}17%{transform:scaleY(-0.0836)}17.8%{transform:scaleY(-0.0633)}19%{transform:scaleY(-0.0633)}19.8%{transform:scaleY(-0.0428)}21%{transform:scaleY(-0.0428)}21.8%{transform:scaleY(-0.0550)}23%{transform:scaleY(-0.0550)}23.8%{transform:scaleY(-0.0662)}25%{transform:scaleY(-0.0662)}25.8%{transform:scaleY(-0.0774)}27%{transform:scaleY(-0.0774)}27.8%{transform:scaleY(-0.0956)}29%{transform:scaleY(-0.0956)}29.8%{transform:scaleY(-0.1161)}31%{transform:scaleY(-0.1161)}31.8%{transform:scaleY(-0.1283)}100%{transform:scaleY(-0.1283)}}.commit72{transform:scaleY(-0.1283);animation:commit72 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit73{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0048)}3%{transform:scaleY(0.0048)}3.8%{transform:scaleY(0.0256)}5%{transform:scaleY(0.0256)}5.8%{transform:scaleY(0.0309)}7%{transform:scaleY(0.0309)}7.8%{transform:scaleY(0.0362)}9%{transform:scaleY(0.0362)}9.8%{transform:scaleY(0.0469)}11%{transform:scaleY(0.0469)}11.8%{transform:scaleY(0.0705)}13%{transform:scaleY(0.0705)}13.8%{transform:scaleY(0.0313)}15%{transform:scaleY(0.0313)}15.8%{transform:scaleY(0.0404)}17%{transform:scaleY(0.0404)}17.8%{transform:scaleY(0.0655)}19%{transform:scaleY(0.0655)}19.8%{transform:scaleY(0.0688)}21%{transform:scaleY(0.0688)}21.8%{transform:scaleY(0.0704)}23%{transform:scaleY(0.0704)}23.8%{transform:scaleY(0.0741)}25%{transform:scaleY(0.0741)}25.8%{transform:scaleY(0.0778)}27%{transform:scaleY(0.0778)}27.8%{transform:scaleY(0.0629)}29%{transform:scaleY(0.0629)}29.8%{transform:scaleY(0.0335)}31%{transform:scaleY(0.0335)}31.8%{transform:scaleY(0.0352)}100%{transform:scaleY(0.0352)}}.commit73{transform:scaleY(0.0352);animation:commit73 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit74{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0460)}3%{transform:scaleY(0.0460)}3.8%{transform:scaleY(0.1043)}5%{transform:scaleY(0.1043)}5.8%{transform:scaleY(0.1534)}7%{transform:scaleY(0.1534)}7.8%{transform:scaleY(0.2026)}9%{transform:scaleY(0.2026)}9.8%{transform:scaleY(0.2322)}11%{transform:scaleY(0.2322)}11.8%{transform:scaleY(0.3041)}13%{transform:scaleY(0.3041)}13.8%{transform:scaleY(0.3335)}15%{transform:scaleY(0.3335)}15.8%{transform:scaleY(0.4051)}17%{transform:scaleY(0.4051)}17.8%{transform:scaleY(0.4591)}19%{transform:scaleY(0.4591)}19.8%{transform:scaleY(0.4782)}21%{transform:scaleY(0.4782)}21.8%{transform:scaleY(0.5151)}23%{transform:scaleY(0.5151)}23.8%{transform:scaleY(0.5430)}25%{transform:scaleY(0.5430)}25.8%{transform:scaleY(0.5709)}27%{transform:scaleY(0.5709)}27.8%{transform:scaleY(0.5850)}29%{transform:scaleY(0.5850)}29.8%{transform:scaleY(0.6173)}31%{transform:scaleY(0.6173)}31.8%{transform:scaleY(0.6542)}100%{transform:scaleY(0.6542)}}.commit74{transform:scaleY(0.6542);animation:commit74 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit75{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0360)}3%{transform:scaleY(0.0360)}3.8%{transform:scaleY(0.0114)}5%{transform:scaleY(0.0114)}5.8%{transform:scaleY(0.0484)}7%{transform:scaleY(0.0484)}7.8%{transform:scaleY(0.0854)}9%{transform:scaleY(0.0854)}9.8%{transform:scaleY(0.0898)}11%{transform:scaleY(0.0898)}11.8%{transform:scaleY(0.1028)}13%{transform:scaleY(0.1028)}13.8%{transform:scaleY(0.0843)}15%{transform:scaleY(0.0843)}15.8%{transform:scaleY(0.1284)}17%{transform:scaleY(0.1284)}17.8%{transform:scaleY(0.1317)}19%{transform:scaleY(0.1317)}19.8%{transform:scaleY(0.1050)}21%{transform:scaleY(0.1050)}21.8%{transform:scaleY(0.1228)}23%{transform:scaleY(0.1228)}23.8%{transform:scaleY(0.1392)}25%{transform:scaleY(0.1392)}25.8%{transform:scaleY(0.1557)}27%{transform:scaleY(0.1557)}27.8%{transform:scaleY(0.1396)}29%{transform:scaleY(0.1396)}29.8%{transform:scaleY(0.1043)}31%{transform:scaleY(0.1043)}31.8%{transform:scaleY(0.1221)}100%{transform:scaleY(0.1221)}}.commit75{transform:scaleY(0.1221);animation:commit75 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit76{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0189)}3%{transform:scaleY(0.0189)}3.8%{transform:scaleY(0.0756)}5%{transform:scaleY(0.0756)}5.8%{transform:scaleY(0.0942)}7%{transform:scaleY(0.0942)}7.8%{transform:scaleY(0.1128)}9%{transform:scaleY(0.1128)}9.8%{transform:scaleY(0.1209)}11%{transform:scaleY(0.1209)}11.8%{transform:scaleY(0.1363)}13%{transform:scaleY(0.1363)}13.8%{transform:scaleY(0.1524)}15%{transform:scaleY(0.1524)}15.8%{transform:scaleY(0.1693)}17%{transform:scaleY(0.1693)}17.8%{transform:scaleY(0.1943)}19%{transform:scaleY(0.1943)}19.8%{transform:scaleY(0.2225)}21%{transform:scaleY(0.2225)}21.8%{transform:scaleY(0.2522)}23%{transform:scaleY(0.2522)}23.8%{transform:scaleY(0.2581)}25%{transform:scaleY(0.2581)}25.8%{transform:scaleY(0.2640)}27%{transform:scaleY(0.2640)}27.8%{transform:scaleY(0.2729)}29%{transform:scaleY(0.2729)}29.8%{transform:scaleY(0.3020)}31%{transform:scaleY(0.3020)}31.8%{transform:scaleY(0.3318)}100%{transform:scaleY(0.3318)}}.commit76{transform:scaleY(0.3318);animation:commit76 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit77{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0310)}3%{transform:scaleY(0.0310)}3.8%{transform:scaleY(0.0550)}5%{transform:scaleY(0.0550)}5.8%{transform:scaleY(0.0864)}7%{transform:scaleY(0.0864)}7.8%{transform:scaleY(0.1177)}9%{transform:scaleY(0.1177)}9.8%{transform:scaleY(0.1255)}11%{transform:scaleY(0.1255)}11.8%{transform:scaleY(0.1430)}13%{transform:scaleY(0.1430)}13.8%{transform:scaleY(0.1546)}15%{transform:scaleY(0.1546)}15.8%{transform:scaleY(0.1890)}17%{transform:scaleY(0.1890)}17.8%{transform:scaleY(0.2071)}19%{transform:scaleY(0.2071)}19.8%{transform:scaleY(0.2165)}21%{transform:scaleY(0.2165)}21.8%{transform:scaleY(0.2449)}23%{transform:scaleY(0.2449)}23.8%{transform:scaleY(0.2575)}25%{transform:scaleY(0.2575)}25.8%{transform:scaleY(0.2700)}27%{transform:scaleY(0.2700)}27.8%{transform:scaleY(0.2891)}29%{transform:scaleY(0.2891)}29.8%{transform:scaleY(0.3329)}31%{transform:scaleY(0.3329)}31.8%{transform:scaleY(0.3613)}100%{transform:scaleY(0.3613)}}.commit77{transform:scaleY(0.3613);animation:commit77 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit78{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0414)}3%{transform:scaleY(0.0414)}3.8%{transform:scaleY(0.0187)}5%{transform:scaleY(0.0187)}5.8%{transform:scaleY(0.0617)}7%{transform:scaleY(0.0617)}7.8%{transform:scaleY(0.1047)}9%{transform:scaleY(0.1047)}9.8%{transform:scaleY(0.1025)}11%{transform:scaleY(0.1025)}11.8%{transform:scaleY(0.1039)}13%{transform:scaleY(0.1039)}13.8%{transform:scaleY(0.0872)}15%{transform:scaleY(0.0872)}15.8%{transform:scaleY(0.1405)}17%{transform:scaleY(0.1405)}17.8%{transform:scaleY(0.1211)}19%{transform:scaleY(0.1211)}19.8%{transform:scaleY(0.1100)}21%{transform:scaleY(0.1100)}21.8%{transform:scaleY(0.1422)}23%{transform:scaleY(0.1422)}23.8%{transform:scaleY(0.1623)}25%{transform:scaleY(0.1623)}25.8%{transform:scaleY(0.1825)}27%{transform:scaleY(0.1825)}27.8%{transform:scaleY(0.1641)}29%{transform:scaleY(0.1641)}29.8%{transform:scaleY(0.1290)}31%{transform:scaleY(0.1290)}31.8%{transform:scaleY(0.1612)}100%{transform:scaleY(0.1612)}}.commit78{transform:scaleY(0.1612);animation:commit78 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit79{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0354)}3%{transform:scaleY(0.0354)}3.8%{transform:scaleY(0.0995)}5%{transform:scaleY(0.0995)}5.8%{transform:scaleY(0.1371)}7%{transform:scaleY(0.1371)}7.8%{transform:scaleY(0.1746)}9%{transform:scaleY(0.1746)}9.8%{transform:scaleY(0.1940)}11%{transform:scaleY(0.1940)}11.8%{transform:scaleY(0.2412)}13%{transform:scaleY(0.2412)}13.8%{transform:scaleY(0.2799)}15%{transform:scaleY(0.2799)}15.8%{transform:scaleY(0.3322)}17%{transform:scaleY(0.3322)}17.8%{transform:scaleY(0.3674)}19%{transform:scaleY(0.3674)}19.8%{transform:scaleY(0.4120)}21%{transform:scaleY(0.4120)}21.8%{transform:scaleY(0.4516)}23%{transform:scaleY(0.4516)}23.8%{transform:scaleY(0.4718)}25%{transform:scaleY(0.4718)}25.8%{transform:scaleY(0.4921)}27%{transform:scaleY(0.4921)}27.8%{transform:scaleY(0.5065)}29%{transform:scaleY(0.5065)}29.8%{transform:scaleY(0.5257)}31%{transform:scaleY(0.5257)}31.8%{transform:scaleY(0.5653)}100%{transform:scaleY(0.5653)}}.commit79{transform:scaleY(0.5653);animation:commit79 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit80{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0713)}3%{transform:scaleY(0.0713)}3.8%{transform:scaleY(0.0620)}5%{transform:scaleY(0.0620)}5.8%{transform:scaleY(0.1367)}7%{transform:scaleY(0.1367)}7.8%{transform:scaleY(0.2115)}9%{transform:scaleY(0.2115)}9.8%{transform:scaleY(0.2253)}11%{transform:scaleY(0.2253)}11.8%{transform:scaleY(0.2666)}13%{transform:scaleY(0.2666)}13.8%{transform:scaleY(0.3081)}15%{transform:scaleY(0.3081)}15.8%{transform:scaleY(0.4070)}17%{transform:scaleY(0.4070)}17.8%{transform:scaleY(0.4145)}19%{transform:scaleY(0.4145)}19.8%{transform:scaleY(0.4137)}21%{transform:scaleY(0.4137)}21.8%{transform:scaleY(0.4631)}23%{transform:scaleY(0.4631)}23.8%{transform:scaleY(0.5010)}25%{transform:scaleY(0.5010)}25.8%{transform:scaleY(0.5388)}27%{transform:scaleY(0.5388)}27.8%{transform:scaleY(0.5423)}29%{transform:scaleY(0.5423)}29.8%{transform:scaleY(0.5318)}31%{transform:scaleY(0.5318)}31.8%{transform:scaleY(0.5812)}100%{transform:scaleY(0.5812)}}.commit80{transform:scaleY(0.5812);animation:commit80 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit81{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0089)}3%{transform:scaleY(0.0089)}3.8%{transform:scaleY(0.0466)}5%{transform:scaleY(0.0466)}5.8%{transform:scaleY(0.0572)}7%{transform:scaleY(0.0572)}7.8%{transform:scaleY(0.0679)}9%{transform:scaleY(0.0679)}9.8%{transform:scaleY(0.0843)}11%{transform:scaleY(0.0843)}11.8%{transform:scaleY(0.1236)}13%{transform:scaleY(0.1236)}13.8%{transform:scaleY(0.1589)}15%{transform:scaleY(0.1589)}15.8%{transform:scaleY(0.1813)}17%{transform:scaleY(0.1813)}17.8%{transform:scaleY(0.2121)}19%{transform:scaleY(0.2121)}19.8%{transform:scaleY(0.2291)}21%{transform:scaleY(0.2291)}21.8%{transform:scaleY(0.2374)}23%{transform:scaleY(0.2374)}23.8%{transform:scaleY(0.2465)}25%{transform:scaleY(0.2465)}25.8%{transform:scaleY(0.2556)}27%{transform:scaleY(0.2556)}27.8%{transform:scaleY(0.2746)}29%{transform:scaleY(0.2746)}29.8%{transform:scaleY(0.3173)}31%{transform:scaleY(0.3173)}31.8%{transform:scaleY(0.3256)}100%{transform:scaleY(0.3256)}}.commit81{transform:scaleY(0.3256);animation:commit81 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit82{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0253)}3%{transform:scaleY(0.0253)}3.8%{transform:scaleY(0.0563)}5%{transform:scaleY(0.0563)}5.8%{transform:scaleY(0.0826)}7%{transform:scaleY(0.0826)}7.8%{transform:scaleY(0.1089)}9%{transform:scaleY(0.1089)}9.8%{transform:scaleY(0.1195)}11%{transform:scaleY(0.1195)}11.8%{transform:scaleY(0.1447)}13%{transform:scaleY(0.1447)}13.8%{transform:scaleY(0.1714)}15%{transform:scaleY(0.1714)}15.8%{transform:scaleY(0.2046)}17%{transform:scaleY(0.2046)}17.8%{transform:scaleY(0.2255)}19%{transform:scaleY(0.2255)}19.8%{transform:scaleY(0.2419)}21%{transform:scaleY(0.2419)}21.8%{transform:scaleY(0.2665)}23%{transform:scaleY(0.2665)}23.8%{transform:scaleY(0.2791)}25%{transform:scaleY(0.2791)}25.8%{transform:scaleY(0.2916)}27%{transform:scaleY(0.2916)}27.8%{transform:scaleY(0.3019)}29%{transform:scaleY(0.3019)}29.8%{transform:scaleY(0.3169)}31%{transform:scaleY(0.3169)}31.8%{transform:scaleY(0.3415)}100%{transform:scaleY(0.3415)}}.commit82{transform:scaleY(0.3415);animation:commit82 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit83{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0455)}3%{transform:scaleY(0.0455)}3.8%{transform:scaleY(0.1139)}5%{transform:scaleY(0.1139)}5.8%{transform:scaleY(0.1621)}7%{transform:scaleY(0.1621)}7.8%{transform:scaleY(0.2104)}9%{transform:scaleY(0.2104)}9.8%{transform:scaleY(0.2332)}11%{transform:scaleY(0.2332)}11.8%{transform:scaleY(0.2897)}13%{transform:scaleY(0.2897)}13.8%{transform:scaleY(0.2852)}15%{transform:scaleY(0.2852)}15.8%{transform:scaleY(0.3524)}17%{transform:scaleY(0.3524)}17.8%{transform:scaleY(0.3919)}19%{transform:scaleY(0.3919)}19.8%{transform:scaleY(0.4396)}21%{transform:scaleY(0.4396)}21.8%{transform:scaleY(0.4869)}23%{transform:scaleY(0.4869)}23.8%{transform:scaleY(0.5128)}25%{transform:scaleY(0.5128)}25.8%{transform:scaleY(0.5387)}27%{transform:scaleY(0.5387)}27.8%{transform:scaleY(0.5271)}29%{transform:scaleY(0.5271)}29.8%{transform:scaleY(0.5215)}31%{transform:scaleY(0.5215)}31.8%{transform:scaleY(0.5688)}100%{transform:scaleY(0.5688)}}.commit83{transform:scaleY(0.5688);animation:commit83 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit84{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(-0.0481)}3%{transform:scaleY(-0.0481)}3.8%{transform:scaleY(0.0156)}5%{transform:scaleY(0.0156)}5.8%{transform:scaleY(-0.0362)}7%{transform:scaleY(-0.0362)}7.8%{transform:scaleY(-0.0880)}9%{transform:scaleY(-0.0880)}9.8%{transform:scaleY(-0.0930)}11%{transform:scaleY(-0.0930)}11.8%{transform:scaleY(-0.1176)}13%{transform:scaleY(-0.1176)}13.8%{transform:scaleY(-0.1066)}15%{transform:scaleY(-0.1066)}15.8%{transform:scaleY(-0.1839)}17%{transform:scaleY(-0.1839)}17.8%{transform:scaleY(-0.1650)}19%{transform:scaleY(-0.1650)}19.8%{transform:scaleY(-0.1410)}21%{transform:scaleY(-0.1410)}21.8%{transform:scaleY(-0.1586)}23%{transform:scaleY(-0.1586)}23.8%{transform:scaleY(-0.1888)}25%{transform:scaleY(-0.1888)}25.8%{transform:scaleY(-0.2189)}27%{transform:scaleY(-0.2189)}27.8%{transform:scaleY(-0.1975)}29%{transform:scaleY(-0.1975)}29.8%{transform:scaleY(-0.1719)}31%{transform:scaleY(-0.1719)}31.8%{transform:scaleY(-0.1895)}100%{transform:scaleY(-0.1895)}}.commit84{transform:scaleY(-0.1895);animation:commit84 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit85{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(-0.0486)}3%{transform:scaleY(-0.0486)}3.8%{transform:scaleY(-0.1342)}5%{transform:scaleY(-0.1342)}5.8%{transform:scaleY(-0.1850)}7%{transform:scaleY(-0.1850)}7.8%{transform:scaleY(-0.2358)}9%{transform:scaleY(-0.2358)}9.8%{transform:scaleY(-0.2689)}11%{transform:scaleY(-0.2689)}11.8%{transform:scaleY(-0.3435)}13%{transform:scaleY(-0.3435)}13.8%{transform:scaleY(-0.4365)}15%{transform:scaleY(-0.4365)}15.8%{transform:scaleY(-0.5020)}17%{transform:scaleY(-0.5020)}17.8%{transform:scaleY(-0.5757)}19%{transform:scaleY(-0.5757)}19.8%{transform:scaleY(-0.6068)}21%{transform:scaleY(-0.6068)}21.8%{transform:scaleY(-0.6507)}23%{transform:scaleY(-0.6507)}23.8%{transform:scaleY(-0.6756)}25%{transform:scaleY(-0.6756)}25.8%{transform:scaleY(-0.7005)}27%{transform:scaleY(-0.7005)}27.8%{transform:scaleY(-0.7586)}29%{transform:scaleY(-0.7586)}29.8%{transform:scaleY(-0.8570)}31%{transform:scaleY(-0.8570)}31.8%{transform:scaleY(-0.9009)}100%{transform:scaleY(-0.9009)}}.commit85{transform:scaleY(-0.9009);animation:commit85 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit86{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0028)}3%{transform:scaleY(0.0028)}3.8%{transform:scaleY(0.0303)}5%{transform:scaleY(0.0303)}5.8%{transform:scaleY(0.0345)}7%{transform:scaleY(0.0345)}7.8%{transform:scaleY(0.0387)}9%{transform:scaleY(0.0387)}9.8%{transform:scaleY(0.0572)}11%{transform:scaleY(0.0572)}11.8%{transform:scaleY(0.0997)}13%{transform:scaleY(0.0997)}13.8%{transform:scaleY(0.0568)}15%{transform:scaleY(0.0568)}15.8%{transform:scaleY(0.0706)}17%{transform:scaleY(0.0706)}17.8%{transform:scaleY(0.1101)}19%{transform:scaleY(0.1101)}19.8%{transform:scaleY(0.1052)}21%{transform:scaleY(0.1052)}21.8%{transform:scaleY(0.1008)}23%{transform:scaleY(0.1008)}23.8%{transform:scaleY(0.1067)}25%{transform:scaleY(0.1067)}25.8%{transform:scaleY(0.1126)}27%{transform:scaleY(0.1126)}27.8%{transform:scaleY(0.0860)}29%{transform:scaleY(0.0860)}29.8%{transform:scaleY(0.0445)}31%{transform:scaleY(0.0445)}31.8%{transform:scaleY(0.0401)}100%{transform:scaleY(0.0401)}}.commit86{transform:scaleY(0.0401);animation:commit86 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit87{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0591)}3%{transform:scaleY(0.0591)}3.8%{transform:scaleY(0.1145)}5%{transform:scaleY(0.1145)}5.8%{transform:scaleY(0.1762)}7%{transform:scaleY(0.1762)}7.8%{transform:scaleY(0.2379)}9%{transform:scaleY(0.2379)}9.8%{transform:scaleY(0.2575)}11%{transform:scaleY(0.2575)}11.8%{transform:scaleY(0.3072)}13%{transform:scaleY(0.3072)}13.8%{transform:scaleY(0.3435)}15%{transform:scaleY(0.3435)}15.8%{transform:scaleY(0.4232)}17%{transform:scaleY(0.4232)}17.8%{transform:scaleY(0.4551)}19%{transform:scaleY(0.4551)}19.8%{transform:scaleY(0.4884)}21%{transform:scaleY(0.4884)}21.8%{transform:scaleY(0.5453)}23%{transform:scaleY(0.5453)}23.8%{transform:scaleY(0.5756)}25%{transform:scaleY(0.5756)}25.8%{transform:scaleY(0.6059)}27%{transform:scaleY(0.6059)}27.8%{transform:scaleY(0.6238)}29%{transform:scaleY(0.6238)}29.8%{transform:scaleY(0.6486)}31%{transform:scaleY(0.6486)}31.8%{transform:scaleY(0.7055)}100%{transform:scaleY(0.7055)}}.commit87{transform:scaleY(0.7055);animation:commit87 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit88{0%{transform:scaleY(0.0000)}1%{transform:scaleY(0.0000)}1.8%{transform:scaleY(0.0792)}3%{transform:scaleY(0.0792)}3.8%{transform:scaleY(0.1418)}5%{transform:scaleY(0.1418)}5.8%{transform:scaleY(0.2258)}7%{transform:scaleY(0.2258)}7.8%{transform:scaleY(0.3099)}9%{transform:scaleY(0.3099)}9.8%{transform:scaleY(0.3425)}11%{transform:scaleY(0.3425)}11.8%{transform:scaleY(0.4270)}13%{transform:scaleY(0.4270)}13.8%{transform:scaleY(0.4034)}15%{transform:scaleY(0.4034)}15.8%{transform:scaleY(0.5211)}17%{transform:scaleY(0.5211)}17.8%{transform:scaleY(0.5692)}19%{transform:scaleY(0.5692)}19.8%{transform:scaleY(0.6093)}21%{transform:scaleY(0.6093)}21.8%{transform:scaleY(0.6768)}23%{transform:scaleY(0.6768)}23.8%{transform:scaleY(0.7223)}25%{transform:scaleY(0.7223)}25.8%{transform:scaleY(0.7678)}27%{transform:scaleY(0.7678)}27.8%{transform:scaleY(0.7480)}29%{transform:scaleY(0.7480)}29.8%{transform:scaleY(0.7324)}31%{transform:scaleY(0.7324)}31.8%{transform:scaleY(0.7998)}100%{transform:scaleY(0.7998)}}.commit88{transform:scaleY(0.7998);animation:commit88 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit89{0%{opacity:0}38%{opacity:1}100%{opacity:1}}.commit89{opacity:1;animation:commit89 30s step-end infinite}
+@keyframes commit90{0%{opacity:1}38%{opacity:0}100%{opacity:0}}.commit90{opacity:0;animation:commit90 30s step-end infinite}
+.commit91{transform:scaleX(-0.76)}
+@keyframes commit92{0%{transform:scaleX(0)}40%{transform:scaleX(0)}40.7%{transform:scaleX(-0.69)}42%{transform:scaleX(-0.69)}42.7%{transform:scaleX(-1.08)}100%{transform:scaleX(-1.08)}}.commit92{transform:scaleX(-1.08);animation:commit92 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit93{0%{opacity:1}40%{opacity:0}100%{opacity:0}}.commit93{opacity:0;animation:commit93 30s step-end infinite}
+@keyframes commit94{0%{opacity:0}42%{opacity:1}100%{opacity:1}}.commit94{opacity:1;animation:commit94 30s step-end infinite}
+.commit95{transform:scaleX(-0.61)}
+@keyframes commit96{0%{transform:scaleX(0)}43%{transform:scaleX(0)}43.7%{transform:scaleX(-0.5)}45%{transform:scaleX(-0.5)}45.7%{transform:scaleX(0.03)}100%{transform:scaleX(0.03)}}.commit96{transform:scaleX(0.03);animation:commit96 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit97{0%{opacity:1}43%{opacity:0}100%{opacity:0}}.commit97{opacity:0;animation:commit97 30s step-end infinite}
+@keyframes commit98{0%{opacity:0}45%{opacity:1}100%{opacity:1}}.commit98{opacity:1;animation:commit98 30s step-end infinite}
+.commit99{transform:scaleX(1.13)}
+@keyframes commit100{0%{transform:scaleX(0)}46%{transform:scaleX(0)}46.7%{transform:scaleX(1.14)}48%{transform:scaleX(1.14)}48.7%{transform:scaleX(1.62)}100%{transform:scaleX(1.62)}}.commit100{transform:scaleX(1.62);animation:commit100 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit101{0%{opacity:1}46%{opacity:0}100%{opacity:0}}.commit101{opacity:0;animation:commit101 30s step-end infinite}
+@keyframes commit102{0%{opacity:0}48%{opacity:1}100%{opacity:1}}.commit102{opacity:1;animation:commit102 30s step-end infinite}
+.commit103{transform:scaleX(0.4)}
+@keyframes commit104{0%{transform:scaleX(0)}49%{transform:scaleX(0)}49.7%{transform:scaleX(0.37)}51%{transform:scaleX(0.37)}51.7%{transform:scaleX(0.61)}100%{transform:scaleX(0.61)}}.commit104{transform:scaleX(0.61);animation:commit104 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit105{0%{opacity:1}49%{opacity:0}100%{opacity:0}}.commit105{opacity:0;animation:commit105 30s step-end infinite}
+@keyframes commit106{0%{opacity:0}51%{opacity:1}100%{opacity:1}}.commit106{opacity:1;animation:commit106 30s step-end infinite}
+.commit107{transform:scaleX(-0.08)}
+@keyframes commit108{0%{transform:scaleX(0)}52%{transform:scaleX(0)}52.7%{transform:scaleX(-0.09)}54%{transform:scaleX(-0.09)}54.7%{transform:scaleX(-0.01)}100%{transform:scaleX(-0.01)}}.commit108{transform:scaleX(-0.01);animation:commit108 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit109{0%{opacity:1}52%{opacity:0}100%{opacity:0}}.commit109{opacity:0;animation:commit109 30s step-end infinite}
+@keyframes commit110{0%{opacity:0}54%{opacity:1}100%{opacity:1}}.commit110{opacity:1;animation:commit110 30s step-end infinite}
+.commit111{transform:scaleX(-0.64)}
+@keyframes commit112{0%{transform:scaleX(0)}55%{transform:scaleX(0)}55.7%{transform:scaleX(-0.5)}57%{transform:scaleX(-0.5)}57.7%{transform:scaleX(-0.64)}100%{transform:scaleX(-0.64)}}.commit112{transform:scaleX(-0.64);animation:commit112 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit113{0%{opacity:1}55%{opacity:0}100%{opacity:0}}.commit113{opacity:0;animation:commit113 30s step-end infinite}
+@keyframes commit114{0%{opacity:0}57%{opacity:1}100%{opacity:1}}.commit114{opacity:1;animation:commit114 30s step-end infinite}
+@keyframes commit115{0%{transform:scaleX(0)}58%{transform:scaleX(0)}58.7%{transform:scaleX(-0.71)}60%{transform:scaleX(-0.71)}60.7%{transform:scaleX(-0.98)}100%{transform:scaleX(-0.98)}}.commit115{transform:scaleX(-0.98);animation:commit115 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit116{0%{opacity:1}58%{opacity:0}100%{opacity:0}}.commit116{opacity:0;animation:commit116 30s step-end infinite}
+@keyframes commit117{0%{opacity:0}60%{opacity:1}100%{opacity:1}}.commit117{opacity:1;animation:commit117 30s step-end infinite}
+.commit118{transform:scaleX(0.54)}
+@keyframes commit119{0%{transform:scaleX(0)}61%{transform:scaleX(0)}61.7%{transform:scaleX(0.57)}63%{transform:scaleX(0.57)}63.7%{transform:scaleX(0.62)}100%{transform:scaleX(0.62)}}.commit119{transform:scaleX(0.62);animation:commit119 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit120{0%{opacity:1}61%{opacity:0}100%{opacity:0}}.commit120{opacity:0;animation:commit120 30s step-end infinite}
+@keyframes commit121{0%{opacity:0}63%{opacity:1}100%{opacity:1}}.commit121{opacity:1;animation:commit121 30s step-end infinite}
+.commit122{transform:scaleX(0.32)}
+@keyframes commit123{0%{transform:scaleX(0)}64%{transform:scaleX(0)}64.7%{transform:scaleX(0.36)}66%{transform:scaleX(0.36)}66.7%{transform:scaleX(0.53)}100%{transform:scaleX(0.53)}}.commit123{transform:scaleX(0.53);animation:commit123 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit124{0%{opacity:1}64%{opacity:0}100%{opacity:0}}.commit124{opacity:0;animation:commit124 30s step-end infinite}
+@keyframes commit125{0%{opacity:0}66%{opacity:1}100%{opacity:1}}.commit125{opacity:1;animation:commit125 30s step-end infinite}
+.commit126{transform:scaleX(0.2)}
+@keyframes commit127{0%{transform:scaleX(0)}67%{transform:scaleX(0)}67.7%{transform:scaleX(0.23)}69%{transform:scaleX(0.23)}69.7%{transform:scaleX(0.6)}100%{transform:scaleX(0.6)}}.commit127{transform:scaleX(0.6);animation:commit127 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit128{0%{opacity:1}67%{opacity:0}100%{opacity:0}}.commit128{opacity:0;animation:commit128 30s step-end infinite}
+@keyframes commit129{0%{opacity:0}69%{opacity:1}100%{opacity:1}}.commit129{opacity:1;animation:commit129 30s step-end infinite}
+@keyframes commit130{0%{opacity:0}37%{opacity:0}37.6%{opacity:1}100%{opacity:1}}.commit130{opacity:1;animation:commit130 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit131{0%{opacity:0}70%{opacity:0}70.6%{opacity:1}100%{opacity:1}}.commit131{opacity:1;animation:commit131 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit132{0%{opacity:0}69%{opacity:0}69.6%{opacity:1}100%{opacity:1}}.commit132{opacity:1;animation:commit132 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit133{0%{opacity:0}72%{opacity:0}72.6%{opacity:1}100%{opacity:1}}.commit133{opacity:1;animation:commit133 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit134{0%{opacity:0}73%{opacity:0}73.6%{opacity:1}100%{opacity:1}}.commit134{opacity:1;animation:commit134 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit135{0%{opacity:0}75%{opacity:0}75.8%{opacity:1}100%{opacity:1}}.commit135{opacity:1;animation:commit135 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit136{0%{opacity:1}75%{opacity:0}100%{opacity:0}}.commit136{opacity:0;animation:commit136 30s step-end infinite}
+@keyframes commit137{0%{opacity:0}75%{opacity:1}100%{opacity:1}}.commit137{opacity:1;animation:commit137 30s step-end infinite}
+@keyframes commit138{0%{opacity:0}76%{opacity:0}76.4%{opacity:1}100%{opacity:1}}.commit138{opacity:1;animation:commit138 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit139{0%{opacity:0}77%{opacity:0}77.4%{opacity:1}100%{opacity:1}}.commit139{opacity:1;animation:commit139 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit140{0%{opacity:0}78%{opacity:0}78.4%{opacity:1}100%{opacity:1}}.commit140{opacity:1;animation:commit140 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit141{0%{opacity:0}79%{opacity:0}79.4%{opacity:1}100%{opacity:1}}.commit141{opacity:1;animation:commit141 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit142{0%{opacity:0}80%{opacity:0}80.4%{opacity:1}100%{opacity:1}}.commit142{opacity:1;animation:commit142 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit143{0%{opacity:0}81%{opacity:0}81.4%{opacity:1}100%{opacity:1}}.commit143{opacity:1;animation:commit143 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit144{0%{opacity:0}82%{opacity:0}82.4%{opacity:1}100%{opacity:1}}.commit144{opacity:1;animation:commit144 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit145{0%{opacity:0}83%{opacity:0}83.4%{opacity:1}100%{opacity:1}}.commit145{opacity:1;animation:commit145 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit146{0%{opacity:0}84%{opacity:0}84.4%{opacity:1}100%{opacity:1}}.commit146{opacity:1;animation:commit146 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit147{0%{opacity:0}85%{opacity:0}85.4%{opacity:1}100%{opacity:1}}.commit147{opacity:1;animation:commit147 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit148{0%{opacity:0}86%{opacity:0}86.4%{opacity:1}100%{opacity:1}}.commit148{opacity:1;animation:commit148 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit149{0%{opacity:0}87%{opacity:0}87.4%{opacity:1}100%{opacity:1}}.commit149{opacity:1;animation:commit149 30s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes commit150{0%{opacity:1}16%{opacity:0}100%{opacity:0}}.commit150{opacity:0;animation:commit150 30s step-end infinite}
+@keyframes commit151{0%{opacity:0}16%{opacity:1}32%{opacity:0}100%{opacity:0}}.commit151{opacity:0;animation:commit151 30s step-end infinite}
+@keyframes commit152{0%{opacity:0}32%{opacity:1}38%{opacity:0}100%{opacity:0}}.commit152{opacity:0;animation:commit152 30s step-end infinite}
+@keyframes commit153{0%{opacity:0}38%{opacity:1}70%{opacity:0}100%{opacity:0}}.commit153{opacity:0;animation:commit153 30s step-end infinite}
+@keyframes commit154{0%{opacity:0}70%{opacity:1}76%{opacity:0}100%{opacity:0}}.commit154{opacity:0;animation:commit154 30s step-end infinite}
+@keyframes commit155{0%{opacity:0}76%{opacity:1}100%{opacity:1}}.commit155{opacity:1;animation:commit155 30s step-end infinite}
+@keyframes commit156{0%{transform:scaleX(0.01)}1%{transform:scaleX(0.01)}2%{transform:scaleX(0.02)}2%{transform:scaleX(0.02)}3%{transform:scaleX(0.03)}3%{transform:scaleX(0.03)}4%{transform:scaleX(0.04)}4%{transform:scaleX(0.04)}5%{transform:scaleX(0.05)}5%{transform:scaleX(0.05)}6%{transform:scaleX(0.06)}6%{transform:scaleX(0.06)}7%{transform:scaleX(0.07)}7%{transform:scaleX(0.07)}8%{transform:scaleX(0.08)}8%{transform:scaleX(0.08)}9%{transform:scaleX(0.09)}9%{transform:scaleX(0.09)}10%{transform:scaleX(0.1)}10%{transform:scaleX(0.1)}11%{transform:scaleX(0.11)}11%{transform:scaleX(0.11)}12%{transform:scaleX(0.12)}12%{transform:scaleX(0.12)}13%{transform:scaleX(0.13)}13%{transform:scaleX(0.13)}14%{transform:scaleX(0.14)}14%{transform:scaleX(0.14)}15%{transform:scaleX(0.15)}15%{transform:scaleX(0.15)}16%{transform:scaleX(0.16)}16%{transform:scaleX(0.16)}17%{transform:scaleX(0.17)}17%{transform:scaleX(0.17)}18%{transform:scaleX(0.18)}18%{transform:scaleX(0.18)}19%{transform:scaleX(0.19)}19%{transform:scaleX(0.19)}20%{transform:scaleX(0.2)}20%{transform:scaleX(0.2)}21%{transform:scaleX(0.21)}21%{transform:scaleX(0.21)}22%{transform:scaleX(0.22)}22%{transform:scaleX(0.22)}23%{transform:scaleX(0.23)}23%{transform:scaleX(0.23)}24%{transform:scaleX(0.24)}24%{transform:scaleX(0.24)}25%{transform:scaleX(0.25)}25%{transform:scaleX(0.25)}26%{transform:scaleX(0.26)}26%{transform:scaleX(0.26)}27%{transform:scaleX(0.27)}27%{transform:scaleX(0.27)}28%{transform:scaleX(0.28)}28%{transform:scaleX(0.28)}29%{transform:scaleX(0.29)}29%{transform:scaleX(0.29)}30%{transform:scaleX(0.3)}30%{transform:scaleX(0.3)}31%{transform:scaleX(0.31)}31%{transform:scaleX(0.31)}32%{transform:scaleX(0.32)}32%{transform:scaleX(0.32)}33%{transform:scaleX(0.33)}33%{transform:scaleX(0.33)}34%{transform:scaleX(0.34)}34%{transform:scaleX(0.34)}35%{transform:scaleX(0.35)}35%{transform:scaleX(0.35)}36%{transform:scaleX(0.36)}36%{transform:scaleX(0.36)}37%{transform:scaleX(0.37)}37%{transform:scaleX(0.37)}38%{transform:scaleX(0.38)}38%{transform:scaleX(0.38)}39%{transform:scaleX(0.39)}39%{transform:scaleX(0.39)}40%{transform:scaleX(0.4)}40%{transform:scaleX(0.4)}41%{transform:scaleX(0.41)}41%{transform:scaleX(0.41)}42%{transform:scaleX(0.42)}42%{transform:scaleX(0.42)}43%{transform:scaleX(0.43)}43%{transform:scaleX(0.43)}44%{transform:scaleX(0.44)}44%{transform:scaleX(0.44)}45%{transform:scaleX(0.45)}45%{transform:scaleX(0.45)}46%{transform:scaleX(0.46)}46%{transform:scaleX(0.46)}47%{transform:scaleX(0.47)}47%{transform:scaleX(0.47)}48%{transform:scaleX(0.48)}48%{transform:scaleX(0.48)}49%{transform:scaleX(0.49)}49%{transform:scaleX(0.49)}50%{transform:scaleX(0.5)}50%{transform:scaleX(0.5)}51%{transform:scaleX(0.51)}51%{transform:scaleX(0.51)}52%{transform:scaleX(0.52)}52%{transform:scaleX(0.52)}53%{transform:scaleX(0.53)}53%{transform:scaleX(0.53)}54%{transform:scaleX(0.54)}54%{transform:scaleX(0.54)}55%{transform:scaleX(0.55)}55%{transform:scaleX(0.55)}56%{transform:scaleX(0.56)}56%{transform:scaleX(0.56)}57%{transform:scaleX(0.57)}57%{transform:scaleX(0.57)}58%{transform:scaleX(0.58)}58%{transform:scaleX(0.58)}59%{transform:scaleX(0.59)}59%{transform:scaleX(0.59)}60%{transform:scaleX(0.6)}60%{transform:scaleX(0.6)}61%{transform:scaleX(0.61)}61%{transform:scaleX(0.61)}62%{transform:scaleX(0.62)}62%{transform:scaleX(0.62)}63%{transform:scaleX(0.63)}63%{transform:scaleX(0.63)}64%{transform:scaleX(0.64)}64%{transform:scaleX(0.64)}65%{transform:scaleX(0.65)}65%{transform:scaleX(0.65)}66%{transform:scaleX(0.66)}66%{transform:scaleX(0.66)}67%{transform:scaleX(0.67)}67%{transform:scaleX(0.67)}68%{transform:scaleX(0.68)}68%{transform:scaleX(0.68)}69%{transform:scaleX(0.69)}69%{transform:scaleX(0.69)}70%{transform:scaleX(0.7)}70%{transform:scaleX(0.7)}71%{transform:scaleX(0.71)}71%{transform:scaleX(0.71)}72%{transform:scaleX(0.72)}72%{transform:scaleX(0.72)}73%{transform:scaleX(0.73)}73%{transform:scaleX(0.73)}74%{transform:scaleX(0.74)}74%{transform:scaleX(0.74)}75%{transform:scaleX(0.75)}75%{transform:scaleX(0.75)}76%{transform:scaleX(0.76)}76%{transform:scaleX(0.76)}77%{transform:scaleX(0.77)}77%{transform:scaleX(0.77)}78%{transform:scaleX(0.78)}78%{transform:scaleX(0.78)}79%{transform:scaleX(0.79)}79%{transform:scaleX(0.79)}80%{transform:scaleX(0.8)}80%{transform:scaleX(0.8)}81%{transform:scaleX(0.81)}81%{transform:scaleX(0.81)}82%{transform:scaleX(0.82)}82%{transform:scaleX(0.82)}83%{transform:scaleX(0.83)}83%{transform:scaleX(0.83)}84%{transform:scaleX(0.84)}84%{transform:scaleX(0.84)}85%{transform:scaleX(0.85)}85%{transform:scaleX(0.85)}86%{transform:scaleX(0.86)}86%{transform:scaleX(0.86)}87%{transform:scaleX(0.87)}87%{transform:scaleX(0.87)}88%{transform:scaleX(0.88)}88%{transform:scaleX(0.88)}89%{transform:scaleX(0.89)}89%{transform:scaleX(0.89)}90%{transform:scaleX(0.9)}90%{transform:scaleX(0.9)}91%{transform:scaleX(0.91)}91%{transform:scaleX(0.91)}92%{transform:scaleX(0.92)}92%{transform:scaleX(0.92)}93%{transform:scaleX(0.93)}93%{transform:scaleX(0.93)}94%{transform:scaleX(0.94)}94%{transform:scaleX(0.94)}95%{transform:scaleX(0.95)}95%{transform:scaleX(0.95)}96%{transform:scaleX(0.96)}96%{transform:scaleX(0.96)}97%{transform:scaleX(0.97)}97%{transform:scaleX(0.97)}98%{transform:scaleX(0.98)}98%{transform:scaleX(0.98)}99%{transform:scaleX(0.99)}99%{transform:scaleX(0.99)}100%{transform:scaleX(1)}100%{transform:scaleX(1)}}.commit156{transform:scaleX(1);animation:commit156 30s cubic-bezier(.4,0,.2,1) infinite}#commit:target *{animation-delay:-4.8s}@media (prefers-reduced-motion:reduce){#commit *{animation:none!important}}</style>
+<rect x="1" y="1" width="1198" height="828" rx="16" fill="#ffffff" stroke="#d3d9e2" stroke-width="1.5"/>
+<text class="s" x="32" y="45" font-size="25" font-weight="650" fill="#16181d">One Commit</text>
+<text class="s" x="32" y="74" font-size="17" fill="#525a68">Sixteen messages gather in a state nobody sees, until everything is right at once</text>
+<svg x="896" y="26" width="100" height="22"><g>
+<path class="commit0" d="M-25,16 v-12 h12.5 v12 h12.5L0,16 v-12 h12.5 v12 h12.5L25,16 v-12 h12.5 v12 h12.5L50,16 v-12 h12.5 v12 h12.5L75,16 v-12 h12.5 v12 h12.5L100,16 v-12 h12.5 v12 h12.5L125,16 v-12 h12.5 v12 h12.5" fill="none" stroke="#16181d" stroke-width="2"/>
+</g></svg>
+<text class="s" x="896" y="74" font-size="17" fill="#525a68">clock</text>
+<svg x="1037.3" y="22.4" width="132.7" height="50"><text class="m commitr50" font-size="33" fill="#16181d" font-weight="700" text-anchor="end"><tspan x="130.72" y="35.6">30,779</tspan><tspan x="130.72" y="85.6">30,922</tspan><tspan x="130.72" y="135.6">31,080</tspan><tspan x="130.72" y="185.6">31,187</tspan><tspan x="130.72" y="235.6">31,345</tspan><tspan x="130.72" y="285.6">31,452</tspan><tspan x="130.72" y="335.6">31,610</tspan><tspan x="130.72" y="385.6">31,717</tspan><tspan x="130.72" y="435.6">31,875</tspan><tspan x="130.72" y="485.6">31,982</tspan><tspan x="130.72" y="535.6">32,140</tspan><tspan x="130.72" y="585.6">32,247</tspan><tspan x="130.72" y="635.6">32,405</tspan><tspan x="130.72" y="685.6">32,548</tspan><tspan x="130.72" y="735.6">32,706</tspan><tspan x="130.72" y="785.6">32,813</tspan><tspan x="130.72" y="835.6">32,971</tspan><tspan x="130.72" y="885.6">33,078</tspan><tspan x="130.72" y="935.6">33,236</tspan><tspan x="130.72" y="985.6">33,361</tspan><tspan x="130.72" y="1035.6">33,519</tspan><tspan x="130.72" y="1085.6">33,626</tspan><tspan x="130.72" y="1135.6">33,784</tspan><tspan x="130.72" y="1185.6">33,891</tspan><tspan x="130.72" y="1235.6">34,049</tspan><tspan x="130.72" y="1285.6">34,156</tspan><tspan x="130.72" y="1335.6">34,314</tspan><tspan x="130.72" y="1385.6">34,421</tspan><tspan x="130.72" y="1435.6">34,579</tspan><tspan x="130.72" y="1485.6">34,686</tspan><tspan x="130.72" y="1535.6">34,844</tspan><tspan x="130.72" y="1585.6">34,951</tspan><tspan x="130.72" y="1635.6">34,973</tspan><tspan x="130.72" y="1685.6">34,988</tspan><tspan x="130.72" y="1735.6">35,013</tspan><tspan x="130.72" y="1785.6">35,037</tspan><tspan x="130.72" y="1835.6">35,061</tspan><tspan x="130.72" y="1885.6">35,085</tspan><tspan x="130.72" y="1935.6">35,115</tspan><tspan x="130.72" y="1985.6">35,121</tspan><tspan x="130.72" y="2035.6">35,124</tspan><tspan x="130.72" y="2085.6">35,125</tspan><tspan x="130.72" y="2135.6">35,126</tspan><tspan x="130.72" y="2185.6">35,127</tspan><tspan x="130.72" y="2235.6">35,128</tspan><tspan x="130.72" y="2285.6">35,129</tspan><tspan x="130.72" y="2335.6">35,130</tspan><tspan x="130.72" y="2385.6">35,131</tspan><tspan x="130.72" y="2435.6">35,132</tspan><tspan x="130.72" y="2485.6">35,133</tspan><tspan x="130.72" y="2535.6">35,134</tspan><tspan x="130.72" y="2585.6">35,135</tspan><tspan x="130.72" y="2635.6">35,136</tspan><tspan x="130.72" y="2685.6">35,137</tspan><tspan x="130.72" y="2735.6">35,138</tspan><tspan x="130.72" y="2785.6">35,139</tspan><tspan x="130.72" y="2835.6">35,140</tspan><tspan x="130.72" y="2885.6">35,141</tspan><tspan x="130.72" y="2935.6">35,142</tspan><tspan x="130.72" y="2985.6">35,143</tspan><tspan x="130.72" y="3035.6">35,144</tspan><tspan x="130.72" y="3085.6">35,145</tspan><tspan x="130.72" y="3135.6">35,146</tspan><tspan x="130.72" y="3185.6">35,147</tspan><tspan x="130.72" y="3235.6">35,148</tspan><tspan x="130.72" y="3285.6">35,149</tspan><tspan x="130.72" y="3335.6">35,150</tspan><tspan x="130.72" y="3385.6">35,151</tspan><tspan x="130.72" y="3435.6">35,152</tspan><tspan x="130.72" y="3485.6">35,153</tspan><tspan x="130.72" y="3535.6">35,165</tspan><tspan x="130.72" y="3585.6">35,166</tspan><tspan x="130.72" y="3635.6">35,167</tspan><tspan x="130.72" y="3685.6">35,168</tspan><tspan x="130.72" y="3735.6">35,169</tspan><tspan x="130.72" y="3785.6">35,170</tspan><tspan x="130.72" y="3835.6">35,171</tspan><tspan x="130.72" y="3885.6">35,172</tspan><tspan x="130.72" y="3935.6">35,177</tspan><tspan x="130.72" y="3985.6">35,179</tspan><tspan x="130.72" y="4035.6">35,181</tspan><tspan x="130.72" y="4085.6">35,183</tspan><tspan x="130.72" y="4135.6">35,185</tspan><tspan x="130.72" y="4185.6">35,187</tspan><tspan x="130.72" y="4235.6">35,189</tspan><tspan x="130.72" y="4285.6">35,191</tspan><tspan x="130.72" y="4335.6">35,193</tspan><tspan x="130.72" y="4385.6">35,195</tspan><tspan x="130.72" y="4435.6">35,195</tspan><tspan x="130.72" y="4485.6">35,195</tspan><tspan x="130.72" y="4535.6">35,195</tspan><tspan x="130.72" y="4585.6">35,195</tspan><tspan x="130.72" y="4635.6">35,195</tspan><tspan x="130.72" y="4685.6">35,195</tspan><tspan x="130.72" y="4735.6">35,195</tspan><tspan x="130.72" y="4785.6">35,195</tspan><tspan x="130.72" y="4835.6">35,195</tspan><tspan x="130.72" y="4885.6">35,195</tspan><tspan x="130.72" y="4935.6">35,195</tspan><tspan x="130.72" y="4985.6">35,195</tspan></text></svg>
+<rect x="24" y="104" width="700" height="128" rx="12" fill="#e2f4f0" stroke="#8cc3ba" stroke-width="1.5"/>
+<text class="s" x="44" y="133" font-size="18" font-weight="650" fill="#0b7a69">Granted claims<tspan font-size="16" font-weight="400" fill="#525a68">&#160;&#160;a message per token, from the payload rows of its neighbours</tspan></text>
+<rect x="44" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit1" x="44" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit2" x="44" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit3" x="62.5" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">0</text>
+<text class="s commit4" x="62.5" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">0</text>
+<rect x="85.4" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit5" x="85.4" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit6" x="85.4" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit7" x="103.9" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">1</text>
+<text class="s commit8" x="103.9" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">1</text>
+<rect x="126.8" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit9" x="126.8" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit10" x="126.8" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit11" x="145.3" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">2</text>
+<text class="s commit12" x="145.3" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">2</text>
+<rect x="168.2" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit13" x="168.2" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit14" x="168.2" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit15" x="186.7" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">3</text>
+<text class="s commit16" x="186.7" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">3</text>
+<rect x="209.6" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit17" x="209.6" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit18" x="209.6" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit19" x="228.1" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">4</text>
+<text class="s commit20" x="228.1" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">4</text>
+<rect x="251" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit21" x="251" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit22" x="251" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit23" x="269.5" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">5</text>
+<text class="s commit24" x="269.5" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">5</text>
+<rect x="292.4" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit25" x="292.4" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit26" x="292.4" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit27" x="310.9" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">6</text>
+<text class="s commit28" x="310.9" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">6</text>
+<rect x="333.8" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit29" x="333.8" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit30" x="333.8" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit31" x="352.3" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">7</text>
+<text class="s commit32" x="352.3" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">7</text>
+<rect x="375.2" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit33" x="375.2" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit34" x="375.2" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit35" x="393.7" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">8</text>
+<text class="s commit36" x="393.7" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">8</text>
+<rect x="416.6" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit37" x="416.6" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit38" x="416.6" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit39" x="435.1" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">9</text>
+<text class="s commit40" x="435.1" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">9</text>
+<rect x="458" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit41" x="458" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit42" x="458" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit43" x="476.5" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">10</text>
+<text class="s commit44" x="476.5" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">10</text>
+<rect x="499.4" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit45" x="499.4" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit46" x="499.4" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit47" x="517.9" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">11</text>
+<text class="s commit48" x="517.9" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">11</text>
+<rect x="540.8" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit49" x="540.8" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit50" x="540.8" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit51" x="559.3" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">12</text>
+<text class="s commit52" x="559.3" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">12</text>
+<rect x="582.2" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit53" x="582.2" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit54" x="582.2" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit55" x="600.7" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">13</text>
+<text class="s commit56" x="600.7" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">13</text>
+<rect x="623.6" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit57" x="623.6" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit58" x="623.6" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit59" x="642.1" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">14</text>
+<text class="s commit60" x="642.1" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">14</text>
+<rect x="665" y="150" width="37" height="60" rx="6" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit61" x="665" y="150" width="37" height="60" rx="6" fill="#b6d7d2" stroke="#0b7a69" stroke-width="1.5"/>
+<rect class="commit62" x="665" y="150" width="37" height="60" rx="6" fill="#0b7a69"/>
+<text class="s commit63" x="683.5" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#525a68">15</text>
+<text class="s commit64" x="683.5" y="186" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">15</text>
+<rect x="24" y="246" width="700" height="254" rx="12" fill="#f5f7fa" stroke="#d3d9e2" stroke-width="1.5"/>
+<text class="s" x="44" y="275" font-size="18" font-weight="650" fill="#16181d">Shadow state<tspan font-size="16" font-weight="400" fill="#525a68">&#160;&#160;24 sums inside the checker; no port reads them</tspan></text>
+<path d="M44,378.1 H704" fill="none" stroke="#d3d9e2" stroke-width="1.4"/>
+<g transform="translate(48,378.09)"><g>
+<rect class="commit65" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(75.4,378.09)"><g>
+<rect class="commit66" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(102.8,378.09)"><g>
+<rect class="commit67" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(130.2,378.09)"><g>
+<rect class="commit68" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(157.6,378.09)"><g>
+<rect class="commit69" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(185,378.09)"><g>
+<rect class="commit70" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(212.4,378.09)"><g>
+<rect class="commit71" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(239.8,378.09)"><g>
+<rect class="commit72" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(267.2,378.09)"><g>
+<rect class="commit73" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(294.6,378.09)"><g>
+<rect class="commit74" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(322,378.09)"><g>
+<rect class="commit75" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(349.4,378.09)"><g>
+<rect class="commit76" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(376.8,378.09)"><g>
+<rect class="commit77" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(404.2,378.09)"><g>
+<rect class="commit78" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(431.6,378.09)"><g>
+<rect class="commit79" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(459,378.09)"><g>
+<rect class="commit80" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(486.4,378.09)"><g>
+<rect class="commit81" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(513.8,378.09)"><g>
+<rect class="commit82" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(541.2,378.09)"><g>
+<rect class="commit83" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(568.6,378.09)"><g>
+<rect class="commit84" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(596,378.09)"><g>
+<rect class="commit85" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(623.4,378.09)"><g>
+<rect class="commit86" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(650.8,378.09)"><g>
+<rect class="commit87" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<g transform="translate(678.2,378.09)"><g>
+<rect class="commit88" x="0" y="0" width="22" height="100" rx="0" fill="#0b7a69" fill-opacity=".85"/>
+</g></g>
+<text class="s commit89" x="44" y="488" font-size="15" fill="#525a68">from now on: divided by 16, and what is below zero counts as nothing</text>
+<text class="s commit90" x="44" y="488" font-size="15" fill="#525a68">each bar is one channel, summed over the tokens so far</text>
+<rect x="738" y="104" width="438" height="396" rx="12" fill="#f5f7fa" stroke="#d3d9e2" stroke-width="1.5"/>
+<text class="s" x="758" y="133" font-size="18" font-weight="650" fill="#16181d">Ten logits</text>
+<rect x="856" y="122" width="14" height="13" rx="2" fill="#2a78d6"/>
+<text class="s" x="876" y="133" font-size="15" fill="#525a68">base engine</text>
+<rect x="976" y="122" width="14" height="13" rx="2" fill="#0b7a69"/>
+<text class="s" x="996" y="133" font-size="15" fill="#525a68">with the correction</text>
+<path d="M997.6,148 V488" fill="none" stroke="#d3d9e2" stroke-width="1.4"/>
+<text class="s" x="758" y="171" font-size="18" fill="#525a68">0</text>
+<g transform="translate(997.63,152)"><g>
+<rect class="commit91" x="0" y="0" width="100" height="13" rx="0" fill="#2a78d6"/>
+<rect class="commit92" x="0" y="14" width="100" height="13" rx="0" fill="#0b7a69"/>
+</g></g>
+<text class="m commit93" x="870" y="164" font-size="14" text-anchor="end" fill="#2a78d6">−1,107</text>
+<text class="m commit94" x="870" y="173" font-size="16" font-weight="650" text-anchor="end" fill="#0b7a69">−456</text>
+<text class="s" x="758" y="204.6" font-size="18" fill="#525a68">1</text>
+<g transform="translate(997.63,185.6)"><g>
+<rect class="commit95" x="0" y="0" width="100" height="13" rx="0" fill="#2a78d6"/>
+<rect class="commit96" x="0" y="14" width="100" height="13" rx="0" fill="#0b7a69"/>
+</g></g>
+<text class="m commit97" x="870" y="197.6" font-size="14" text-anchor="end" fill="#2a78d6">−881</text>
+<text class="m commit98" x="870" y="206.6" font-size="16" font-weight="650" text-anchor="end" fill="#0b7a69">+925</text>
+<text class="s" x="758" y="238.2" font-size="18" font-weight="700" fill="#16181d">2</text>
+<g transform="translate(997.63,219.2)"><g>
+<rect class="commit99" x="0" y="0" width="100" height="13" rx="0" fill="#2a78d6"/>
+<rect class="commit100" x="0" y="14" width="100" height="13" rx="0" fill="#0b7a69"/>
+</g></g>
+<text class="m commit101" x="870" y="231.2" font-size="14" text-anchor="end" fill="#2a78d6">1,635</text>
+<text class="m commit102" x="870" y="240.2" font-size="16" font-weight="650" text-anchor="end" fill="#0b7a69">+723</text>
+<text class="s" x="758" y="271.8" font-size="18" fill="#525a68">3</text>
+<g transform="translate(997.63,252.8)"><g>
+<rect class="commit103" x="0" y="0" width="100" height="13" rx="0" fill="#2a78d6"/>
+<rect class="commit104" x="0" y="14" width="100" height="13" rx="0" fill="#0b7a69"/>
+</g></g>
+<text class="m commit105" x="870" y="264.8" font-size="14" text-anchor="end" fill="#2a78d6">588</text>
+<text class="m commit106" x="870" y="273.8" font-size="16" font-weight="650" text-anchor="end" fill="#0b7a69">+301</text>
+<text class="s" x="758" y="305.4" font-size="18" fill="#525a68">4</text>
+<g transform="translate(997.63,286.4)"><g>
+<rect class="commit107" x="0" y="0" width="100" height="13" rx="0" fill="#2a78d6"/>
+<rect class="commit108" x="0" y="14" width="100" height="13" rx="0" fill="#0b7a69"/>
+</g></g>
+<text class="m commit109" x="870" y="298.4" font-size="14" text-anchor="end" fill="#2a78d6">−109</text>
+<text class="m commit110" x="870" y="307.4" font-size="16" font-weight="650" text-anchor="end" fill="#0b7a69">+93</text>
+<text class="s" x="758" y="339" font-size="18" fill="#525a68">5</text>
+<g transform="translate(997.63,320)"><g>
+<rect class="commit111" x="0" y="0" width="100" height="13" rx="0" fill="#2a78d6"/>
+<rect class="commit112" x="0" y="14" width="100" height="13" rx="0" fill="#0b7a69"/>
+</g></g>
+<text class="m commit113" x="870" y="332" font-size="14" text-anchor="end" fill="#2a78d6">−932</text>
+<text class="m commit114" x="870" y="341" font-size="16" font-weight="650" text-anchor="end" fill="#0b7a69">−3</text>
+<text class="s" x="758" y="372.6" font-size="18" fill="#525a68">6</text>
+<g transform="translate(997.63,353.6)"><g>
+<rect class="commit111" x="0" y="0" width="100" height="13" rx="0" fill="#2a78d6"/>
+<rect class="commit115" x="0" y="14" width="100" height="13" rx="0" fill="#0b7a69"/>
+</g></g>
+<text class="m commit116" x="870" y="365.6" font-size="14" text-anchor="end" fill="#2a78d6">−936</text>
+<text class="m commit117" x="870" y="374.6" font-size="16" font-weight="650" text-anchor="end" fill="#0b7a69">−480</text>
+<text class="s" x="758" y="406.2" font-size="18" fill="#525a68">7</text>
+<g transform="translate(997.63,387.2)"><g>
+<rect class="commit118" x="0" y="0" width="100" height="13" rx="0" fill="#2a78d6"/>
+<rect class="commit119" x="0" y="14" width="100" height="13" rx="0" fill="#0b7a69"/>
+</g></g>
+<text class="m commit120" x="870" y="399.2" font-size="14" text-anchor="end" fill="#2a78d6">787</text>
+<text class="m commit121" x="870" y="408.2" font-size="16" font-weight="650" text-anchor="end" fill="#0b7a69">+120</text>
+<text class="s" x="758" y="439.8" font-size="18" fill="#525a68">8</text>
+<g transform="translate(997.63,420.8)"><g>
+<rect class="commit122" x="0" y="0" width="100" height="13" rx="0" fill="#2a78d6"/>
+<rect class="commit123" x="0" y="14" width="100" height="13" rx="0" fill="#0b7a69"/>
+</g></g>
+<text class="m commit124" x="870" y="432.8" font-size="14" text-anchor="end" fill="#2a78d6">468</text>
+<text class="m commit125" x="870" y="441.8" font-size="16" font-weight="650" text-anchor="end" fill="#0b7a69">+304</text>
+<text class="s" x="758" y="473.4" font-size="18" fill="#525a68">9</text>
+<g transform="translate(997.63,454.4)"><g>
+<rect class="commit126" x="0" y="0" width="100" height="13" rx="0" fill="#2a78d6"/>
+<rect class="commit127" x="0" y="14" width="100" height="13" rx="0" fill="#0b7a69"/>
+</g></g>
+<text class="m commit128" x="870" y="466.4" font-size="14" text-anchor="end" fill="#2a78d6">286</text>
+<text class="m commit129" x="870" y="475.4" font-size="16" font-weight="650" text-anchor="end" fill="#0b7a69">+586</text>
+<rect x="24" y="514" width="700" height="176" rx="12" fill="#e2f4f0" stroke="#8cc3ba" stroke-width="1.5"/>
+<text class="s" x="44" y="543" font-size="18" font-weight="650" fill="#0b7a69">Five conditions<tspan font-size="16" font-weight="400" fill="#525a68">&#160;&#160;looked at together, at the end</tspan></text>
+<rect x="44" y="560" width="98" height="110" rx="8" fill="#ffffff" stroke="#d3d9e2" stroke-width="1.2"/>
+<circle cx="93" cy="588" r="14" fill="#ffffff" stroke="#d3d9e2" stroke-width="2"/>
+<circle class="commit130" cx="93" cy="588" r="14" fill="#0b7a69"/>
+<path class="commit130" d="M86,588 l5,5.4 l9.4,-11" fill="none" stroke="#ffffff" stroke-width="3"/>
+<text class="s" x="93" y="632" font-size="14" text-anchor="middle" fill="#525a68">every set is</text>
+<text class="s" x="93" y="650" font-size="14" text-anchor="middle" fill="#525a68">as requested</text>
+<rect x="150" y="560" width="98" height="110" rx="8" fill="#ffffff" stroke="#d3d9e2" stroke-width="1.2"/>
+<circle cx="199" cy="588" r="14" fill="#ffffff" stroke="#d3d9e2" stroke-width="2"/>
+<circle class="commit131" cx="199" cy="588" r="14" fill="#0b7a69"/>
+<path class="commit131" d="M192,588 l5,5.4 l9.4,-11" fill="none" stroke="#ffffff" stroke-width="3"/>
+<text class="s" x="199" y="632" font-size="14" text-anchor="middle" fill="#525a68">every row was</text>
+<text class="s" x="199" y="650" font-size="14" text-anchor="middle" fill="#525a68">sound</text>
+<rect x="256" y="560" width="98" height="110" rx="8" fill="#ffffff" stroke="#d3d9e2" stroke-width="1.2"/>
+<circle cx="305" cy="588" r="14" fill="#ffffff" stroke="#d3d9e2" stroke-width="2"/>
+<circle class="commit132" cx="305" cy="588" r="14" fill="#0b7a69"/>
+<path class="commit132" d="M298,588 l5,5.4 l9.4,-11" fill="none" stroke="#ffffff" stroke-width="3"/>
+<text class="s" x="305" y="632" font-size="14" text-anchor="middle" fill="#525a68">the correction</text>
+<text class="s" x="305" y="650" font-size="14" text-anchor="middle" fill="#525a68">is in range</text>
+<rect x="362" y="560" width="98" height="110" rx="8" fill="#ffffff" stroke="#d3d9e2" stroke-width="1.2"/>
+<circle cx="411" cy="588" r="14" fill="#ffffff" stroke="#d3d9e2" stroke-width="2"/>
+<circle class="commit133" cx="411" cy="588" r="14" fill="#0b7a69"/>
+<path class="commit133" d="M404,588 l5,5.4 l9.4,-11" fill="none" stroke="#ffffff" stroke-width="3"/>
+<text class="s" x="411" y="632" font-size="14" text-anchor="middle" fill="#525a68">the frame is</text>
+<text class="s" x="411" y="650" font-size="14" text-anchor="middle" fill="#525a68">in time</text>
+<rect x="468" y="560" width="98" height="110" rx="8" fill="#ffffff" stroke="#d3d9e2" stroke-width="1.2"/>
+<circle cx="517" cy="588" r="14" fill="#ffffff" stroke="#d3d9e2" stroke-width="2"/>
+<circle class="commit134" cx="517" cy="588" r="14" fill="#0b7a69"/>
+<path class="commit134" d="M510,588 l5,5.4 l9.4,-11" fill="none" stroke="#ffffff" stroke-width="3"/>
+<text class="s" x="517" y="632" font-size="14" text-anchor="middle" fill="#525a68">no fault</text>
+<text class="s" x="517" y="650" font-size="14" text-anchor="middle" fill="#525a68">was seen</text>
+<rect x="576" y="560" width="130" height="110" rx="8" fill="#ffffff" stroke="#d3d9e2" stroke-width="1.6"/>
+<rect class="commit135" x="576" y="560" width="130" height="110" rx="8" fill="#0b7a69"/>
+<text class="s commit136" x="641" y="622" font-size="22" font-weight="700" text-anchor="middle" fill="#98a2b3">Commit</text>
+<text class="s commit137" x="641" y="622" font-size="22" font-weight="700" text-anchor="middle" fill="#ffffff">Commit</text>
+<rect x="738" y="514" width="438" height="176" rx="12" fill="#f5f7fa" stroke="#d3d9e2" stroke-width="1.5"/>
+<text class="s" x="758" y="543" font-size="18" font-weight="650" fill="#16181d">The result<tspan font-size="16" font-weight="400" fill="#525a68">&#160;&#160;twelve words to the PS</tspan></text>
+<rect x="758" y="560" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit138" x="758" y="560" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="s commit138" x="805.5" y="582" font-size="16" text-anchor="middle" fill="#16181d">header</text>
+<rect x="859" y="560" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit139" x="859" y="560" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="s commit139" x="906.5" y="582" font-size="16" text-anchor="middle" fill="#16181d">flags</text>
+<rect x="960" y="560" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit140" x="960" y="560" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="m commit140" x="1007.5" y="582" font-size="16" text-anchor="middle" fill="#16181d">−1,563</text>
+<rect x="1061" y="560" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit141" x="1061" y="560" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="m commit141" x="1108.5" y="582" font-size="16" text-anchor="middle" fill="#16181d">44</text>
+<rect x="758" y="598" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit142" x="758" y="598" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="m commit142" x="805.5" y="620" font-size="16" font-weight="650" text-anchor="middle" fill="#16181d">2,358</text>
+<rect x="859" y="598" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit143" x="859" y="598" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="m commit143" x="906.5" y="620" font-size="16" text-anchor="middle" fill="#16181d">889</text>
+<rect x="960" y="598" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit144" x="960" y="598" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="m commit144" x="1007.5" y="620" font-size="16" text-anchor="middle" fill="#16181d">−16</text>
+<rect x="1061" y="598" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit145" x="1061" y="598" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="m commit145" x="1108.5" y="620" font-size="16" text-anchor="middle" fill="#16181d">−935</text>
+<rect x="758" y="636" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit146" x="758" y="636" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="m commit146" x="805.5" y="658" font-size="16" text-anchor="middle" fill="#16181d">−1,416</text>
+<rect x="859" y="636" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit147" x="859" y="636" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="m commit147" x="906.5" y="658" font-size="16" text-anchor="middle" fill="#16181d">907</text>
+<rect x="960" y="636" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit148" x="960" y="636" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="m commit148" x="1007.5" y="658" font-size="16" text-anchor="middle" fill="#16181d">772</text>
+<rect x="1061" y="636" width="95" height="32" rx="5" fill="#ffffff" stroke="#d3d9e2" stroke-width="1"/>
+<rect class="commit149" x="1061" y="636" width="95" height="32" rx="5" fill="#e2f4f0" stroke="#0b7a69" stroke-width="1.4"/>
+<text class="m commit149" x="1108.5" y="658" font-size="16" text-anchor="middle" fill="#16181d">872</text>
+<g class="commit150"><g>
+<text class="s" x="32" y="759" font-size="19" fill="#16181d">A claim is granted, the rows of its neighbours are checked, and its message goes into the shadow state: 24 sums inside the</text>
+<text class="s" x="32" y="785" font-size="19" fill="#16181d">checker. Nothing of it is visible yet.</text>
+</g></g>
+<g class="commit151"><g>
+<text class="s" x="32" y="759" font-size="19" fill="#16181d">Token by token the state fills. If the deadline passed now, or a row were damaged, all of this would simply be left behind.</text>
+</g></g>
+<g class="commit152"><g>
+<text class="s" x="32" y="759" font-size="19" fill="#16181d">The end record has come: there are no more claims. First the checker looks whether every token has got the set it asked</text>
+<text class="s" x="32" y="785" font-size="19" fill="#16181d">for, and no other.</text>
+</g></g>
+<g class="commit153"><g>
+<text class="s" x="32" y="759" font-size="19" fill="#16181d">Now the correction, class by class, three clocks each: eight channels of the state meet eight weights in every clock.</text>
+</g></g>
+<g class="commit154"><g>
+<text class="s" x="32" y="759" font-size="19" fill="#16181d">Five conditions, looked at together. The frame is 35,174 clocks old at its last word, far below the limit of 80,000.</text>
+</g></g>
+<g class="commit155"><g>
+<text class="s" x="32" y="759" font-size="19" fill="#16181d">One Commit. The twelve words leave, and the 2 leads by 1,451 now, not by 848. Without the Commit the base logits would</text>
+<text class="s" x="32" y="785" font-size="19" fill="#16181d">leave in their place.</text>
+</g></g>
+<rect x="32" y="813" width="1136" height="4" rx="2" fill="#d3d9e2"/>
+<rect x="212.76" y="809" width="2" height="12" rx="1" fill="#525a68"/>
+<rect x="394.52" y="809" width="2" height="12" rx="1" fill="#525a68"/>
+<rect x="462.68" y="809" width="2" height="12" rx="1" fill="#525a68"/>
+<rect x="826.2" y="809" width="2" height="12" rx="1" fill="#525a68"/>
+<rect x="894.36" y="809" width="2" height="12" rx="1" fill="#525a68"/>
+<g transform="translate(32,813)"><g>
+<rect class="commit156" x="0" y="0" width="1136" height="4" rx="2" fill="#16181d"/>
+</g></g>
+</svg>

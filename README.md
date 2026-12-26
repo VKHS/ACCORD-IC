@@ -26,6 +26,19 @@ Universidad Politécnica de Madrid), for the paper's platform, the **Ultra96-V2*
 IPs, the base engine and the overlay with its driver. All of the programmable logic is Verilog that runs on your laptop, image in
 and logits out, cycle by cycle.
 
+## Clock by clock
+
+A handwritten 2 goes through the accelerator, and you watch the registers. The film is a recording of the Verilog: what it shows stood there, in the clock that it shows.
+One pixel is marked yellow. Follow it from the image to the result.
+
+<a href="docs/clock/README.md#1-one-digit-35174-clocks"><img src="docs/clock/journey.svg" width="100%" alt="A handwritten 2 goes through seven stages of the base engine, the producer, the queue and the checker to ten logits"></a>
+
+*Film 1. One digit, 35,174 clocks, in half a minute. Seven stages work on the image at the same time, and their maps fill place by place. The 2 is ahead, but not by enough, so the
+producer claims two neighbours for each of 16 tokens. The checker computes every claim again, and one Commit makes the answer clear.*
+
+[Eleven more films](#inside-the-parts) look into the parts: a neuron, a queue, the search for two certain neighbours, a claim with a lie in it. And in
+[a page for your browser](#take-the-clock-in-your-hand) the clock is yours.
+
 ## See it work
 
 ```bash
@@ -56,12 +69,49 @@ repository through an open HLS tool. Every word is compared with the integer ref
 | I want to | Start here |
 |---|---|
 | understand the idea | `python -m accord`, then [section 1](#1-the-relation-transaction) |
+| see how the hardware works, clock by clock | [twelve films](#inside-the-parts) of its registers, or [the page](#take-the-clock-in-your-hand) where you have the clock in your hand |
 | try to fool the checker | [in your browser](docs/demo/README.md), or [`examples/fool_the_checker.py`](examples/fool_the_checker.py): write an attack in five lines |
 | watch one image in the hardware, cycle by cycle | [`examples/digit_on_rtl.py`](examples/digit_on_rtl.py), with `--waves digit.fst` signal by signal |
 | put it on an Ultra96-V2 | [docs/HARDWARE.md](docs/HARDWARE.md#8-building-it): `make overlay` with Vivado, then one command on the board that compares every word |
 | run a network of my own | [`models/digits`](models/digits): a network that has gone the whole way, and how to make the next one |
 | take a proved RTL block for my own design | [hw/README.md](hw/README.md#blocks-to-take-away): stream queue, frame tap, deadline timer, small DMA, AXI4-Lite control block, probe |
 | change something or add to it | [CONTRIBUTING.md](CONTRIBUTING.md), with open tasks of every size |
+
+### Inside the parts
+
+The same digit and the same yellow pixel, seen from close by. Each picture leads to its place in the [guided tour](docs/clock/README.md), which says what to watch for and
+where the pixel is in which clock.
+
+<table>
+<tr>
+<td width="33%" valign="top"><a href="docs/clock/README.md#2-four-lines-of-memory"><img src="docs/clock/window.svg#window" width="100%" alt="Pixels come into one of four line memories while a window slides along the other three"></a><br><sub><b>Film 2. Four lines of memory.</b> How a stream of pixels becomes windows.</sub></td>
+<td width="33%" valign="top"><a href="docs/clock/README.md#3-two-wires-and-a-queue"><img src="docs/clock/queue.svg#queue" width="100%" alt="A queue between two stages fills and empties"></a><br><sub><b>Film 3. Two wires and a queue.</b> How stages of different speed work together.</sub></td>
+<td width="33%" valign="top"><a href="docs/clock/README.md#4-one-neuron"><img src="docs/clock/neuron.svg#neuron" width="100%" alt="Words go through the registers of a neuron, one step in every clock"></a><br><sub><b>Film 4. One neuron.</b> A word moves on by one register in every clock.</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="docs/clock/README.md#5-ten-classes-128-votes"><img src="docs/clock/vote.svg#vote" width="100%" alt="128 channels add their share to the sums of ten classes"></a><br><sub><b>Film 5. Ten classes, 128 votes.</b> The classifier. Is its answer enough?</sub></td>
+<td width="33%" valign="top"><a href="docs/clock/README.md#6-a-token-becomes-q-k-and-a-payload"><img src="docs/clock/trunk.svg#trunk" width="100%" alt="Sixteen entries of a token meet two rows of weights in every clock"></a><br><sub><b>Film 6. A token becomes q, k and a payload.</b> 32 products in every clock.</sub></td>
+<td width="33%" valign="top"><a href="docs/clock/README.md#7-which-two-of-fifteen"><img src="docs/clock/bounds.svg#bounds" width="100%" alt="The bounds on 15 scores; after one more bit plane two of them are certain"></a><br><sub><b>Film 7. Which two of fifteen?</b> Certain with 6 of 10 bits, and one bit more where it is close.</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="docs/clock/README.md#8-a-claim-is-checked"><img src="docs/clock/claim.svg#claim" width="100%" alt="Eight words of a claim cross to the checker, which grants it and reads two payload rows"></a><br><sub><b>Film 8. A claim is checked.</b> Eight words cross from the fast side to the trusted side.</sub></td>
+<td width="33%" valign="top"><a href="docs/clock/README.md#9-a-claim-with-a-lie-in-it"><img src="docs/clock/forged.svg#forged" width="100%" alt="An honest and a forged claim side by side; the forged one is refused"></a><br><sub><b>Film 9. A claim with a lie in it.</b> One neighbour exchanged. The digest fits, the bounds do not.</sub></td>
+<td width="33%" valign="top"><a href="docs/clock/README.md#10-one-commit"><img src="docs/clock/commit.svg#commit" width="100%" alt="Messages gather in the shadow state until one Commit makes the correction visible"></a><br><sub><b>Film 10. One Commit.</b> Sixteen messages, five conditions, one moment.</sub></td>
+</tr>
+<tr>
+<td width="33%" valign="top"><a href="docs/clock/README.md#11-six-digits-in-one-pipeline"><img src="docs/clock/stream.svg#stream" width="100%" alt="Six digits march through the accelerator, two or three of them at the same time"></a><br><sub><b>Film 11. Six digits in one pipeline.</b> A new one begins long before the last is done.</sub></td>
+<td width="33%" valign="top"><a href="docs/clock/README.md#12-what-if-nobody-answers"><img src="docs/clock/deadline.svg#deadline" width="100%" alt="The age of a frame grows to the limit of the timer, and the base result leaves before the deadline"></a><br><sub><b>Film 12. What if nobody answers?</b> The producer never starts. The result is there in time.</sub></td>
+<td valign="middle" align="center"><a href="docs/clock/README.md"><b>The guided tour: all twelve, with the code behind each →</b></a><br><sub>docs/clock</sub></td>
+</tr>
+</table>
+
+### Take the clock in your hand
+
+[`docs/clock/index.html`](docs/clock/index.html) is all twelve films in one page. Open it from your clone with a double click; it needs no server and no network. Stop the
+clock, step it forwards and backwards with the arrow keys, read the registers of that clock with their names in the Verilog, and zoom into every word that crossed a stream in
+the run, 63,732 of them.
+
+<a href="docs/clock/README.md#take-the-clock-in-your-hand"><img src="docs/clock/page.png" width="100%" alt="The page: a list of the films, one of them stopped at clock 31,540, the clock as a wave to pull, and the sentences of the film"></a>
 
 ### What it achieves
 
@@ -85,6 +135,8 @@ The repository also holds **GNNACC**, a separate quantised graph-layer accelerat
 If this is useful to you, a star helps others find it.
 
 ## Contents
+
+Above: [Clock by clock](#clock-by-clock) · [See it work](#see-it-work) · [Inside the parts](#inside-the-parts) · [Take the clock in your hand](#take-the-clock-in-your-hand) · [What it achieves](#what-it-achieves)
 
 1. [The relation transaction](#1-the-relation-transaction)
 2. [Certifying identity at low precision](#2-certifying-identity-at-low-precision)
@@ -133,11 +185,26 @@ the paper's (optimized build).*
 the verdict's reason code. The codes are the same in `accord/stream.py` and `hls/include/accord_types.h`, and
 the figure script asserts that they agree. Only a witness that passes every check earns a grant.*
 
+<img src="docs/clock/claim.svg" width="100%" alt="Eight words of a claim cross to the checker, which grants it and reads two payload rows">
+
+*Film 8. A claim is checked. The producer sends eight words. The checker takes them, computes the 15 bounds again from its own copy of the scores, and has its
+verdict 121 clocks after the last word. Only then does it read the two payload rows, and their tags have to fit.*
+
+<img src="docs/clock/forged.svg" width="100%" alt="An honest and a forged claim side by side; the forged one is refused">
+
+*Film 9. A claim with a lie in it, beside the honest one and in step with it. One neighbour has been exchanged, and the digest was made to fit. In the
+bounds the lie shows: a token outside the claimed set could still score more than one inside. No row is opened.*
+
 <img src="docs/figures/gate_commit.svg" width="100%" alt="The trusted gate and the Commit">
 
 *Figure 4. The trusted gate (`accord/gate.py`): what the GCT accepts, what replay checks for every granted payload
 row, how the messages and the correction stay in shadow state, and the single Commit, whose five conditions the
 gate recomputes itself.*
+
+<img src="docs/clock/commit.svg" width="100%" alt="Messages gather in the shadow state until one Commit makes the correction visible">
+
+*Film 10. One Commit. Sixteen messages gather in sums that no port can read. The correction is computed, five conditions are looked at together, and in one moment the
+corrected logits are visible, or those of the base engine.*
 
 ## 2. Certifying identity at low precision
 
@@ -156,6 +223,11 @@ worst-case term budget of Eq. (4): the q6 × q6 term holds 94.4 %. Numbers from 
 *Figure 6. CA-ARCS for one destination (Algorithm 1, `accord/certify.py`): prune, reveal the most useful plane,
 re-bound, until the requested Top-R closes or the slack runs out. The result is a full-degree witness, a 2→1
 rescue witness or a refusal; all three go to the checker.*
+
+<img src="docs/clock/bounds.svg" width="100%" alt="The bounds on 15 scores; after one more bit plane two of them are certain">
+
+*Film 7. Which two of fifteen? With 6 bits read, every score lies somewhere in its bar. Token 10 could still beat token 7, so one more bit plane is read where it helps most. Then the two best
+are certain. The black lines are the true scores; the producer never needed them.*
 
 <img src="docs/figures/certification.svg" width="100%" alt="Low-bit certification, after the paper's Fig. 2">
 
@@ -230,6 +302,11 @@ checker takes them up, reads the granted rows and commits.*
 *Figure 16. Images back to back. The next image enters while the last one is still being worked on, so a result leaves every 20,889 cycles although each
 image takes more than 30,000. Relation work hides behind the engine: it changes when a result leaves, and not how often.*
 
+<img src="docs/clock/stream.svg" width="100%" alt="Six digits march through the accelerator, two or three of them at the same time">
+
+*Film 11. Six digits of that run in one pipeline. The engine takes a new image every 21,141 clocks, long before the last one is done. (The 20,889 above is the average over all 24
+results: the first digit asks for relations and leaves late, the last does not.)*
+
 <img src="docs/figures/cycles_and_paper.svg" width="100%" alt="Cycles of this RTL beside those the paper reports">
 
 *Figure 17. Cycles of this RTL beside those the paper reports: base logits, results, frame interval. Simulated cycles on one side, measurements on the
@@ -251,6 +328,27 @@ with its position in two bits.*
 *Figure 19. One stage: four lines of the input map, a window, folded multiply–accumulate units, and one multiplication and one addition that hold batch
 normalisation and scales. A fold begins only when its results have a place, so nothing in the datapath ever has to stop.*
 
+Four films from the inside of this engine. Yellow marks the pixel that all films follow.
+
+<img src="docs/clock/window.svg" width="100%" alt="Pixels come into one of four line memories while a window slides along the other three">
+
+*Film 2. Four lines of memory. Three hold the rows under the window, the fourth takes in the next one. Nothing is shifted, only the addresses move.*
+
+<img src="docs/clock/queue.svg" width="100%" alt="A queue between two stages fills and empties">
+
+*Film 3. Two wires and a queue. A word goes over in a clock in which valid and ready are both high. Here stage 1 has no free line, the queue fills to 30 words, and stage 0 begins
+nothing it could not put down.*
+
+<img src="docs/clock/neuron.svg" width="100%" alt="Words go through the registers of a neuron, one step in every clock">
+
+*Film 4. One neuron; one picture is one clock. Eight activations go through the registers behind address, memory, pick, product, sum and accumulator, and the next eight are
+right behind them.*
+
+<img src="docs/clock/vote.svg" width="100%" alt="128 channels add their share to the sums of ten classes">
+
+*Film 5. Ten classes, 128 votes. As soon as a channel is complete, its share goes to all ten sums. The distance between the best and the second decides whether the image
+leaves now or asks for relations.*
+
 <img src="docs/figures/frame_tap.svg" width="100%" alt="The tap between the base engine and the producer">
 
 *Figure 20. "The SBE is never back-pressured", says the proof of the paper's Theorem 1. This is how: a tap that is always ready stands in front of the
@@ -268,6 +366,11 @@ free-running, stream to stream.
 *Figure 21. The accelerator by trust layer, with the cycles of the simulated RTL and the cells Yosys estimates. Nothing of the speculative layer is on the
 base path, and a grant has no wire. The payload buffer belongs to the speculative layer: the producer IP writes it, and the checker IP reads it for granted
 rows only.*
+
+<img src="docs/clock/trunk.svg" width="100%" alt="Sixteen entries of a token meet two rows of weights in every clock">
+
+*Film 6. A token becomes q, k and a payload: 7,168 products, 32 of them in every clock. The payload goes into the buffer with its owner, its frame and a CRC, and waits for a
+grant.*
 
 <img src="docs/figures/record_layouts.svg" width="100%" alt="Stream packets and the payload buffer word by word">
 
@@ -317,6 +420,11 @@ watches and the count of retired frames.*
 *Figure 28. The deadline timer (`hw/rtl/accord_deadline_timer.v`): one age counter per frame in the system gives
 the checker IP its `DeadlineOK` input, and the count of retired frames gives the producer IP its frame window. It
 expires a guard band before `T_max`. Fourteen mutated timers are each caught by the testbench and by the proof.*
+
+<img src="docs/clock/deadline.svg" width="100%" alt="The age of a frame grows to the limit of the timer, and the base result leaves before the deadline">
+
+*Film 12. What if nobody answers? The producer has never been started. At 77,968 clocks the timer raises one wire, and 45 clocks later the last word of the base result has left, 1,987
+before the deadline.*
 
 <img src="docs/figures/path_deadline.svg" width="100%" alt="A deadline in every phase of the service">
 
@@ -444,11 +552,12 @@ All values are the paper's; the scatter points of (a) and (c) were read from its
 
 | Check | Result | Command |
 |---|---|---|
-| Test suite | 651 tests pass (each part is skipped where its tool is missing: `ap_int.h`, PyTorch and Brevitas, tclsh, Icarus Verilog, Yosys and Z3, Verilator, Bambu, nbclient) | `pytest` |
+| Test suite | 674 tests pass (each part is skipped where its tool is missing: `ap_int.h`, PyTorch and Brevitas, tclsh, Icarus Verilog, Yosys and Z3, Verilator, Bambu, nbclient) | `pytest` |
 | **The complete accelerator as RTL**, image in, logits out | digits alone, back to back, with pauses, and with a producer that is started late: every visible word, flag and counter equals the reference; the same with 100 classes at the paper's load | `make path` |
 | **The Ultra96-V2 overlay as RTL**, from port to port of the PS | 5 scenario runs reproduce their record; every word as in the reference at any speed of the memory; no AXI rule broken | `make ultra96` |
 | **The base engine** | lattice and logits equal the integer model, with 10 and with 100 classes | `make engine` |
 | The relation path alone, both IPs as generated Verilog | 15 scenario runs on three contracts reproduce their record, also with a producer that lies in 21 ways and with a deadline in every phase | `make path` |
+| Registers inside the accelerator, clock by clock | the recordings of the films reproduce; running sums, bounds, messages and corrections stand in registers of both IPs as the reference computes them | `make clock` |
 | The generated Verilog belongs to the sources | regenerated and compared file by file; the rewritten state machines equal the tool's in every state | `make hls-open` |
 | Proofs of the shell, the tap, the control blocks, the decoder, the DMA and the bridge; separation of the layers | all 19 instances proved by k-induction at the parameters of the design, 29 covers reached; 10 of 10 cone checks pass | `make formal` |
 | Defects injected into the RTL | 70 of 70 caught: 58 by a proof, 6 by the cone check, 6 by the comparison of the base engine | `make mutation` |
@@ -609,6 +718,7 @@ make engine                          # the base engine alone, with 10 and with 1
 make points                          # the relation path with 16 to 96 tokens, from contract to cycles and cells (Bambu; an hour)
 make csim csim-widths                # C simulation of the kernels and both IPs against the reference; word lengths
 make page                            # the page where a lie in Python meets the checker, in your browser
+make clock                           # record the films of docs/clock from the RTL again, and compare (Verilator; two minutes)
 pip install -e ".[hw]"               # Yosys with SymbiYosys (YoWASP builds), Z3
 make rtl formal synth-estimate       # the hand-written RTL: lint, proofs and cone check, cell estimate
 make hw-open                         # everything about the hardware that runs with open tools
@@ -664,6 +774,7 @@ Every figure is drawn by a script in this repository, and a redraw reproduces th
 |---|---|---|
 | ACCORD-IC block diagrams (`docs/figures/*.svg` drawn by hand in SVG) | `docs/figures/make_diagrams.py` | `make docs-figures` |
 | The animated picture at the top, the preview image for links | `docs/figures/make_hero.py` | `make docs-figures` |
+| The twelve films and their page (`docs/clock/`) | `docs/clock/films.py`, from what `docs/clock/record.py` recorded in the RTL | `make docs-figures`, `make clock` |
 | ACCORD-IC data figures (`docs/figures/*.svg`, plotted numbers in `docs/figures/data/`) | `scripts/make_figures.py --docs` | `make docs-figures` |
 | The paper's figures as PNG with their CSV files (`outputs/figures/`) | `scripts/make_figures.py` | `make figures` |
 | GNNACC figures (`gnnacc/docs/figures/`) | `gnnacc/docs/figures/make_figures.py` | `make gnnacc-figures` |

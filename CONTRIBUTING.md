@@ -68,6 +68,8 @@ Each says where to start and how to see that it is done.
 * **Another contract in the test matrix** with sizes nobody has tried: an odd number of tokens, a payload of one word, a deeper
   split of the bits. `test_a_design_point_of_ones_own_simulates` in `tests/test_hls_csim.py` shows how.
 * **Installation notes** for a system that is not Ubuntu.
+* **A film of your favourite corner.** [Twelve films](docs/clock/README.md) show registers of the accelerator clock by clock. The DMA and the memory of the overlay have none yet, nor has
+  a producer that floods the checker. `docs/clock/record.py` writes registers down, `docs/clock/film.py` draws them. Done when `make clock` and `pytest tests/test_clock.py` pass with it.
 
 ### A weekend
 

@@ -27,7 +27,10 @@
 #   make hw-open    path, ultra96, engine, rtl, formal and synth-estimate: everything about the hardware that runs with open
 #                   tools
 #   make smoke      a short look at everything that moves: both demos, then digits through the overlay
-#   make page       serve the page where a lie in Python meets the checker, http://localhost:8000/docs/
+#   make page       serve the page where a lie in Python meets the checker, http://localhost:8000/docs/, and the one with the clock
+#                   of the accelerator in your hand, http://localhost:8000/docs/clock/
+#   make clock      record the films of docs/clock from the RTL again and compare them with docs/clock/data (needs verilator;
+#                   two minutes); CLOCK=--write replaces the recordings
 #   make notebook   execute notebooks/accelerator.ipynb on the virtual board (needs `pip install -e ".[notebook]"`)
 #   make mutation   the complete mutation suite (every mutant of the kernels, the top levels and the RTL; slower than `make test`)
 #   make numbers    recompute the paper's derived numbers from ledger/paper_reported.json
@@ -36,7 +39,7 @@
 #   make campaign-full  the recorded campaigns (minutes); rewrites ledger/model_campaign.json
 #   make studies    rerun the model studies; rewrites ledger/model_studies.json
 #   make figures    regenerate the paper's figures as PNG with CSV under outputs/ (needs `pip install -e ".[plots]"`)
-#   make docs-figures  redraw the committed figures of docs/figures (block diagrams and data figures)
+#   make docs-figures  redraw the committed figures of docs/figures (block diagrams and data figures) and the films of docs/clock
 #   make clean      remove build products and generated outputs (not runs/)
 #
 # GNNACC (gnnacc/, a separate accelerator; see gnnacc/README.md). Its C++ needs ap_int.h:
@@ -50,7 +53,7 @@ PYTHON ?= python3
 GNNACC_AP_INCLUDE ?= $(if $(XILINX_HLS),$(XILINX_HLS)/include,)
 ACCORD_AP_INCLUDE ?= $(GNNACC_AP_INCLUDE)
 
-.PHONY: test csim csim-widths path path-more points ultra96 engine hls-open rtl formal synth-estimate synth-all overlay hw-open demo demo-rtl smoke page notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
+.PHONY: clock test csim csim-widths path path-more points ultra96 engine hls-open rtl formal synth-estimate synth-all overlay hw-open demo demo-rtl smoke page notebook mutation numbers tables campaign campaign-full studies figures docs-figures clean gnnacc-test gnnacc-csim gnnacc-figures
 
 test:
 	$(PYTHON) -m pytest
@@ -144,6 +147,10 @@ docs-figures:
 	$(PYTHON) docs/figures/make_hero.py
 	$(PYTHON) docs/figures/make_diagrams.py
 	$(PYTHON) scripts/make_figures.py --docs
+	$(PYTHON) docs/clock/films.py
+
+clock:
+	$(PYTHON) docs/clock/record.py $(CLOCK)
 
 gnnacc-test:
 	GNNACC_AP_INCLUDE=$(GNNACC_AP_INCLUDE) $(PYTHON) -m pytest tests/test_gnnacc_hls.py tests/test_gnnacc_driver.py \
